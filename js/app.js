@@ -118,6 +118,8 @@
     scanLaser: document.getElementById('scanLaser'),
     scanStatusOverlay: document.getElementById('scanStatusOverlay'),
     foodHintInput: document.getElementById('foodHintInput'),
+    clearPhotoTopBtn: document.getElementById('clearPhotoTopBtn'),
+    clearPhotoBtn: document.getElementById('clearPhotoBtn'),
     changePhotoBtn: document.getElementById('changePhotoBtn'),
     analyzeFoodBtn: document.getElementById('analyzeFoodBtn'),
     aiKeyTip: document.getElementById('aiKeyTip'),
@@ -1154,6 +1156,7 @@
       els.scannerEmpty.classList.add('hidden');
       els.scannerPreviewWrap.classList.remove('hidden');
       els.scannerStage.classList.add('has-image');
+      els.clearPhotoBtn.classList.remove('hidden');
       els.changePhotoBtn.classList.remove('hidden');
       els.analyzeFoodBtn.disabled = false;
 
@@ -1161,6 +1164,26 @@
     } catch (err) {
       showToast(err.message || 'تعذر فتح الصورة');
     }
+  }
+
+  function clearFoodPhoto() {
+    currentPreparedImage = null;
+    currentBaseMealResult = null;
+    currentPortionMultiplier = 1;
+
+    els.scannerPreviewImg.removeAttribute('src');
+    els.scannerPreviewWrap.classList.add('hidden');
+    els.scannerStage.classList.remove('has-image');
+    els.scannerEmpty.classList.remove('hidden');
+    els.clearPhotoBtn.classList.add('hidden');
+    els.changePhotoBtn.classList.add('hidden');
+    els.visionResultCard.classList.add('hidden');
+    els.scanLaser.classList.add('hidden');
+    els.scanStatusOverlay.classList.add('hidden');
+    els.foodHintInput.value = '';
+    els.foodCameraInput.value = '';
+    els.foodUploadInput.value = '';
+    els.analyzeFoodBtn.disabled = true;
   }
 
   async function runFoodScan() {
@@ -1524,6 +1547,8 @@
     els.openCameraBtn.addEventListener('click', () => els.foodCameraInput.click());
     els.openUploadBtn.addEventListener('click', () => els.foodUploadInput.click());
     els.changePhotoBtn.addEventListener('click', () => els.foodUploadInput.click());
+    els.clearPhotoBtn.addEventListener('click', clearFoodPhoto);
+    els.clearPhotoTopBtn.addEventListener('click', clearFoodPhoto);
 
     els.foodCameraInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) handleFoodImageSelected(e.target.files[0]);
@@ -1589,6 +1614,10 @@
       state.settings.masterName = val;
       persist();
       renderMasterIdentity();
+      els.masterNameInput.blur();
+      closeModal(els.settingsModal);
+      switchView('day');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast(`WELCOME MASTER ${val}`, { variant: 'emerald' });
     });
 
