@@ -2,19 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#060608" />
   <meta name="description" content="تطبيقك الشخصي لإدارة جدول الأسبوع، النظام الغذائي، قسم الوقت والمنبهات، وحاسبة سعرات الأكل — Kareem Hesham" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Master Plan" />
   <meta property="og:title" content="WELCOME MASTER — Personal Planner" />
-  <meta property="og:description" content="جدول الأسبوع بالساعات، النظام الغذائي، قسم الوقت والمنبهات، وحاسبة سعرات الأكل — Kareem Hesham" />
-  <meta property="og:image" content="icons/cover-1200x630.png" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
-  <link rel="apple-touch-startup-image" href="icons/apple-splash-1170x2532.png" />
+  <meta property="og:description" content="جدول الأسبوع بالساعات، النظام الغذائي، قسم الوقت، وحاسبة سعرات الأكل — Kareem Hesham" />
+  <meta property="og:image" content="./icons/cover-1200x630.png?v=2" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="./apple-touch-icon.png?v=2" />
+  <link rel="apple-touch-startup-image" href="./icons/apple-splash-1170x2532.png?v=2" />
+  <link rel="manifest" href="./manifest.webmanifest?v=2" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2" />
+  <link rel="icon" href="./icons/icon.svg?v=2" type="image/svg+xml" />
   <title>WELCOME MASTER</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -269,6 +272,9 @@
 
             <div class="scanner-preview-wrap hidden" id="scannerPreviewWrap">
               <img id="scannerPreviewImg" alt="صورة الوجبة" />
+              <button type="button" class="scanner-remove-btn" id="clearPhotoTopBtn" title="إزالة الصورة" aria-label="إزالة الصورة">
+                <i class="bi bi-x-lg"></i>
+              </button>
               <div class="hud-corners" aria-hidden="true">
                 <span></span><span></span><span></span><span></span>
               </div>
@@ -289,6 +295,10 @@
               maxlength="120"
             />
             <div class="scanner-actions-bar">
+              <button type="button" class="ghost-pill-btn hidden" id="clearPhotoBtn">
+                <i class="bi bi-trash3"></i>
+                <span>مسح الصورة</span>
+              </button>
               <button type="button" class="ghost-pill-btn hidden" id="changePhotoBtn">
                 <i class="bi bi-arrow-repeat"></i>
                 <span>تغيير الصورة</span>

@@ -1156,8 +1156,8 @@
       els.scannerEmpty.classList.add('hidden');
       els.scannerPreviewWrap.classList.remove('hidden');
       els.scannerStage.classList.add('has-image');
-      els.clearPhotoBtn.classList.remove('hidden');
-      els.changePhotoBtn.classList.remove('hidden');
+      els.clearPhotoBtn?.classList.remove('hidden');
+      els.changePhotoBtn?.classList.remove('hidden');
       els.analyzeFoodBtn.disabled = false;
 
       runFoodScan();
@@ -1175,8 +1175,8 @@
     els.scannerPreviewWrap.classList.add('hidden');
     els.scannerStage.classList.remove('has-image');
     els.scannerEmpty.classList.remove('hidden');
-    els.clearPhotoBtn.classList.add('hidden');
-    els.changePhotoBtn.classList.add('hidden');
+    els.clearPhotoBtn?.classList.add('hidden');
+    els.changePhotoBtn?.classList.add('hidden');
     els.visionResultCard.classList.add('hidden');
     els.scanLaser.classList.add('hidden');
     els.scanStatusOverlay.classList.add('hidden');
@@ -1544,11 +1544,32 @@
     });
 
     // Food Calorie Scanner
-    els.openCameraBtn.addEventListener('click', () => els.foodCameraInput.click());
-    els.openUploadBtn.addEventListener('click', () => els.foodUploadInput.click());
-    els.changePhotoBtn.addEventListener('click', () => els.foodUploadInput.click());
-    els.clearPhotoBtn.addEventListener('click', clearFoodPhoto);
-    els.clearPhotoTopBtn.addEventListener('click', clearFoodPhoto);
+    if (!els.clearPhotoTopBtn && els.scannerPreviewWrap) {
+      const topClear = document.createElement('button');
+      topClear.type = 'button';
+      topClear.className = 'scanner-remove-btn';
+      topClear.id = 'clearPhotoTopBtn';
+      topClear.title = 'إزالة الصورة';
+      topClear.setAttribute('aria-label', 'إزالة الصورة');
+      topClear.innerHTML = '<i class="bi bi-x-lg"></i>';
+      els.scannerPreviewWrap.appendChild(topClear);
+      els.clearPhotoTopBtn = topClear;
+    }
+    if (!els.clearPhotoBtn && els.changePhotoBtn && els.changePhotoBtn.parentNode) {
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'ghost-pill-btn hidden';
+      clearBtn.id = 'clearPhotoBtn';
+      clearBtn.innerHTML = '<i class="bi bi-trash3"></i><span>مسح الصورة</span>';
+      els.changePhotoBtn.parentNode.insertBefore(clearBtn, els.changePhotoBtn);
+      els.clearPhotoBtn = clearBtn;
+    }
+
+    els.openCameraBtn?.addEventListener('click', () => els.foodCameraInput?.click());
+    els.openUploadBtn?.addEventListener('click', () => els.foodUploadInput?.click());
+    els.changePhotoBtn?.addEventListener('click', () => els.foodUploadInput?.click());
+    els.clearPhotoBtn?.addEventListener('click', clearFoodPhoto);
+    els.clearPhotoTopBtn?.addEventListener('click', clearFoodPhoto);
 
     els.foodCameraInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files[0]) handleFoodImageSelected(e.target.files[0]);

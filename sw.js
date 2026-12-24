@@ -3,7 +3,7 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v14';
+const CACHE_NAME = 'kareem-batplanner-pwa-v15';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -48,22 +48,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell: Stale-While-Revalidate for fast load + fresh updates + full offline support
+  // Same-origin app shell: Network-First so updates stay in sync, with instant Cache fallback offline
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(req).then((cached) => {
-        const networkFetch = fetch(req)
-          .then((res) => {
-            if (res && res.status === 200) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-            }
-            return res;
-          })
-          .catch(() => cached || caches.match('./index.html'));
-
-        return cached || networkFetch;
-      })
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
     );
     return;
   }
