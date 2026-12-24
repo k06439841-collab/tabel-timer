@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060608" />
+  <meta name="description" content="تطبيقك الشخصي لإدارة جدول الأسبوع، النظام الغذائي، قسم الوقت والمنبهات، وحاسبة سعرات الأكل — Kareem Hesham" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Master Plan" />
+  <meta property="og:title" content="WELCOME MASTER — Personal Planner" />
+  <meta property="og:description" content="جدول الأسبوع بالساعات، النظام الغذائي، قسم الوقت والمنبهات، وحاسبة سعرات الأكل — Kareem Hesham" />
+  <meta property="og:image" content="icons/cover-1200x630.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="apple-touch-startup-image" href="icons/apple-splash-1170x2532.png" />
+  <title>WELCOME MASTER</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="lang-ar">
+  <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- Soft Custom Cursor (Desktop) -->
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+
+  <!-- Slim Soft Top Progress Line -->
+  <div class="top-progress-wrap" aria-hidden="true">
+    <div class="top-progress-bar" id="topProgressBar"></div>
+  </div>
+
+  <!-- Batcomputer Minimal Navbar -->
+  <header class="cinematic-nav" id="navbar">
+    <div class="container nav-inner">
+      <div class="brand-group">
+        <a href="#top" class="brand-wrap" id="brandHome">
+          <span class="bat-emblem" aria-hidden="true">
+            <svg viewBox="0 0 726 252.17" fill="currentColor">
+              <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
+            </svg>
+          </span>
+          <span class="master-greeting" id="masterGreeting">WELCOME MASTER KAREEM</span>
+        </a>
+      </div>
+
+      <nav class="nav-views" aria-label="الأقسام الرئيسية">
+        <button class="nav-pill active" id="viewDayBtn" type="button" data-view="day">اليوم</button>
+        <button class="nav-pill" id="viewWeekBtn" type="button" data-view="week">الأسبوع</button>
+        <button class="nav-pill" id="viewDietBtn" type="button" data-view="diet">النظام الغذائي</button>
+        <button class="nav-pill" id="viewCaloriesBtn" type="button" data-view="calories">سعرات الأكل</button>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="nav-icon-btn" id="settingsBtn" type="button" title="الإعدادات" aria-label="الإعدادات">
+          <i class="bi bi-sliders"></i>
+        </button>
+
+        <button class="nav-clock-btn" id="viewClockBtn" type="button" data-view="clock" title="الساعة والمؤقت وساعة الإيقاف" aria-label="فتح قسم الوقت والساعة">
+          <i class="bi bi-clock"></i>
+          <span class="nav-clock-time mono" id="navClockTime">--:--</span>
+          <span class="nav-timer-dot hidden" id="navTimerDot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="main-wrap">
+    <div class="container">
+
+      <!-- ================================================================
+           PAGE 1: TODAY / DAY TIMELINE VIEW (Pure Tasks — Zero Tags, Zero Meals)
+           ================================================================ -->
+      <section id="dayView" class="page-section">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date">
+                <span class="hud-dot"></span>
+                <span id="liveDateText">جاري التحميل...</span>
+              </p>
+              <h1 class="hero-title" id="heroTitle">جدول النهاردة</h1>
+            </div>
+            <div class="hero-progress-num">
+              <span class="hero-pct mono" id="heroPercent">0%</span>
+              <span class="hero-count" id="completedCountVal">0 من 0 مكتمل</span>
+            </div>
+          </div>
+
+          <div class="hero-bar-track">
+            <div class="hero-bar-fill" id="heroBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Clean 7-Day Selector -->
+        <div class="week-strip-wrap" aria-label="أيام الأسبوع">
+          <div class="week-strip" id="weekStrip"></div>
+        </div>
+
+        <!-- Clean Minimal Toolbar (No Categories / No Tags!) -->
+        <div class="day-clean-bar">
+          <span class="day-hours-label">إجمالي ساعات الجدول: <strong class="mono" id="scheduledHoursVal">0 س</strong></span>
+          <button type="button" class="text-action-btn" id="dayAddBlockBtn">
+            <i class="bi bi-plus-lg"></i>
+            <span>موعد جديد</span>
+          </button>
+        </div>
+
+        <!-- 100% Day Complete Banner -->
+        <div class="day-complete-banner glass-card hidden" id="dayCompleteBanner">
+          <i class="bi bi-check-circle-fill banner-check"></i>
+          <div>
+            <strong>مهمة اليوم اكتملت 100%</strong>
+            <span>كل المواعيد والمهام اتعلّم عليها بنجاح.</span>
+          </div>
+        </div>
+
+        <!-- Calm Soft Hourly Timeline -->
+        <div class="hourly-timeline" id="hourlyTimeline"></div>
+
+        <!-- Quick Daily Tasks -->
+        <section class="quick-section glass-card">
+          <div class="quick-head">
+            <h2>حاجات عليا النهاردة</h2>
+            <span class="quick-meta" id="quickTasksCount">0 / 0</span>
+          </div>
+
+          <form class="quick-add-form" id="quickTaskForm" autocomplete="off">
+            <input
+              type="text"
+              id="quickTaskInput"
+              class="glass-input"
+              placeholder="أضف مهمة سريعة بدون وقت محدد واضغط Enter..."
+              maxlength="120"
+              required
+            />
+            <button type="submit" class="nav-icon-btn" aria-label="إضافة مهمة">
+              <i class="bi bi-plus-lg"></i>
+            </button>
+          </form>
+
+          <ul class="quick-task-list" id="quickTaskList"></ul>
+        </section>
+      </section>
+
+      <!-- ================================================================
+           PAGE 2: INTERACTIVE WEEK PLANNER (Zero Tags, Live Sync with Day!)
+           ================================================================ -->
+      <section id="weekView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> خطة الأسبوع التفاعلية</p>
+              <h1 class="hero-title">جدول الأسبوع</h1>
+            </div>
+            <div class="hero-progress-num">
+              <span class="hero-pct mono emerald-text" id="weekOverallPct">0%</span>
+              <span class="hero-count">إنجاز الأسبوع الكلي</span>
+            </div>
+          </div>
+          <p class="section-lead">افتح أي يوم واكتب مواعيده ومهامه مباشرة هنا — أي تعديل بيتحدّث تلقائياً في صفحة اليوم.</p>
+        </div>
+
+        <div class="week-accordion" id="weekAccordion"></div>
+      </section>
+
+      <!-- ================================================================
+           PAGE 3: DEDICATED DIET PLAN (النظام الغذائي — Meals & Water Only!)
+           ================================================================ -->
+      <section id="dietView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> وجباتك اليومية منفصلة عن مهام اليوم</p>
+              <h1 class="hero-title">النظام الغذائي</h1>
+            </div>
+            <div class="hero-progress-num">
+              <span class="hero-pct mono" id="dietPercent">0%</span>
+              <span class="hero-count" id="dietDoneCount">0 من 0 وجبات</span>
+            </div>
+          </div>
+
+          <div class="hero-bar-track">
+            <div class="hero-bar-fill" id="dietBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Nutrition & Water Summary Card -->
+        <div class="glass-card diet-summary-card">
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span class="summary-label">البروتين اليوم</span>
+              <strong class="summary-val emerald-text" id="dietProteinVal">0 / 0 جم</strong>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">السعرات اليوم</span>
+              <strong class="summary-val" id="dietCaloriesVal">0 / 0 سعرة</strong>
+            </div>
+            <div class="summary-item water-inline diet-water-span">
+              <span class="summary-label">شرب المياه (<span id="waterCountBadge" class="mono">0/8</span>)</span>
+              <div class="water-dots" id="waterCups"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diet Toolbar -->
+        <div class="day-clean-bar">
+          <button type="button" class="btn-glow btn-sm" id="addDietMealBtn">
+            <i class="bi bi-plus-lg"></i>
+            <span>إضافة وجبة</span>
+          </button>
+          <button type="button" class="text-action-btn" id="resetDietChecksBtn">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            <span>تصفير وجبات اليوم</span>
+          </button>
+        </div>
+
+        <!-- User's Custom Editable Meals List -->
+        <div class="diet-meals-list" id="dietMealsList"></div>
+      </section>
+
+      <!-- ================================================================
+           PAGE 4: FOOD CALORIE VISION SCANNER
+           ================================================================ -->
+      <section id="caloriesView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> ماسح السعرات بالصور</p>
+              <h1 class="hero-title">حاسبة سعرات الأكل</h1>
+            </div>
+            <div class="vision-mode-badge" id="visionModeBadge">
+              <span class="mode-dot"></span>
+              <span id="visionModeLabel">تحليل بصري محلي</span>
+            </div>
+          </div>
+          <p class="section-lead">صوّر وجبتك بالكاميرا أو ارفع صورتها — هيتحلل شكل الطبق ويحسبلك السعرات والبروتين، وتقدر تضيفها مباشرة لصفحة النظام الغذائي.</p>
+        </div>
+
+        <div class="glass-card scanner-card">
+          <input type="file" id="foodCameraInput" accept="image/*" capture="environment" hidden />
+          <input type="file" id="foodUploadInput" accept="image/*" hidden />
+
+          <div class="scanner-stage" id="scannerStage">
+            <div class="scanner-empty" id="scannerEmpty">
+              <div class="scanner-icon-ring">
+                <i class="bi bi-camera"></i>
+              </div>
+              <h3>صوّر طبقك أو ارفع صورة الأكل</h3>
+              <p>يدعم كاميرا الموبايل مباشرة أو اختيار صورة من الجهاز</p>
+              <div class="scanner-btn-row">
+                <button type="button" class="btn-glow btn-sm" id="openCameraBtn">
+                  <i class="bi bi-camera-fill"></i>
+                  <span>تصوير بالكاميرا</span>
+                </button>
+                <button type="button" class="ghost-pill-btn" id="openUploadBtn">
+                  <i class="bi bi-image"></i>
+                  <span>رفع صورة</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="scanner-preview-wrap hidden" id="scannerPreviewWrap">
+              <img id="scannerPreviewImg" alt="صورة الوجبة" />
+              <div class="hud-corners" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <div class="scan-laser hidden" id="scanLaser" aria-hidden="true"></div>
+              <div class="scan-status-overlay hidden" id="scanStatusOverlay">
+                <span class="scan-spinner"></span>
+                <span>جاري تحليل مكونات الطبق وحساب السعرات...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="scanner-controls">
+            <input
+              type="text"
+              id="foodHintInput"
+              class="glass-input"
+              placeholder="ملاحظة اختيارية لتحسين الدقة (مثلاً: صدور فراخ مشوية + رز بسمتي)"
+              maxlength="120"
+            />
+            <div class="scanner-actions-bar">
+              <button type="button" class="ghost-pill-btn hidden" id="changePhotoBtn">
+                <i class="bi bi-arrow-repeat"></i>
+                <span>تغيير الصورة</span>
+              </button>
+              <button type="button" class="btn-glow btn-sm" id="analyzeFoodBtn" disabled>
+                <i class="bi bi-cpu"></i>
+                <span>احسب السعرات</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ai-key-tip" id="aiKeyTip">
+            <i class="bi bi-stars"></i>
+            <span>للتعرف الذكي الحقيقي على أي أكلة من صورتها بـ Gemini AI (مجاني)، أضف مفتاحك من</span>
+            <button type="button" class="inline-link-btn" id="openAiSettingsBtn">الإعدادات</button>
+          </div>
+        </div>
+
+        <div class="glass-card vision-result-card hidden" id="visionResultCard">
+          <div class="result-head">
+            <div>
+              <span class="result-source-tag" id="resultSourceTag">تحليل بصري</span>
+              <h2 class="result-title" id="resultTitle">—</h2>
+            </div>
+            <div class="portion-pills" id="portionPills" role="group" aria-label="حجم الوجبة">
+              <button type="button" class="portion-btn" data-mult="0.75">صغير</button>
+              <button type="button" class="portion-btn active" data-mult="1">متوسط</button>
+              <button type="button" class="portion-btn" data-mult="1.35">كبير</button>
+            </div>
+          </div>
+
+          <div class="vision-macros-grid">
+            <div class="vision-macro-box highlight">
+              <span class="vm-label">السعرات الحرارية</span>
+              <strong class="vm-val mono" id="resCalories">0</strong>
+              <span class="vm-unit">سعرة</span>
+            </div>
+            <div class="vision-macro-box">
+              <span class="vm-label">البروتين</span>
+              <strong class="vm-val mono emerald-text" id="resProtein">0</strong>
+              <span class="vm-unit">جم</span>
+            </div>
+            <div class="vision-macro-box">
+              <span class="vm-label">الكاربوهيدرات</span>
+              <strong class="vm-val mono" id="resCarbs">0</strong>
+              <span class="vm-unit">جم</span>
+            </div>
+            <div class="vision-macro-box">
+              <span class="vm-label">الدهون</span>
+              <strong class="vm-val mono" id="resFat">0</strong>
+              <span class="vm-unit">جم</span>
+            </div>
+          </div>
+
+          <div class="result-items-wrap">
+            <h3>المكونات المقدّرة</h3>
+            <ul class="result-items-list" id="resultItemsList"></ul>
+          </div>
+
+          <p class="result-note" id="resultNote"></p>
+
+          <div class="quick-match-wrap hidden" id="quickMatchWrap">
+            <span class="quick-match-label">مش هي دي الأكلة؟ اختر الأقرب لطبقك:</span>
+            <div class="quick-match-chips" id="quickMatchChips"></div>
+          </div>
+
+          <div class="result-footer-actions">
+            <button type="button" class="btn-glow btn-sm" id="addScannedMealToDietBtn">
+              <i class="bi bi-plus-circle"></i>
+              <span>إضافة لصفحة النظام الغذائي</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="scanned-history-section glass-card">
+          <div class="quick-head">
+            <h2>سجل الوجبات المحلّلة</h2>
+            <span class="quick-meta" id="scannedHistoryCount">0 وجبة</span>
+          </div>
+          <ul class="scanned-history-list" id="scannedHistoryList"></ul>
+        </section>
+      </section>
+
+      <!-- ================================================================
+           PAGE 5: CLOCK SUITE (World Timezone + Timer + Stopwatch)
+           ================================================================ -->
+      <section id="clockView" class="page-section hidden">
+        <div class="glass-card clock-hero-card">
+          <p class="clock-hero-date" id="clockHeroDate">—</p>
+          <div class="clock-hero-digits mono" id="clockHeroDigits" dir="ltr">00:00:00</div>
+          <span class="clock-hero-period" id="clockHeroPeriod">ص</span>
+
+          <!-- Country / Timezone Selector (Travel Freedom!) -->
+          <div class="timezone-bar">
+            <label for="clockTimezoneSelect" class="tz-label">
+              <i class="bi bi-globe2"></i>
+              <span>توقيت البلد:</span>
+            </label>
+            <select id="clockTimezoneSelect" class="glass-input tz-select"></select>
+          </div>
+
+          <div class="clock-subtabs" id="clockSubtabs" role="tablist">
+            <button type="button" class="clock-tab-btn active" data-clock-tab="timer">
+              <i class="bi bi-hourglass-split"></i>
+              <span>المؤقت</span>
+            </button>
+            <button type="button" class="clock-tab-btn" data-clock-tab="stopwatch">
+              <i class="bi bi-stopwatch"></i>
+              <span>ساعة إيقاف</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 1: COUNTDOWN TIMER -->
+        <div id="clockTabTimer" class="clock-panel">
+          <div class="glass-card timer-card">
+            <div class="timer-ring-box">
+              <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
+                <circle class="timer-ring-fill" id="timerRingFill" cx="110" cy="110" r="96"></circle>
+              </svg>
+              <div class="timer-ring-center">
+                <div class="timer-display mono" id="timerDisplay" dir="ltr">05:00</div>
+                <span class="timer-label-display" id="timerLabelDisplay">مؤقت جاهز</span>
+              </div>
+            </div>
+
+            <div class="timer-presets" id="timerPresets">
+              <button type="button" class="preset-chip" data-sec="60">1 د</button>
+              <button type="button" class="preset-chip" data-sec="120">2 د</button>
+              <button type="button" class="preset-chip" data-sec="300">5 د</button>
+              <button type="button" class="preset-chip" data-sec="900">15 د</button>
+              <button type="button" class="preset-chip" data-sec="1500">25 د</button>
+              <button type="button" class="preset-chip" data-sec="2700">45 د</button>
+            </div>
+
+            <div class="timer-custom-row">
+              <div class="timer-num-field">
+                <label for="timerHoursInput">ساعات</label>
+                <input type="number" id="timerHoursInput" class="glass-input mono" min="0" max="23" value="0" />
+              </div>
+              <div class="timer-num-field">
+                <label for="timerMinsInput">دقائق</label>
+                <input type="number" id="timerMinsInput" class="glass-input mono" min="0" max="59" value="5" />
+              </div>
+              <div class="timer-num-field">
+                <label for="timerSecsInput">ثواني</label>
+                <input type="number" id="timerSecsInput" class="glass-input mono" min="0" max="59" value="0" />
+              </div>
+              <div class="timer-num-field timer-name-field">
+                <label for="timerNameInput">اسم المؤقت (اختياري)</label>
+                <input type="text" id="timerNameInput" class="glass-input" placeholder="مثلاً: راحة بين المجموعات / مذاكرة" maxlength="50" />
+              </div>
+            </div>
+
+            <div class="timer-controls">
+              <button type="button" class="btn-glow" id="timerStartPauseBtn">
+                <i class="bi bi-play-fill"></i>
+                <span>ابدأ</span>
+              </button>
+              <button type="button" class="ghost-pill-btn" id="timerResetBtn">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <span>إعادة</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: STOPWATCH -->
+        <div id="clockTabStopwatch" class="clock-panel hidden">
+          <div class="glass-card timer-card">
+            <div class="stopwatch-display mono" id="stopwatchDisplay" dir="ltr">00:00.00</div>
+            <div class="timer-controls">
+              <button type="button" class="btn-glow" id="swStartPauseBtn">
+                <i class="bi bi-play-fill"></i>
+                <span>ابدأ</span>
+              </button>
+              <button type="button" class="ghost-pill-btn" id="swLapBtn" disabled>
+                <i class="bi bi-flag"></i>
+                <span>لفة</span>
+              </button>
+              <button type="button" class="ghost-pill-btn" id="swResetBtn">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <span>تصفير</span>
+              </button>
+            </div>
+            <ul class="laps-list" id="swLapsList"></ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Back to Top -->
+  <button class="back-to-top" id="backToTopBtn" type="button" title="للأعلى" aria-label="العودة للأعلى">
+    <i class="bi bi-arrow-up"></i>
+  </button>
+
+  <!-- Copyright Footer (Kareem Hesham) -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="copyright-text mono" dir="ltr">© 2026 <strong>Kareem Hesham</strong> — All Rights Reserved</span>
+      <span class="footer-note">محفوظ تلقائياً • اختصار <kbd>N</kbd> لإضافة موعد</span>
+    </div>
+  </footer>
+
+  <!-- MODAL: Alarm / Timer Ringing Alert -->
+  <div class="modal-backdrop hidden" id="alarmRingModal" role="alertdialog" aria-modal="true" aria-labelledby="alarmRingTitle">
+    <div class="glass-card modal-box modal-sm alarm-ring-box">
+      <div class="ringing-bat-icon" aria-hidden="true">
+        <svg viewBox="0 0 726 252.17" fill="currentColor">
+          <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
+        </svg>
+      </div>
+      <span class="ringing-tag" id="alarmRingTag">تنبيه الوقت</span>
+      <h3 id="alarmRingTitle">انتهى الوقت!</h3>
+      <p class="ringing-sub mono" id="alarmRingSub">--:--</p>
+      <div class="ringing-actions">
+        <button type="button" class="btn-glow" id="alarmDismissBtn">إيقاف التنبيه</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Day Block (Pure Time + Title + Notes — Zero Categories!) -->
+  <div class="modal-backdrop hidden" id="blockModal" role="dialog" aria-modal="true" aria-labelledby="blockModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="blockModalTitle">إضافة موعد</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="blockModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form id="blockForm" class="modal-form">
+        <input type="hidden" id="blockIdInput" />
+        <input type="hidden" id="blockSourceDayInput" />
+
+        <div class="form-field">
+          <label for="blockDaySelect">اليوم</label>
+          <select id="blockDaySelect" class="glass-input"></select>
+        </div>
+
+        <div class="form-field">
+          <label for="blockTitleInput">العنوان</label>
+          <input
+            type="text"
+            id="blockTitleInput"
+            class="glass-input"
+            placeholder="اكتب الحاجة اللي عايز تعملها في الوقت دا..."
+            maxlength="100"
+            required
+          />
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="blockStartInput">من الساعة</label>
+            <input type="time" id="blockStartInput" class="glass-input mono" required />
+          </div>
+          <div class="form-field">
+            <label for="blockEndInput">إلى الساعة</label>
+            <input type="time" id="blockEndInput" class="glass-input mono" required />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="blockNotesInput">ملاحظات (اختياري)</label>
+          <textarea
+            id="blockNotesInput"
+            class="glass-input"
+            rows="2"
+            placeholder="أي تفاصيل إضافية..."
+            maxlength="300"
+          ></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="blockModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Diet Meal (Dedicated to Diet Page!) -->
+  <div class="modal-backdrop hidden" id="mealModal" role="dialog" aria-modal="true" aria-labelledby="mealModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="mealModalTitle">إضافة وجبة في النظام الغذائي</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="mealModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form id="mealForm" class="modal-form">
+        <input type="hidden" id="mealIdInput" />
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="mealTitleInput">اسم الوجبة</label>
+            <input
+              type="text"
+              id="mealTitleInput"
+              class="glass-input"
+              placeholder="مثلاً: الفطار / وجبة بعد التمرين"
+              maxlength="100"
+              required
+            />
+          </div>
+          <div class="form-field">
+            <label for="mealTimeInput">ميعاد الوجبة (اختياري)</label>
+            <input type="time" id="mealTimeInput" class="glass-input mono" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="mealDetailsInput">مكونات الوجبة</label>
+          <textarea
+            id="mealDetailsInput"
+            class="glass-input"
+            rows="3"
+            placeholder="اكتب أكلك براحتك (مثلاً: 200 جم صدور فراخ + 150 جم رز + سلطة)..."
+            maxlength="400"
+          ></textarea>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="mealProteinInput">البروتين بالجرام (اختياري)</label>
+            <input type="number" id="mealProteinInput" class="glass-input mono" min="0" max="500" placeholder="مثلاً 48" />
+          </div>
+          <div class="form-field">
+            <label for="mealCaloriesInput">السعرات الحرارية (اختياري)</label>
+            <input type="number" id="mealCaloriesInput" class="glass-input mono" min="0" max="5000" placeholder="مثلاً 600" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="mealModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm">حفظ الوجبة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings (Ultra-Clean — Auto Weekly Reset, No Clutter!) -->
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="glass-card modal-box modal-sm">
+      <div class="modal-head">
+        <h3 id="settingsModalTitle">إعدادات النظام</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="settingsModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form id="identityForm" class="settings-card-block">
+        <label class="settings-block-label" for="masterNameInput">
+          <i class="bi bi-person-badge"></i>
+          اسمك الشخصي (يظهر كـ WELCOME MASTER ...)
+        </label>
+        <div class="inline-save-row">
+          <input
+            type="text"
+            id="masterNameInput"
+            class="glass-input"
+            placeholder="اكتب اسمك هنا (مثلاً Kareem)"
+            maxlength="40"
+            required
+          />
+          <button type="submit" class="btn-glow btn-sm">حفظ</button>
+        </div>
+      </form>
+
+      <form id="apiKeyForm" class="settings-card-block">
+        <label class="settings-block-label" for="geminiApiKeyInput">
+          <i class="bi bi-cpu"></i>
+          مفتاح Gemini AI لصورة الأكل (اختياري — مجاني)
+        </label>
+        <div class="inline-save-row">
+          <input
+            type="password"
+            id="geminiApiKeyInput"
+            class="glass-input mono"
+            placeholder="AIza..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-glow btn-sm">حفظ</button>
+        </div>
+        <small class="settings-hint">
+          احصل على مفتاحك المجاني من
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
+          لتحليل أي صورة طعام بالذكاء الاصطناعي (يُحفظ على جهازك فقط).
+        </small>
+      </form>
+
+      <div class="settings-divider"></div>
+
+      <div class="settings-list">
+        <button type="button" class="action-tile" id="installPwaBtn">
+          <span class="action-tile-icon"><i class="bi bi-phone"></i></span>
+          <span class="action-tile-copy">
+            <strong>تحميل التطبيق</strong>
+            <small>تثبيته على الآيفون أو الأندرويد أو الكمبيوتر بغلاف باتمان</small>
+          </span>
+        </button>
+
+        <button type="button" class="action-tile" id="exportJsonBtn">
+          <span class="action-tile-icon"><i class="bi bi-download"></i></span>
+          <span class="action-tile-copy">
+            <strong>تحميل نسخة احتياطية</strong>
+            <small>حفظ جدولك ونظامك الغذائي بالكامل في ملف</small>
+          </span>
+        </button>
+
+        <label class="action-tile" for="importJsonInput">
+          <span class="action-tile-icon"><i class="bi bi-upload"></i></span>
+          <span class="action-tile-copy">
+            <strong>استرجاع نسخة احتياطية</strong>
+            <small>تحميل ملف محفوظ سابقاً</small>
+          </span>
+          <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+        </label>
+
+        <button type="button" class="action-tile danger-tile" id="clearAllDataBtn">
+          <span class="action-tile-icon"><i class="bi bi-trash3"></i></span>
+          <span class="action-tile-copy">
+            <strong>مسح الكل والبدء من الصفر</strong>
+            <small>حذف المواعيد والوجبات لبدء صفحة بيضاء</small>
+          </span>
+        </button>
+      </div>
+
+      <p class="auto-reset-note">
+        <i class="bi bi-arrow-repeat"></i>
+        يتم تصفير علامات الأسبوع تلقائياً مع بداية كل أسبوع جديد (يوم السبت) وتصفير وجبات اليوم تلقائياً كل صباح.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script defer src="js/data.js"></script>
+  <script defer src="js/effects.js"></script>
+  <script defer src="js/vision.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
