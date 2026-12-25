@@ -77,7 +77,7 @@ body {
   top: 0;
   left: 0;
   pointer-events: none;
-  z-index: 9999;
+  z-index: 200000;
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -2193,7 +2193,7 @@ body.view-calories .back-to-top {
   width: 100vw;
   height: 100dvh;
   min-height: 100dvh;
-  z-index: 99999;
+  z-index: 5000;
   border-radius: 0;
   border: none;
   padding: calc(env(safe-area-inset-top, 0px) + 38px) calc(env(safe-area-inset-right, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 28px) calc(env(safe-area-inset-left, 0px) + 20px);

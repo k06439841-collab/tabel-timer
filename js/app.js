@@ -2587,6 +2587,12 @@
     els.timerFocusToggleBtn?.addEventListener('click', toggleTimer);
     els.timerFocusResetBtn?.addEventListener('click', resetTimer);
 
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && timerFullscreen) {
+        setTimerFullscreen(false);
+      }
+    });
+
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         syncWakeLock();
