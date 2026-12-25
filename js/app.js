@@ -2366,6 +2366,7 @@
 
   function switchView(view) {
     activeView = view;
+    document.body.classList.toggle('view-calories', view === 'calories');
     els.viewDayBtn.classList.toggle('active', view === 'day');
     els.viewWeekBtn.classList.toggle('active', view === 'week');
     els.viewDietBtn.classList.toggle('active', view === 'diet');
