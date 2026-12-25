@@ -261,12 +261,6 @@
           <input type="file" id="foodCameraInput" accept="image/*" capture="environment" hidden />
           <input type="file" id="foodUploadInput" accept="image/*" hidden />
 
-          <div class="ai-key-tip" id="aiKeyTip">
-            <i class="bi bi-stars"></i>
-            <span>للدردشة الحرة الكاملة وتحليل أي صورة بـ Gemini AI (مجاني)، أضف مفتاحك من</span>
-            <button type="button" class="inline-link-btn" id="openAiSettingsBtn">الإعدادات</button>
-          </div>
-
           <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
 
           <div class="chat-quick-prompts" id="chatQuickPrompts">
@@ -789,33 +783,46 @@
             </div>
           </section>
 
-          <!-- Group 3: AI & App Installation -->
+          <!-- Group 3: Cloud Sync (Supabase PostgreSQL) & App Install -->
           <section class="glass-card settings-section-card">
             <div class="settings-section-head">
-              <span class="settings-section-icon"><i class="bi bi-cpu"></i></span>
+              <span class="settings-section-icon"><i class="bi bi-cloud-check"></i></span>
               <div>
-                <h2>الذكاء الاصطناعي وتثبيت التطبيق</h2>
-                <p>تحليل صور الوجبات بالذكاء الاصطناعي وتثبيت التطبيق على موبايلك</p>
+                <div class="notif-perm-head">
+                  <h2>المزامنة السحابية وتثبيت التطبيق</h2>
+                  <span class="notif-status-pill granted" id="cloudSyncStatusPill">متصل بالسحابة ✓</span>
+                </div>
+                <p>بياناتك محفوظة تلقائياً في قاعدة بيانات Supabase — انسخ الكود لتشغيل نفس جدولك على الآيفون والكمبيوتر</p>
               </div>
             </div>
 
-            <form id="apiKeyForm" class="settings-form-clean">
-              <label class="settings-sub-label" for="geminiApiKeyInput">مفتاح Gemini AI لصورة الأكل (اختياري — مجاني)</label>
+            <div class="settings-row-box settings-row-stack">
+              <label class="settings-sub-label">كود المزامنة الخاص بك (لربط أجهزتك معاً)</label>
+              <div class="inline-save-row">
+                <input type="text" id="syncKeyDisplay" class="glass-input mono" dir="ltr" readonly />
+                <button type="button" class="ghost-pill-btn" id="copySyncKeyBtn">
+                  <i class="bi bi-copy"></i>
+                  <span>نسخ</span>
+                </button>
+                <button type="button" class="ghost-pill-btn" id="syncNowBtn" title="مزامنة الآن">
+                  <i class="bi bi-arrow-repeat"></i>
+                </button>
+              </div>
+            </div>
+
+            <form id="linkSyncForm" class="settings-form-clean">
+              <label class="settings-sub-label" for="linkSyncInput">عندك كود من جهاز تاني؟ الصقه هنا للربط فوراً</label>
               <div class="inline-save-row">
                 <input
-                  type="password"
-                  id="geminiApiKeyInput"
+                  type="text"
+                  id="linkSyncInput"
                   class="glass-input mono"
-                  placeholder="AIza..."
-                  autocomplete="off"
+                  dir="ltr"
+                  placeholder="MP-XXXX-XXXX-XXXX-XXXX"
+                  maxlength="64"
                 />
-                <button type="submit" class="btn-glow btn-sm">حفظ</button>
+                <button type="submit" class="btn-glow btn-sm">ربط الجهاز</button>
               </div>
-              <small class="settings-hint">
-                احصل على مفتاحك المجاني من
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
-                (يُحفظ على جهازك فقط).
-              </small>
             </form>
 
             <button type="button" class="action-tile" id="installPwaBtn">
@@ -1137,6 +1144,7 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script defer src="js/data.js"></script>
+  <script defer src="js/cloud.js"></script>
   <script defer src="js/effects.js"></script>
   <script defer src="js/vision.js"></script>
   <script defer src="js/app.js"></script>

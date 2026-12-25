@@ -26,6 +26,7 @@
 
   const Effects = window.PlannerEffects;
   const Vision = window.BatVision;
+  const Cloud = window.PlannerCloud;
 
   let state = loadData();
   let selectedDayKey = getTodayKey(state.settings.timezone);
@@ -314,8 +315,12 @@
     settingsCustomTonePill: document.getElementById('settingsCustomTonePill'),
     settingsCustomToneName: document.getElementById('settingsCustomToneName'),
     settingsRemoveToneBtn: document.getElementById('settingsRemoveToneBtn'),
-    apiKeyForm: document.getElementById('apiKeyForm'),
-    geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
+    cloudSyncStatusPill: document.getElementById('cloudSyncStatusPill'),
+    syncKeyDisplay: document.getElementById('syncKeyDisplay'),
+    copySyncKeyBtn: document.getElementById('copySyncKeyBtn'),
+    syncNowBtn: document.getElementById('syncNowBtn'),
+    linkSyncForm: document.getElementById('linkSyncForm'),
+    linkSyncInput: document.getElementById('linkSyncInput'),
     installPwaBtn: document.getElementById('installPwaBtn'),
     exportJsonBtn: document.getElementById('exportJsonBtn'),
     importJsonInput: document.getElementById('importJsonInput'),
@@ -429,8 +434,11 @@
     return nowMins >= startMins || nowMins < endMins;
   }
 
-  function persist() {
+  function persist(skipCloud = false) {
     saveData(state);
+    if (!skipCloud && Cloud) {
+      Cloud.schedulePush(state);
+    }
   }
 
   function showToast(message, options = {}) {
@@ -1266,17 +1274,35 @@
   /* ------------------------------------------------------------------------
      Rendering: Day, Week, Dedicated Diet Plan & Food Scanner
      ------------------------------------------------------------------------ */
+  function renderCloudStatus(status = 'synced') {
+    if (els.syncKeyDisplay && Cloud) {
+      els.syncKeyDisplay.value = Cloud.getSyncKey();
+    }
+    if (!els.cloudSyncStatusPill) return;
+    if (status === 'syncing') {
+      els.cloudSyncStatusPill.textContent = 'جاري المزامنة...';
+      els.cloudSyncStatusPill.className = 'notif-status-pill';
+    } else if (status === 'offline') {
+      els.cloudSyncStatusPill.textContent = 'حفظ محلي (أوفلاين)';
+      els.cloudSyncStatusPill.className = 'notif-status-pill';
+    } else {
+      els.cloudSyncStatusPill.textContent = 'متصل بالسحابة ✓';
+      els.cloudSyncStatusPill.className = 'notif-status-pill granted';
+    }
+  }
+
   function renderMasterIdentity() {
     const name = (state.settings && state.settings.masterName) || 'Kareem';
     els.masterGreeting.textContent = `WELCOME MASTER ${name}`;
     document.title = `WELCOME MASTER ${name}`;
-    els.masterNameInput.value = name;
-    els.geminiApiKeyInput.value = (state.settings && state.settings.geminiApiKey) || '';
+    if (els.masterNameInput) els.masterNameInput.value = name;
+    renderCloudStatus();
 
-    const hasAi = Boolean(state.settings && state.settings.geminiApiKey);
-    els.visionModeBadge.classList.toggle('ai-active', hasAi);
-    els.visionModeLabel.textContent = hasAi ? 'ذكاء اصطناعي AI مفعل' : 'تحليل بصري محلي';
-    els.aiKeyTip.classList.toggle('hidden', hasAi);
+    const hasCloudAi = Boolean(Cloud && Cloud.isCloudAiReady());
+    if (els.visionModeBadge) els.visionModeBadge.classList.toggle('ai-active', hasCloudAi);
+    if (els.visionModeLabel) {
+      els.visionModeLabel.textContent = hasCloudAi ? 'ذكاء اصطناعي سحابي AI ✓' : 'تحليل محلي ذكي';
+    }
   }
 
   function renderHero(animateTitle = false) {
@@ -2226,19 +2252,26 @@
     persist();
     renderNutritionChat();
 
-    const apiKey = (state.settings && state.settings.geminiApiKey) || '';
-
     try {
-      let response;
-      if (apiKey) {
-        response = await Vision.chatWithGemini({
-          text: userMsg.text,
-          image: attached,
-          history: state.nutritionChat.slice(0, -1),
-          apiKey
-        });
-      } else {
-        await new Promise((r) => setTimeout(r, 550));
+      let response = null;
+      if (Cloud && navigator.onLine) {
+        try {
+          response = await Cloud.chatWithCloudAi({
+            text: userMsg.text,
+            image: attached,
+            history: state.nutritionChat.slice(0, -1)
+          });
+          renderMasterIdentity();
+        } catch (cloudErr) {
+          if (!cloudErr.notConfigured) {
+            // Transient network error — fall back cleanly to local engine
+          }
+          response = null;
+        }
+      }
+
+      if (!response) {
+        await new Promise((r) => setTimeout(r, 420));
         response = Vision.chatLocally({ text: userMsg.text, image: attached });
       }
 
@@ -2254,14 +2287,14 @@
 
       state.nutritionChat = [...state.nutritionChat, aiMsg].slice(-30);
       persist();
-    } catch (err) {
+    } catch (_) {
       const fallback = Vision.chatLocally({ text: userMsg.text, image: attached });
       state.nutritionChat = [
         ...state.nutritionChat,
         {
           id: uid('msg'),
           role: 'assistant',
-          text: `تعذر الاتصال بـ Gemini AI (${err.message}) — ده التقدير المحلي السريع:\n${fallback.reply}`,
+          text: fallback.reply,
           thumbUrl: '',
           meal: fallback.meal || null,
           source: 'local',
@@ -3009,17 +3042,54 @@
       showToast(`WELCOME MASTER ${val}`, { variant: 'emerald' });
     });
 
-    els.apiKeyForm.addEventListener('submit', (e) => {
+    els.copySyncKeyBtn?.addEventListener('click', async () => {
+      if (!Cloud) return;
+      const key = Cloud.getSyncKey();
+      try {
+        await navigator.clipboard.writeText(key);
+        showToast('تم نسخ كود المزامنة — الصقه في جهازك التاني للربط ✓', { variant: 'emerald' });
+      } catch (_) {
+        els.syncKeyDisplay?.select();
+        document.execCommand('copy');
+        showToast('تم نسخ كود المزامنة ✓', { variant: 'emerald' });
+      }
+    });
+
+    els.syncNowBtn?.addEventListener('click', async () => {
+      if (!Cloud) return;
+      const res = await Cloud.pushToCloudNow(state);
+      if (res.ok) showToast('تمت المزامنة مع قاعدة البيانات السحابية ✓', { variant: 'emerald' });
+      else showToast('تعذر الاتصال بالسحابة — بياناتك محفوظة محلياً');
+    });
+
+    els.linkSyncForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      state.settings.geminiApiKey = els.geminiApiKeyInput.value.trim();
-      persist();
-      renderMasterIdentity();
-      showToast(
-        state.settings.geminiApiKey
-          ? 'تم تفعيل تحليل صور الأكل بـ Gemini AI ✓'
-          : 'تم إزالة المفتاح والعودة للتحليل المحلي',
-        { variant: 'emerald' }
-      );
+      if (!Cloud) return;
+      const raw = els.linkSyncInput.value.trim();
+      if (!raw) return;
+      try {
+        Cloud.setSyncKey(raw);
+        renderCloudStatus('syncing');
+        const pulled = await Cloud.pullFromCloud();
+        if (pulled.ok && pulled.exists && pulled.payload) {
+          state = sanitizeData(pulled.payload);
+          applyAutoRollover(state);
+          persist(true);
+          populateTimezoneSelect();
+          renderAll(true);
+          updateLiveClocks();
+          els.linkSyncInput.value = '';
+          showToast('تم ربط الجهاز واسترجاع بياناتك من السحابة ✓', { variant: 'emerald' });
+        } else if (pulled.ok) {
+          await Cloud.pushToCloudNow(state);
+          els.linkSyncInput.value = '';
+          showToast('تم ربط الكود وحفظ بياناتك الحالية في السحابة ✓', { variant: 'emerald' });
+        } else {
+          showToast('تعذر الاتصال بالسحابة حالياً');
+        }
+      } catch (err) {
+        showToast(err.message || 'كود المزامنة غير صالح');
+      }
     });
 
     els.exportJsonBtn.addEventListener('click', () => {
@@ -3171,6 +3241,33 @@
     }
   }
 
+  async function initCloudSync() {
+    if (!Cloud) return;
+    Cloud.onSyncStatus((status) => renderCloudStatus(status));
+    renderCloudStatus('syncing');
+
+    // Check Cloud AI readiness in parallel with DB pull
+    Cloud.checkCloudAiStatus().then(() => renderMasterIdentity()).catch(() => {});
+
+    const pulled = await Cloud.pullFromCloud();
+    if (pulled.ok && pulled.exists && pulled.payload) {
+      state = sanitizeData(pulled.payload);
+      applyAutoRollover(state);
+      persist(true);
+      populateTimezoneSelect();
+      renderAll(false);
+      updateLiveClocks();
+    } else if (pulled.ok && !pulled.exists) {
+      // First time for this vault — seed PostgreSQL immediately
+      await Cloud.pushToCloudNow(state);
+    }
+
+    window.addEventListener('online', () => {
+      Cloud.pushToCloudNow(state);
+      Cloud.checkCloudAiStatus().then(() => renderMasterIdentity()).catch(() => {});
+    });
+  }
+
   function init() {
     Effects.initAllEffects();
     populateTimezoneSelect();
@@ -3181,6 +3278,7 @@
     renderAll(true);
     updateLiveClocks();
     setInterval(updateLiveClocks, 1000);
+    initCloudSync();
   }
 
   document.addEventListener('DOMContentLoaded', init);

@@ -3,13 +3,14 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v21';
+const CACHE_NAME = 'kareem-batplanner-pwa-v22';
 const CORE_ASSETS = [
   './',
   './index.html',
   './apple-touch-icon.png',
   './css/style.css',
   './js/data.js',
+  './js/cloud.js',
   './js/effects.js',
   './js/vision.js',
   './js/app.js',
@@ -43,8 +44,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept Gemini AI API calls (always live network)
-  if (url.hostname.includes('generativelanguage.googleapis.com')) {
+  // Never intercept Gemini AI or Supabase backend API calls (always live network)
+  if (url.hostname.includes('generativelanguage.googleapis.com') || url.hostname.includes('supabase.co')) {
     return;
   }
 
