@@ -3,18 +3,18 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v25';
+const CACHE_NAME = 'kareem-batplanner-pwa-v26';
 const CORE_ASSETS = [
   './',
   './index.html',
   './apple-touch-icon.png',
-  './css/style.css?v=25',
-  './js/data.js?v=25',
-  './js/i18n.js?v=25',
-  './js/cloud.js?v=25',
-  './js/effects.js?v=25',
-  './js/vision.js?v=25',
-  './js/app.js?v=25',
+  './css/style.css?v=26',
+  './js/data.js?v=26',
+  './js/i18n.js?v=26',
+  './js/cloud.js?v=26',
+  './js/effects.js?v=26',
+  './js/vision.js?v=26',
+  './js/app.js?v=26',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/apple-touch-icon.png',

@@ -30,12 +30,12 @@
   const I18n = window.PlannerI18n;
 
   const HERO_EMBLEMS = {
-    batman: '<svg viewBox="0 0 726 252.17" fill="currentColor"><path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/></svg>',
-    light: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 4l7.5 18.5L58 30l-18.5 7.5L32 56l-7.5-18.5L6 30l18.5-7.5L32 4z"/></svg>',
+    batman: '<svg viewBox="0 0 726 252.17" fill="currentColor" aria-hidden="true"><path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/></svg>',
+    light: '<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><circle cx="32" cy="32" r="12"/><path d="M32 6a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-5.2 0V8.6A2.6 2.6 0 0 1 32 6zm0 40a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-5.2 0v-6.8A2.6 2.6 0 0 1 32 46zM6 32a2.6 2.6 0 0 1 2.6-2.6h6.8a2.6 2.6 0 0 1 0 5.2H8.6A2.6 2.6 0 0 1 6 32zm40 0a2.6 2.6 0 0 1 2.6-2.6h6.8a2.6 2.6 0 0 1 0 5.2h-6.8A2.6 2.6 0 0 1 46 32zM13.6 13.6a2.6 2.6 0 0 1 3.7 0l4.8 4.8a2.6 2.6 0 1 1-3.7 3.7l-4.8-4.8a2.6 2.6 0 0 1 0-3.7zm28.3 28.3a2.6 2.6 0 0 1 3.7 0l4.8 4.8a2.6 2.6 0 1 1-3.7 3.7l-4.8-4.8a2.6 2.6 0 0 1 0-3.7zm8.5-28.3a2.6 2.6 0 0 1 0 3.7l-4.8 4.8a2.6 2.6 0 1 1-3.7-3.7l4.8-4.8a2.6 2.6 0 0 1 3.7 0zM22.1 41.9a2.6 2.6 0 0 1 0 3.7l-4.8 4.8a2.6 2.6 0 1 1-3.7-3.7l4.8-4.8a2.6 2.6 0 0 1 3.7 0z"/></svg>',
     spiderman: '<svg viewBox="0 0 200 290" fill="currentColor" aria-hidden="true"><path d="M94 52C90 58 89 65 89 72C86 76 85 83 89 89C83 98 81 114 84 134C87 156 93 176 96 189L100 185L104 189C107 176 113 156 116 134C119 114 117 98 111 89C115 83 114 76 111 72C111 65 110 58 106 52C105 58 103 62 100 62C97 62 95 58 94 52Z"/><path d="M90 73L66 56L72 6L55 58L88 80Z"/><path d="M110 73L134 56L128 6L145 58L112 80Z"/><path d="M88 79L44 76L51 20L32 82L87 86Z"/><path d="M112 79L156 76L149 20L168 82L113 86Z"/><path d="M87 86L20 120L60 250L34 128L88 94Z"/><path d="M113 86L180 120L140 250L166 128L112 94Z"/><path d="M89 94L42 150L82 282L56 154L91 102Z"/><path d="M111 94L158 150L118 282L144 154L109 102Z"/></svg>',
-    ironman: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="38"/><polygon points="50,20 77,68 23,68" fill="currentColor" opacity="0.22"/><polygon points="50,26 72,65 28,65" stroke-width="5"/><circle cx="50" cy="53" r="8" fill="currentColor"/></svg>',
-    emerald: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7"><circle cx="50" cy="50" r="24"/><path d="M22 20h56M22 80h56" stroke-linecap="round" stroke-width="9"/></svg>',
-    royal: '<svg viewBox="0 0 100 100" fill="currentColor"><path d="M18 22l18 14 14-16 14 16 18-14-6 44L50 86 24 66z"/></svg>'
+    ironman: '<svg viewBox="0 0 200 240" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M62 18L72 48H128L138 18C164 30 176 62 174 102L162 162L140 208L124 222H76L60 208L38 162L26 102C24 62 36 30 62 18ZM52 104L90 116L84 128L48 118ZM148 104L110 116L116 128L152 118ZM72 178L82 170H118L128 178L122 186H78Z"/></svg>',
+    emerald: '<svg viewBox="0 0 200 200" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M100 10A90 90 0 1 0 100 190A90 90 0 1 0 100 10ZM100 26A74 74 0 1 1 100 174A74 74 0 1 1 100 26Z"/><rect x="46" y="42" width="108" height="18" rx="4"/><rect x="46" y="140" width="108" height="18" rx="4"/><path fill-rule="evenodd" d="M100 58A42 42 0 1 0 100 142A42 42 0 1 0 100 58ZM100 76A24 24 0 1 1 100 124A24 24 0 1 1 100 76Z"/></svg>',
+    royal: '<svg viewBox="0 0 200 240" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M36 16L74 44L100 36L126 44L164 16L172 94L160 156L132 206L100 226L68 206L40 156L28 94ZM52 106L92 122L82 134L48 122ZM148 106L108 122L118 134L152 122ZM100 54L88 86L100 96L112 86ZM84 186L100 178L116 186L100 196Z"/></svg>'
   };
 
   let activeChatId = null;
@@ -279,8 +279,9 @@
     timerStartPauseBtn: document.getElementById('timerStartPauseBtn'),
     timerResetBtn: document.getElementById('timerResetBtn'),
 
-    // Confirm Delete Modal
+    // Confirm Modal
     confirmDeleteModal: document.getElementById('confirmDeleteModal'),
+    confirmDeleteIcon: document.getElementById('confirmDeleteIcon'),
     confirmDeleteTitle: document.getElementById('confirmDeleteTitle'),
     confirmDeleteMsg: document.getElementById('confirmDeleteMsg'),
     confirmDeleteCancelBtn: document.getElementById('confirmDeleteCancelBtn'),
@@ -2195,14 +2196,30 @@
 
   let pendingConfirmAction = null;
 
-  function askConfirmDelete({ title = 'تأكيد الحذف', message = 'هل أنت متأكد من حذف هذا العنصر؟', confirmLabel = 'نعم، احذف', onConfirm }) {
+  function askConfirmDelete({
+    title = 'تأكيد الحذف',
+    message = 'هل أنت متأكد من حذف هذا العنصر؟',
+    confirmLabel = 'نعم، احذف',
+    variant = 'danger',
+    iconClass = 'bi-trash3',
+    onConfirm
+  }) {
     if (!els.confirmDeleteModal) {
       if (window.confirm(message)) onConfirm?.();
       return;
     }
+    const isEmerald = variant === 'emerald';
+    if (els.confirmDeleteIcon) {
+      els.confirmDeleteIcon.classList.toggle('is-emerald', isEmerald);
+      els.confirmDeleteIcon.innerHTML = `<i class="bi ${iconClass}"></i>`;
+    }
     els.confirmDeleteTitle.textContent = title;
     els.confirmDeleteMsg.textContent = message;
     els.confirmDeleteOkBtn.textContent = confirmLabel;
+    els.confirmDeleteOkBtn.className = isEmerald ? 'btn-emerald-pill' : 'btn-danger-pill';
+    if (els.confirmDeleteCancelBtn) {
+      els.confirmDeleteCancelBtn.textContent = getCurLang() === 'en' ? 'Cancel' : 'إلغاء';
+    }
     pendingConfirmAction = onConfirm;
     openModal(els.confirmDeleteModal);
   }
@@ -3037,7 +3054,20 @@
       if (!addBtn) return;
       const cur = getActiveChatThread();
       const msg = cur ? (cur.messages || []).find((m) => m.id === addBtn.dataset.chatAddMeal) : null;
-      if (msg && msg.meal) addScannedMealToDiet(msg.meal);
+      if (msg && msg.meal) {
+        const isEn = getCurLang() === 'en';
+        const m = msg.meal;
+        askConfirmDelete({
+          title: isEn ? 'Add Meal to Diet Plan?' : 'تأكيد إضافة الوجبة',
+          message: isEn
+            ? `Add "${m.title}" (${m.calories || 0} kcal • ${m.protein || 0}g protein) to your Diet Plan?`
+            : `هل تريد إضافة «${m.title}» (${m.calories || 0} سعرة • ${m.protein || 0} جم بروتين) إلى نظامك الغذائي؟`,
+          confirmLabel: isEn ? 'Yes, Add Meal' : 'نعم، أضفها',
+          variant: 'emerald',
+          iconClass: 'bi-plus-circle-fill',
+          onConfirm: () => addScannedMealToDiet(m)
+        });
+      }
     });
 
     // Gemini-Style Chat History & New Chat Events
