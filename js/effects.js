@@ -26,7 +26,7 @@
   let alarmLoopTimer = null;
   let customAudioEl = null;
   let customObjectUrl = null;
-  let customBlobCache = null;
+  let customRecordCache = null;
 
   function getAudioCtx() {
     if (!audioCtx) {
@@ -61,25 +61,30 @@
   }
 
   async function saveCustomAlarmAudio(file) {
-    if (!file) throw new Error('لم يتم اختيار ملف صوتي');
+    if (!file) throw new Error('لم يتم اختيار ملف صوت أو فيديو');
     const blob = file instanceof Blob ? file : new Blob([file]);
+    const record = {
+      blob,
+      name: file.name || 'نغمة مخصصة',
+      type: file.type || blob.type || ''
+    };
     const db = await openAudioDb();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put({ blob, name: file.name || 'نغمة مخصصة' }, CUSTOM_KEY);
+      tx.objectStore(IDB_STORE).put(record, CUSTOM_KEY);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
-    customBlobCache = blob;
+    customRecordCache = record;
     if (customObjectUrl) {
       URL.revokeObjectURL(customObjectUrl);
       customObjectUrl = null;
     }
-    return file.name || 'نغمة مخصصة';
+    return record.name;
   }
 
-  async function loadCustomAlarmAudio() {
-    if (customBlobCache) return customBlobCache;
+  async function loadCustomAlarmRecord() {
+    if (customRecordCache && customRecordCache.blob) return customRecordCache;
     try {
       const db = await openAudioDb();
       const record = await new Promise((resolve, reject) => {
@@ -89,8 +94,12 @@
         req.onerror = () => reject(req.error);
       });
       if (record && record.blob) {
-        customBlobCache = record.blob;
-        return record.blob;
+        customRecordCache = {
+          blob: record.blob,
+          name: record.name || 'نغمة مخصصة',
+          type: record.type || record.blob.type || ''
+        };
+        return customRecordCache;
       }
     } catch (_) {}
     return null;
@@ -98,7 +107,7 @@
 
   async function deleteCustomAlarmAudio() {
     stopAlarmRing();
-    customBlobCache = null;
+    customRecordCache = null;
     if (customObjectUrl) {
       URL.revokeObjectURL(customObjectUrl);
       customObjectUrl = null;
@@ -240,24 +249,52 @@
     else playRadarBurst();
   }
 
+  function createHiddenMediaPlayer(url, isVideo, loop) {
+    const el = document.createElement(isVideo ? 'video' : 'audio');
+    el.src = url;
+    el.loop = loop;
+    el.volume = 1;
+    el.muted = false;
+    el.preload = 'auto';
+    if (isVideo) {
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
   async function startAlarmRing(toneId = 'radar', isPreview = false) {
     stopAlarmRing();
 
     if (toneId === 'custom') {
-      const blob = await loadCustomAlarmAudio();
-      if (blob) {
-        try {
-          if (!customObjectUrl) customObjectUrl = URL.createObjectURL(blob);
-          customAudioEl = new Audio(customObjectUrl);
-          customAudioEl.loop = !isPreview;
-          customAudioEl.volume = 1;
-          await customAudioEl.play();
-          if (isPreview) {
-            alarmLoopTimer = setTimeout(() => stopAlarmRing(), 4500);
+      const record = await loadCustomAlarmRecord();
+      if (record && record.blob) {
+        if (!customObjectUrl) customObjectUrl = URL.createObjectURL(record.blob);
+        const isVideo = Boolean(
+          (record.type && record.type.startsWith('video/')) ||
+          /\.(mp4|mov|m4v|webm|mkv|3gp|avi)$/i.test(record.name || '')
+        );
+        const tryOrder = isVideo ? [true, false] : [false, true];
+        for (const useVideoEl of tryOrder) {
+          try {
+            customAudioEl = createHiddenMediaPlayer(customObjectUrl, useVideoEl, !isPreview);
+            await customAudioEl.play();
+            if (isPreview) {
+              alarmLoopTimer = setTimeout(() => stopAlarmRing(), 4500);
+            }
+            return;
+          } catch (_) {
+            if (customAudioEl) {
+              try {
+                customAudioEl.pause();
+                if (customAudioEl.parentNode) customAudioEl.parentNode.removeChild(customAudioEl);
+              } catch (__) {}
+              customAudioEl = null;
+            }
           }
-          return;
-        } catch (_) {
-          // Fallback to radar if browser blocks or file cannot decode
         }
       }
       toneId = 'radar';
@@ -282,6 +319,7 @@
       try {
         customAudioEl.pause();
         customAudioEl.currentTime = 0;
+        if (customAudioEl.parentNode) customAudioEl.parentNode.removeChild(customAudioEl);
       } catch (_) {}
       customAudioEl = null;
     }
@@ -374,7 +412,7 @@
     BUILTIN_TONES,
     initAllEffects,
     saveCustomAlarmAudio,
-    loadCustomAlarmAudio,
+    loadCustomAlarmAudio: loadCustomAlarmRecord,
     deleteCustomAlarmAudio,
     startAlarmRing,
     stopAlarmRing,

@@ -730,8 +730,13 @@
 
   async function handleCustomAudioUpload(file) {
     if (!file) return;
-    if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(file.name)) {
-      showToast('اختر ملف صوتي صالح (MP3 / M4A / WAV)');
+    const isEn = getCurLang() === 'en';
+    const isSupportedMedia =
+      file.type.startsWith('audio/') ||
+      file.type.startsWith('video/') ||
+      /\.(mp3|m4a|wav|ogg|aac|flac|mp4|mov|m4v|webm|mkv|3gp)$/i.test(file.name);
+    if (!isSupportedMedia) {
+      showToast(isEn ? 'Choose a valid audio or video file (MP3 / MP4 / MOV / WAV)' : 'اختر ملف صوت أو فيديو صالح (MP3 / M4A / MP4 / MOV / WAV)');
       return;
     }
     try {
@@ -741,9 +746,9 @@
       persist();
       renderSoundSelectors();
       renderAlarmsList();
-      showToast(`تم حفظ نغمتك: ${savedName} ✓`, { variant: 'emerald' });
+      showToast(isEn ? `Saved alarm sound: ${savedName} ✓` : `تم حفظ نغمة المنبه: ${savedName} ✓`, { variant: 'emerald' });
     } catch (_) {
-      showToast('تعذر حفظ الملف الصوتي على الجهاز');
+      showToast(isEn ? 'Could not save media file on this device' : 'تعذر حفظ الملف على الجهاز — جرّب ملف أصغر');
     }
   }
 
@@ -767,13 +772,14 @@
       updatePreviewButtons();
       return;
     }
+    const effective = resolveEffectiveTone(toneId);
     previewPlaying = true;
     updatePreviewButtons();
-    Effects.startAlarmRing(resolveEffectiveTone(toneId), true);
+    Effects.startAlarmRing(effective, true);
     setTimeout(() => {
       previewPlaying = false;
       updatePreviewButtons();
-    }, 2600);
+    }, effective === 'custom' ? 4600 : 2600);
   }
 
   function updatePreviewButtons() {
