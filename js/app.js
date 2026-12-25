@@ -27,6 +27,18 @@
   const Effects = window.PlannerEffects;
   const Vision = window.BatVision;
   const Cloud = window.PlannerCloud;
+  const I18n = window.PlannerI18n;
+
+  const HERO_EMBLEMS = {
+    batman: '<svg viewBox="0 0 726 252.17" fill="currentColor"><path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/></svg>',
+    light: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 4l7.5 18.5L58 30l-18.5 7.5L32 56l-7.5-18.5L6 30l18.5-7.5L32 4z"/></svg>',
+    spiderman: '<svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="34" r="10"/><ellipse cx="50" cy="60" rx="13" ry="18"/><path d="M40 38L16 18M40 46L10 42M41 56L12 68M43 66L22 90M60 38L84 18M60 46L90 42M59 56L88 68M57 66L78 90" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/></svg>',
+    ironman: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="38"/><polygon points="50,20 77,68 23,68" fill="currentColor" opacity="0.22"/><polygon points="50,26 72,65 28,65" stroke-width="5"/><circle cx="50" cy="53" r="8" fill="currentColor"/></svg>',
+    emerald: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7"><circle cx="50" cy="50" r="24"/><path d="M22 20h56M22 80h56" stroke-linecap="round" stroke-width="9"/></svg>',
+    royal: '<svg viewBox="0 0 100 100" fill="currentColor"><path d="M18 22l18 14 14-16 14 16 18-14-6 44L50 86 24 66z"/></svg>'
+  };
+
+  let activeChatId = null;
 
   let state = loadData();
   let selectedDayKey = getTodayKey(state.settings.timezone);
@@ -75,6 +87,7 @@
 
   const els = {
     navbar: document.getElementById('navbar'),
+    brandEmblem: document.getElementById('brandEmblem'),
     masterGreeting: document.getElementById('masterGreeting'),
     topProgressBar: document.getElementById('topProgressBar'),
     settingsBtn: document.getElementById('settingsBtn'),
@@ -130,12 +143,16 @@
     resetDietChecksBtn: document.getElementById('resetDietChecksBtn'),
     dietMealsList: document.getElementById('dietMealsList'),
 
-    // AI Food Chat
+    // Gemini-Style AI Food Chat
     visionModeBadge: document.getElementById('visionModeBadge'),
     visionModeLabel: document.getElementById('visionModeLabel'),
-    clearChatBtn: document.getElementById('clearChatBtn'),
-    aiKeyTip: document.getElementById('aiKeyTip'),
-    openAiSettingsBtn: document.getElementById('openAiSettingsBtn'),
+    chatHistoryToggleBtn: document.getElementById('chatHistoryToggleBtn'),
+    chatThreadsCount: document.getElementById('chatThreadsCount'),
+    activeChatTitle: document.getElementById('activeChatTitle'),
+    newChatBtn: document.getElementById('newChatBtn'),
+    chatHistoryPanel: document.getElementById('chatHistoryPanel'),
+    closeChatHistoryBtn: document.getElementById('closeChatHistoryBtn'),
+    chatThreadsList: document.getElementById('chatThreadsList'),
     foodCameraInput: document.getElementById('foodCameraInput'),
     foodUploadInput: document.getElementById('foodUploadInput'),
     openCameraBtn: document.getElementById('openCameraBtn'),
@@ -174,6 +191,7 @@
     calMonthTitleBtn: document.getElementById('calMonthTitleBtn'),
     calMonthLabel: document.getElementById('calMonthLabel'),
     calNextMonthBtn: document.getElementById('calNextMonthBtn'),
+    calWeekdaysRow: document.getElementById('calWeekdaysRow'),
     calMonthGrid: document.getElementById('calMonthGrid'),
     calSelectedDayTitle: document.getElementById('calSelectedDayTitle'),
     calSelectedHijri: document.getElementById('calSelectedHijri'),
@@ -309,12 +327,8 @@
     // Full-Page Settings Controls
     identityForm: document.getElementById('identityForm'),
     masterNameInput: document.getElementById('masterNameInput'),
-    settingsAlarmSoundSelect: document.getElementById('settingsAlarmSoundSelect'),
-    settingsPreviewToneBtn: document.getElementById('settingsPreviewToneBtn'),
-    settingsCustomAudioInput: document.getElementById('settingsCustomAudioInput'),
-    settingsCustomTonePill: document.getElementById('settingsCustomTonePill'),
-    settingsCustomToneName: document.getElementById('settingsCustomToneName'),
-    settingsRemoveToneBtn: document.getElementById('settingsRemoveToneBtn'),
+    langTogglePills: document.getElementById('langTogglePills'),
+    appThemesGrid: document.getElementById('appThemesGrid'),
     cloudSyncStatusPill: document.getElementById('cloudSyncStatusPill'),
     syncKeyDisplay: document.getElementById('syncKeyDisplay'),
     copySyncKeyBtn: document.getElementById('copySyncKeyBtn'),
@@ -399,11 +413,20 @@
 
   function formatHoursCompact(totalMinutes) {
     const rounded = Math.round((totalMinutes / 60) * 10) / 10;
-    return `${rounded} س`;
+    return getCurLang() === 'en' ? `${rounded}h` : `${rounded} س`;
   }
 
   function getDayInfo(key) {
-    return WEEK_DAYS.find((d) => d.key === key) || WEEK_DAYS[0];
+    const base = WEEK_DAYS.find((d) => d.key === key) || WEEK_DAYS[0];
+    if (getCurLang() === 'en' && I18n) {
+      const idx = WEEK_DAYS.indexOf(base);
+      return {
+        ...base,
+        name: I18n.DICT.en.days[base.key] || base.name,
+        short: I18n.DICT.en.daysShort[idx] || base.short
+      };
+    }
+    return base;
   }
 
   function getDayStats(dayKey) {
@@ -1291,17 +1314,54 @@
     }
   }
 
+  function getCurLang() {
+    return (I18n && I18n.getLang(state.settings)) || 'ar';
+  }
+
+  function applyAppTheme() {
+    const theme = (state.settings && state.settings.appTheme) || 'batman';
+    document.body.dataset.theme = theme;
+    if (els.brandEmblem && HERO_EMBLEMS[theme]) {
+      els.brandEmblem.innerHTML = HERO_EMBLEMS[theme];
+    }
+    if (els.appThemesGrid) {
+      els.appThemesGrid.querySelectorAll('[data-app-theme]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.appTheme === theme);
+      });
+    }
+  }
+
+  function applyLanguage() {
+    const lang = getCurLang();
+    if (I18n) I18n.applyDomI18n(lang);
+
+    if (els.langTogglePills) {
+      els.langTogglePills.querySelectorAll('[data-lang]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+    }
+    if (els.calWeekdaysRow && I18n) {
+      const daysShort = I18n.DICT[lang].daysShort || I18n.DICT.ar.daysShort;
+      els.calWeekdaysRow.innerHTML = daysShort.map((d) => `<span>${d}</span>`).join('');
+    }
+  }
+
   function renderMasterIdentity() {
     const name = (state.settings && state.settings.masterName) || 'Kareem';
     els.masterGreeting.textContent = `WELCOME MASTER ${name}`;
     document.title = `WELCOME MASTER ${name}`;
     if (els.masterNameInput) els.masterNameInput.value = name;
+    applyAppTheme();
+    applyLanguage();
     renderCloudStatus();
 
+    const isEn = getCurLang() === 'en';
     const hasCloudAi = Boolean(Cloud && Cloud.isCloudAiReady());
     if (els.visionModeBadge) els.visionModeBadge.classList.toggle('ai-active', hasCloudAi);
     if (els.visionModeLabel) {
-      els.visionModeLabel.textContent = hasCloudAi ? 'ذكاء اصطناعي سحابي AI ✓' : 'تحليل محلي ذكي';
+      els.visionModeLabel.textContent = hasCloudAi
+        ? (isEn ? 'Cloud Gemini AI ✓' : 'ذكاء اصطناعي سحابي AI ✓')
+        : (isEn ? 'Smart Local Mode' : 'تحليل محلي ذكي');
     }
   }
 
@@ -1310,13 +1370,18 @@
     const isToday = selectedDayKey === getTodayKey(getActiveTz());
     const stats = getDayStats(selectedDayKey);
 
-    const titleText = isToday ? `جدول النهاردة — ${dayInfo.name}` : `جدول يوم ${dayInfo.name}`;
+    const isEn = getCurLang() === 'en';
+    const titleText = isEn
+      ? (isToday ? `Today — ${dayInfo.name}` : `${dayInfo.name} Schedule`)
+      : (isToday ? `جدول النهاردة — ${dayInfo.name}` : `جدول يوم ${dayInfo.name}`);
     if (animateTitle) Effects.scrambleText(els.heroTitle, titleText);
     else els.heroTitle.textContent = titleText;
 
     els.heroPercent.textContent = `${stats.pct}%`;
     els.heroPercent.classList.toggle('is-complete', stats.isComplete);
-    els.completedCountVal.textContent = `${stats.doneItems} من ${stats.totalItems} مكتمل`;
+    els.completedCountVal.textContent = isEn
+      ? `${stats.doneItems} of ${stats.totalItems} done`
+      : `${stats.doneItems} من ${stats.totalItems} مكتمل`;
     els.scheduledHoursVal.textContent = formatHoursCompact(stats.totalMinutes);
 
     els.heroBarFill.style.width = `${stats.pct}%`;
@@ -1330,7 +1395,8 @@
 
   function renderWeekStrip() {
     const todayKey = getTodayKey(getActiveTz());
-    els.weekStrip.innerHTML = WEEK_DAYS.map((day) => {
+    els.weekStrip.innerHTML = WEEK_DAYS.map((rawDay) => {
+      const day = getDayInfo(rawDay.key);
       const stats = getDayStats(day.key);
       const isActive = day.key === selectedDayKey;
       const isToday = day.key === todayKey;
@@ -1653,16 +1719,93 @@
   }
 
   /* ------------------------------------------------------------------------
-     AI Food Chat Rendering & Messaging
+     Gemini-Style Multi-Thread AI Food Chat Rendering & Management
      ------------------------------------------------------------------------ */
+  function getActiveChatThread() {
+    const threads = state.chatThreads || [];
+    if (!activeChatId) return null;
+    return threads.find((th) => th.id === activeChatId) || null;
+  }
+
+  function startNewChat() {
+    activeChatId = null;
+    clearChatAttachment();
+    if (els.chatHistoryPanel) els.chatHistoryPanel.classList.add('hidden');
+    renderNutritionChat();
+    els.chatInput?.focus();
+  }
+
+  function openChatThread(threadId) {
+    activeChatId = threadId;
+    if (els.chatHistoryPanel) els.chatHistoryPanel.classList.add('hidden');
+    renderNutritionChat();
+  }
+
+  function deleteChatThread(threadId) {
+    const target = (state.chatThreads || []).find((th) => th.id === threadId);
+    if (!target) return;
+    const isEn = getCurLang() === 'en';
+    askConfirmDelete({
+      title: isEn ? 'Delete Conversation' : 'حذف المحادثة',
+      message: isEn ? `Delete conversation "${target.title}"?` : `هل أنت متأكد من حذف محادثة «${target.title}»؟`,
+      onConfirm: () => {
+        state.chatThreads = (state.chatThreads || []).filter((th) => th.id !== threadId);
+        if (activeChatId === threadId) {
+          activeChatId = state.chatThreads[0] ? state.chatThreads[0].id : null;
+        }
+        const cur = getActiveChatThread();
+        state.nutritionChat = cur ? cur.messages : [];
+        persist();
+        renderNutritionChat();
+        showToast(isEn ? 'Conversation deleted' : 'تم حذف المحادثة');
+      }
+    });
+  }
+
+  function renderChatHistoryList() {
+    const threads = state.chatThreads || [];
+    const isEn = getCurLang() === 'en';
+    if (els.chatThreadsCount) els.chatThreadsCount.textContent = String(threads.length);
+    if (!els.chatThreadsList) return;
+
+    if (threads.length === 0) {
+      els.chatThreadsList.innerHTML = `<li class="quick-empty">${isEn ? 'No saved conversations yet.' : 'مفيش محادثات سابقة محفوظة لسه.'}</li>`;
+      return;
+    }
+
+    els.chatThreadsList.innerHTML = threads.map((th) => {
+      const isAct = th.id === activeChatId;
+      const count = (th.messages || []).length;
+      return `
+        <li class="chat-thread-row ${isAct ? 'active' : ''}">
+          <button type="button" class="chat-thread-open" data-chat-open="${th.id}">
+            <strong>${escapeHtml(th.title)}</strong>
+            <small>${count} ${isEn ? 'messages' : 'رسائل'}</small>
+          </button>
+          <button type="button" class="card-action-btn delete-btn" data-chat-del="${th.id}" aria-label="حذف">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </li>
+      `;
+    }).join('');
+  }
+
   function renderNutritionChat() {
     if (!els.chatMessages) return;
-    const msgs = state.nutritionChat || [];
+    const isEn = getCurLang() === 'en';
+    const thread = getActiveChatThread();
+    const msgs = thread ? (thread.messages || []) : [];
 
+    if (els.activeChatTitle) {
+      els.activeChatTitle.textContent = thread ? thread.title : (isEn ? 'New Chat' : 'محادثة جديدة');
+    }
+    renderChatHistoryList();
+
+    const welcomeText = I18n ? I18n.t(getCurLang(), 'chat_welcome') : 'أهلاً يا ماستر!';
     const welcomeHtml = `
       <div class="chat-bubble assistant">
-        <div class="chat-bubble-head"><i class="bi bi-cpu"></i><span>مساعد السعرات الذكي</span></div>
-        <p class="chat-bubble-text">أهلاً يا ماستر! تقدر تكتبلي أكلت إيه أو تسألني عن أي وجبة، أو تضغط أيقونة الكاميرا / الصورة تحت وتصور طبقك مباشرة — هحسبلك السعرات والبروتين والكارب والدهون وتقدر تضيف أي وجبة لنظامك الغذائي بضغطة واحدة.</p>
+        <div class="chat-bubble-head"><i class="bi bi-stars"></i><span>${isEn ? 'Calorie AI Coach' : 'مساعد السعرات الذكي'}</span></div>
+        <p class="chat-bubble-text">${escapeHtml(welcomeText)}</p>
       </div>
     `;
 
@@ -1671,19 +1814,19 @@
         <div class="chat-meal-card">
           <h4 class="chat-meal-title">${escapeHtml(m.meal.title)}</h4>
           <div class="chat-meal-macros">
-            <div class="chat-macro-pill"><strong class="mono">${m.meal.calories}</strong><small>سعرة</small></div>
-            <div class="chat-macro-pill"><strong class="mono emerald-text">${m.meal.protein} جم</strong><small>بروتين</small></div>
-            <div class="chat-macro-pill"><strong class="mono">${m.meal.carbs} جم</strong><small>كارب</small></div>
-            <div class="chat-macro-pill"><strong class="mono">${m.meal.fat} جم</strong><small>دهون</small></div>
+            <div class="chat-macro-pill"><strong class="mono">${m.meal.calories}</strong><small>${isEn ? 'kcal' : 'سعرة'}</small></div>
+            <div class="chat-macro-pill"><strong class="mono emerald-text">${m.meal.protein}${isEn ? 'g' : ' جم'}</strong><small>${isEn ? 'Protein' : 'بروتين'}</small></div>
+            <div class="chat-macro-pill"><strong class="mono">${m.meal.carbs}${isEn ? 'g' : ' جم'}</strong><small>${isEn ? 'Carbs' : 'كارب'}</small></div>
+            <div class="chat-macro-pill"><strong class="mono">${m.meal.fat}${isEn ? 'g' : ' جم'}</strong><small>${isEn ? 'Fat' : 'دهون'}</small></div>
           </div>
           ${Array.isArray(m.meal.items) && m.meal.items.length ? `
             <ul class="chat-meal-items">
-              ${m.meal.items.map((it) => `<li><span>${escapeHtml(it.name)}${it.portion ? ` (${escapeHtml(it.portion)})` : ''}</span><span class="mono">${it.calories} سعرة</span></li>`).join('')}
+              ${m.meal.items.map((it) => `<li><span>${escapeHtml(it.name)}${it.portion ? ` (${escapeHtml(it.portion)})` : ''}</span><span class="mono">${it.calories} ${isEn ? 'kcal' : 'سعرة'}</span></li>`).join('')}
             </ul>
           ` : ''}
           <button type="button" class="btn-glow btn-sm" data-chat-add-meal="${m.id}">
             <i class="bi bi-plus-circle"></i>
-            <span>إضافة للنظام الغذائي</span>
+            <span>${isEn ? 'Add to Diet Plan' : 'إضافة للنظام الغذائي'}</span>
           </button>
         </div>
       ` : '';
@@ -1691,8 +1834,8 @@
       return `
         <div class="chat-bubble ${m.role}">
           <div class="chat-bubble-head">
-            <i class="bi ${m.role === 'user' ? 'bi-person' : 'bi-cpu'}"></i>
-            <span>${m.role === 'user' ? 'أنت' : (m.source === 'ai' ? 'Gemini AI' : 'مساعد السعرات')}</span>
+            <i class="bi ${m.role === 'user' ? 'bi-person' : 'bi-stars'}"></i>
+            <span>${m.role === 'user' ? (isEn ? 'You' : 'أنت') : (m.source === 'ai' ? 'Gemini AI' : (isEn ? 'Calorie AI' : 'مساعد السعرات'))}</span>
           </div>
           ${m.thumbUrl ? `<img class="chat-bubble-img" src="${m.thumbUrl}" alt="صورة الوجبة" />` : ''}
           ${m.text ? `<p class="chat-bubble-text">${escapeHtml(m.text)}</p>` : ''}
@@ -1703,7 +1846,7 @@
 
     const typingHtml = chatSending ? `
       <div class="chat-bubble assistant">
-        <div class="chat-bubble-head"><i class="bi bi-cpu"></i><span>جاري التحليل وحساب السعرات...</span></div>
+        <div class="chat-bubble-head"><i class="bi bi-stars"></i><span>${isEn ? 'Analyzing...' : 'جاري التحليل وحساب السعرات...'}</span></div>
         <div class="chat-typing-dots"><span></span><span></span><span></span></div>
       </div>
     ` : '';
@@ -1795,7 +1938,9 @@
   }
 
   function renderCalendarMonthGrid(todayKey) {
-    els.calMonthLabel.textContent = `${CAL_MONTHS_AR[calViewMonth - 1]} ${calViewYear}`;
+    const lang = getCurLang();
+    const monthsList = (I18n && I18n.DICT[lang].months) || CAL_MONTHS_AR;
+    els.calMonthLabel.textContent = `${monthsList[calViewMonth - 1]} ${calViewYear}`;
 
     const firstDayJs = new Date(calViewYear, calViewMonth - 1, 1).getDay(); // 0=Sun..6=Sat
     const leadingBlanks = (firstDayJs + 1) % 7; // Saturday = 0
@@ -1811,14 +1956,21 @@
       const evs = getEventsForDate(key);
       const isToday = key === todayKey;
       const isSel = key === calSelectedDate;
-      const dotsHtml = evs.length
-        ? `<span class="cal-dots-row">${evs.slice(0, 3).map((e) => `<span class="cal-dot type-${e.type}"></span>`).join('')}</span>`
-        : '<span class="cal-dots-row"></span>';
+
+      const hasBirthday = evs.some((e) => e.type === 'birthday');
+      const otherEvs = evs.filter((e) => e.type !== 'birthday');
+
+      let markerHtml = '<span class="cal-dots-row"></span>';
+      if (hasBirthday || otherEvs.length) {
+        const cakePart = hasBirthday ? '<span class="cal-cake-icon" aria-label="عيد ميلاد">🎂</span>' : '';
+        const dotsPart = otherEvs.slice(0, hasBirthday ? 2 : 3).map((e) => `<span class="cal-dot type-${e.type}"></span>`).join('');
+        markerHtml = `<span class="cal-dots-row">${cakePart}${dotsPart}</span>`;
+      }
 
       cells.push(`
         <button type="button" class="ios-cal-day ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}" data-cal-date="${key}">
           <span>${d}</span>
-          ${dotsHtml}
+          ${markerHtml}
         </button>
       `);
     }
@@ -1849,10 +2001,11 @@
       }
 
       const isCurMonth = calViewYear === nowParts.year && m === nowParts.month;
+      const monthsList = (I18n && I18n.DICT[getCurLang()].months) || CAL_MONTHS_AR;
       return `
         <button type="button" class="ios-mini-month ${isCurMonth ? 'is-current-month' : ''}" data-cal-jump-month="${m}">
           <div class="ios-mini-month-head">
-            <strong>${CAL_MONTHS_AR[idx]}</strong>
+            <strong>${monthsList[idx]}</strong>
             ${monthEvCount ? `<span class="ios-mini-month-count">${monthEvCount}</span>` : ''}
           </div>
           <div class="ios-mini-days">${dayCells.join('')}</div>
@@ -2239,14 +2392,31 @@
     const userMsg = {
       id: uid('msg'),
       role: 'user',
-      text: text || 'احسبلي سعرات الطبق في الصورة دي',
+      text: text || (getCurLang() === 'en' ? 'Estimate calories for this dish photo' : 'احسبلي سعرات الطبق في الصورة دي'),
       thumbUrl: attached ? attached.thumbUrl : '',
       meal: null,
       source: 'local',
       createdAt: new Date().toISOString()
     };
 
-    state.nutritionChat = [...(state.nutritionChat || []), userMsg].slice(-30);
+    if (!Array.isArray(state.chatThreads)) state.chatThreads = [];
+    let thread = getActiveChatThread();
+    if (!thread) {
+      thread = {
+        id: uid('chat'),
+        title: (userMsg.text || 'صورة وجبة').slice(0, 44),
+        updatedAt: new Date().toISOString(),
+        messages: []
+      };
+      state.chatThreads.unshift(thread);
+      state.chatThreads = state.chatThreads.slice(0, 25);
+      activeChatId = thread.id;
+    }
+
+    thread.messages = [...(thread.messages || []), userMsg].slice(-30);
+    thread.updatedAt = new Date().toISOString();
+    state.nutritionChat = thread.messages;
+
     chatSending = true;
     if (els.chatSendBtn) els.chatSendBtn.disabled = true;
     persist();
@@ -2259,13 +2429,10 @@
           response = await Cloud.chatWithCloudAi({
             text: userMsg.text,
             image: attached,
-            history: state.nutritionChat.slice(0, -1)
+            history: thread.messages.slice(0, -1)
           });
           renderMasterIdentity();
-        } catch (cloudErr) {
-          if (!cloudErr.notConfigured) {
-            // Transient network error — fall back cleanly to local engine
-          }
+        } catch (_) {
           response = null;
         }
       }
@@ -2285,12 +2452,14 @@
         createdAt: new Date().toISOString()
       };
 
-      state.nutritionChat = [...state.nutritionChat, aiMsg].slice(-30);
+      thread.messages = [...thread.messages, aiMsg].slice(-30);
+      thread.updatedAt = new Date().toISOString();
+      state.nutritionChat = thread.messages;
       persist();
     } catch (_) {
       const fallback = Vision.chatLocally({ text: userMsg.text, image: attached });
-      state.nutritionChat = [
-        ...state.nutritionChat,
+      thread.messages = [
+        ...thread.messages,
         {
           id: uid('msg'),
           role: 'assistant',
@@ -2301,6 +2470,7 @@
           createdAt: new Date().toISOString()
         }
       ].slice(-30);
+      state.nutritionChat = thread.messages;
       persist();
     } finally {
       chatSending = false;
@@ -2676,7 +2846,10 @@
       if (!btn) return;
       selectedDayKey = btn.dataset.day;
       expandedWeekDayKey = selectedDayKey;
-      renderAll(true);
+      if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
+      activeChatId = state.chatThreads[0].id;
+    }
+    renderAll(true);
     });
 
     els.dayAddBlockBtn.addEventListener('click', () => openBlockModal(null, selectedDayKey));
@@ -2760,7 +2933,10 @@
       else if (waction === 'open-day') {
         selectedDayKey = wday;
         switchView('day');
-        renderAll(true);
+        if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
+      activeChatId = state.chatThreads[0].id;
+    }
+    renderAll(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
@@ -2819,30 +2995,48 @@
     els.chatMessages?.addEventListener('click', (e) => {
       const addBtn = e.target.closest('[data-chat-add-meal]');
       if (!addBtn) return;
-      const msg = (state.nutritionChat || []).find((m) => m.id === addBtn.dataset.chatAddMeal);
+      const cur = getActiveChatThread();
+      const msg = cur ? (cur.messages || []).find((m) => m.id === addBtn.dataset.chatAddMeal) : null;
       if (msg && msg.meal) addScannedMealToDiet(msg.meal);
     });
 
-    els.clearChatBtn?.addEventListener('click', () => {
-      if (!(state.nutritionChat || []).length) return;
-      askConfirmDelete({
-        title: 'مسح المحادثة',
-        message: 'هل أنت متأكد من مسح سجل محادثة سعرات الأكل بالكامل؟',
-        confirmLabel: 'نعم، امسح المحادثة',
-        onConfirm: () => {
-          state.nutritionChat = [];
-          clearChatAttachment();
-          persist();
-          renderNutritionChat();
-          showToast('تم مسح المحادثة');
-        }
-      });
+    // Gemini-Style Chat History & New Chat Events
+    els.newChatBtn?.addEventListener('click', startNewChat);
+    els.chatHistoryToggleBtn?.addEventListener('click', () => {
+      renderChatHistoryList();
+      els.chatHistoryPanel?.classList.toggle('hidden');
+    });
+    els.closeChatHistoryBtn?.addEventListener('click', () => {
+      els.chatHistoryPanel?.classList.add('hidden');
+    });
+    els.chatThreadsList?.addEventListener('click', (e) => {
+      const openBtn = e.target.closest('[data-chat-open]');
+      if (openBtn) {
+        openChatThread(openBtn.dataset.chatOpen);
+        return;
+      }
+      const delBtn = e.target.closest('[data-chat-del]');
+      if (delBtn) deleteChatThread(delBtn.dataset.chatDel);
     });
 
-    els.openAiSettingsBtn?.addEventListener('click', () => {
-      switchView('settings');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => els.geminiApiKeyInput?.focus(), 120);
+    // Language & App Theme Switchers in General Settings
+    els.langTogglePills?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lang]');
+      if (!btn) return;
+      state.settings.language = btn.dataset.lang === 'en' ? 'en' : 'ar';
+      persist();
+      renderAll(false);
+      showToast(state.settings.language === 'en' ? 'Switched to English ✓' : 'تم التحويل إلى العربية ✓', { variant: 'emerald' });
+    });
+
+    els.appThemesGrid?.addEventListener('click', (e) => {
+      const tile = e.target.closest('[data-app-theme]');
+      if (!tile) return;
+      state.settings.appTheme = tile.dataset.appTheme;
+      persist();
+      applyAppTheme();
+      const name = tile.querySelector('strong')?.textContent || tile.dataset.appTheme;
+      showToast(getCurLang() === 'en' ? `Theme changed to ${name} ✓` : `تم تغيير الثيم إلى: ${name} ✓`, { variant: 'emerald' });
     });
 
     // iPhone-Style Calendar & Annual Occasions Events
@@ -3076,7 +3270,10 @@
           applyAutoRollover(state);
           persist(true);
           populateTimezoneSelect();
-          renderAll(true);
+          if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
+      activeChatId = state.chatThreads[0].id;
+    }
+    renderAll(true);
           updateLiveClocks();
           els.linkSyncInput.value = '';
           showToast('تم ربط الجهاز واسترجاع بياناتك من السحابة ✓', { variant: 'emerald' });
@@ -3117,7 +3314,10 @@
           populateTimezoneSelect();
           switchView('day');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          renderAll(true);
+          if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
+      activeChatId = state.chatThreads[0].id;
+    }
+    renderAll(true);
           updateLiveClocks();
           showToast('تم استرجاع النسخة الاحتياطية ✓', { variant: 'emerald' });
         } catch (_) {
@@ -3140,7 +3340,10 @@
           persist();
           switchView('day');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          renderAll(true);
+          if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
+      activeChatId = state.chatThreads[0].id;
+    }
+    renderAll(true);
           showToast('تم مسح الكل — ابدأ من الصفر الآن');
         }
       });
@@ -3275,6 +3478,9 @@
     buildPixelTomatoSvg();
     bindEvents();
     initPWA();
+    if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
+      activeChatId = state.chatThreads[0].id;
+    }
     renderAll(true);
     updateLiveClocks();
     setInterval(updateLiveClocks, 1000);

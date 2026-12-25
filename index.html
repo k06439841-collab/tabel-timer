@@ -45,7 +45,7 @@
     <div class="container nav-inner">
       <div class="brand-group">
         <a href="#top" class="brand-wrap" id="brandHome">
-          <span class="bat-emblem" aria-hidden="true">
+          <span class="bat-emblem" id="brandEmblem" aria-hidden="true">
             <svg viewBox="0 0 726 252.17" fill="currentColor">
               <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
             </svg>
@@ -55,10 +55,10 @@
       </div>
 
       <nav class="nav-views" aria-label="الأقسام الرئيسية">
-        <button class="nav-pill active" id="viewDayBtn" type="button" data-view="day">اليوم</button>
-        <button class="nav-pill" id="viewWeekBtn" type="button" data-view="week">الأسبوع</button>
-        <button class="nav-pill" id="viewDietBtn" type="button" data-view="diet">النظام الغذائي</button>
-        <button class="nav-pill" id="viewCaloriesBtn" type="button" data-view="calories">سعرات الأكل</button>
+        <button class="nav-pill active" id="viewDayBtn" type="button" data-view="day" data-i18n="nav_day">اليوم</button>
+        <button class="nav-pill" id="viewWeekBtn" type="button" data-view="week" data-i18n="nav_week">الأسبوع</button>
+        <button class="nav-pill" id="viewDietBtn" type="button" data-view="diet" data-i18n="nav_diet">النظام الغذائي</button>
+        <button class="nav-pill" id="viewCaloriesBtn" type="button" data-view="calories" data-i18n="nav_calories">سعرات الأكل</button>
       </nav>
 
       <div class="nav-actions">
@@ -114,10 +114,10 @@
 
         <!-- Clean Minimal Toolbar (No Categories / No Tags!) -->
         <div class="day-clean-bar">
-          <span class="day-hours-label">إجمالي ساعات الجدول: <strong class="mono" id="scheduledHoursVal">0 س</strong></span>
+          <span class="day-hours-label"><span data-i18n="day_hours_prefix">إجمالي ساعات الجدول:</span> <strong class="mono" id="scheduledHoursVal">0 س</strong></span>
           <button type="button" class="text-action-btn" id="dayAddBlockBtn">
             <i class="bi bi-plus-lg"></i>
-            <span>موعد جديد</span>
+            <span data-i18n="day_add_block">موعد جديد</span>
           </button>
         </div>
 
@@ -125,8 +125,8 @@
         <div class="day-complete-banner glass-card hidden" id="dayCompleteBanner">
           <i class="bi bi-check-circle-fill banner-check"></i>
           <div>
-            <strong>مهمة اليوم اكتملت 100%</strong>
-            <span>كل المواعيد والمهام اتعلّم عليها بنجاح.</span>
+            <strong data-i18n="day_complete_title">مهمة اليوم اكتملت 100%</strong>
+            <span data-i18n="day_complete_sub">كل المواعيد والمهام اتعلّم عليها بنجاح.</span>
           </div>
         </div>
 
@@ -136,7 +136,7 @@
         <!-- Quick Daily Tasks -->
         <section class="quick-section glass-card">
           <div class="quick-head">
-            <h2>حاجات عليا النهاردة</h2>
+            <h2 data-i18n="day_quick_title">حاجات عليا النهاردة</h2>
             <span class="quick-meta" id="quickTasksCount">0 / 0</span>
           </div>
 
@@ -145,6 +145,7 @@
               type="text"
               id="quickTaskInput"
               class="glass-input"
+              data-i18n-ph="day_quick_placeholder"
               placeholder="أضف مهمة سريعة بدون وقت محدد واضغط Enter..."
               maxlength="120"
               required
@@ -165,15 +166,15 @@
         <div class="hero-minimal">
           <div class="hero-top-row">
             <div>
-              <p class="hero-date"><span class="hud-dot"></span> خطة الأسبوع التفاعلية</p>
-              <h1 class="hero-title">جدول الأسبوع</h1>
+              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="week_badge">خطة الأسبوع التفاعلية</span></p>
+              <h1 class="hero-title" data-i18n="week_title">جدول الأسبوع</h1>
             </div>
             <div class="hero-progress-num">
               <span class="hero-pct mono emerald-text" id="weekOverallPct">0%</span>
               <span class="hero-count">إنجاز الأسبوع الكلي</span>
             </div>
           </div>
-          <p class="section-lead">افتح أي يوم واكتب مواعيده ومهامه مباشرة هنا — أي تعديل بيتحدّث تلقائياً في صفحة اليوم.</p>
+          <p class="section-lead" data-i18n="week_lead">افتح أي يوم واكتب مواعيده ومهامه مباشرة هنا — أي تعديل بيتحدّث تلقائياً في صفحة اليوم.</p>
         </div>
 
         <div class="week-accordion" id="weekAccordion"></div>
@@ -186,8 +187,8 @@
         <div class="hero-minimal">
           <div class="hero-top-row">
             <div>
-              <p class="hero-date"><span class="hud-dot"></span> وجباتك اليومية منفصلة عن مهام اليوم</p>
-              <h1 class="hero-title">النظام الغذائي</h1>
+              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="diet_badge">وجباتك اليومية منفصلة عن مهام اليوم</span></p>
+              <h1 class="hero-title" data-i18n="diet_title">النظام الغذائي</h1>
             </div>
             <div class="hero-progress-num">
               <span class="hero-pct mono" id="dietPercent">0%</span>
@@ -204,15 +205,15 @@
         <div class="glass-card diet-summary-card">
           <div class="summary-grid">
             <div class="summary-item">
-              <span class="summary-label">البروتين اليوم</span>
+              <span class="summary-label" data-i18n="diet_protein_lbl">البروتين اليوم</span>
               <strong class="summary-val emerald-text" id="dietProteinVal">0 / 0 جم</strong>
             </div>
             <div class="summary-item">
-              <span class="summary-label">السعرات اليوم</span>
+              <span class="summary-label" data-i18n="diet_cal_lbl">السعرات اليوم</span>
               <strong class="summary-val" id="dietCaloriesVal">0 / 0 سعرة</strong>
             </div>
             <div class="summary-item water-inline diet-water-span">
-              <span class="summary-label">شرب المياه (<span id="waterCountBadge" class="mono">0/8</span>)</span>
+              <span class="summary-label"><span data-i18n="diet_water_lbl">شرب المياه</span> (<span id="waterCountBadge" class="mono">0/8</span>)</span>
               <div class="water-dots" id="waterCups"></div>
             </div>
           </div>
@@ -222,11 +223,11 @@
         <div class="day-clean-bar">
           <button type="button" class="btn-glow btn-sm" id="addDietMealBtn">
             <i class="bi bi-plus-lg"></i>
-            <span>إضافة وجبة</span>
+            <span data-i18n="diet_add_meal">إضافة وجبة</span>
           </button>
           <button type="button" class="text-action-btn" id="resetDietChecksBtn">
             <i class="bi bi-arrow-counterclockwise"></i>
-            <span>تصفير وجبات اليوم</span>
+            <span data-i18n="diet_reset_checks">تصفير وجبات اليوم</span>
           </button>
         </div>
 
@@ -235,31 +236,55 @@
       </section>
 
       <!-- ================================================================
-           PAGE 4: AI FOOD CHAT & CALORIE COACH (Chat + Photo Analysis!)
+           PAGE 4: GEMINI-STYLE AI FOOD CHAT (Threads History + New Chat + Photo)
            ================================================================ -->
       <section id="caloriesView" class="page-section hidden">
         <div class="hero-minimal">
           <div class="hero-top-row">
             <div>
-              <p class="hero-date"><span class="hud-dot"></span> مساعد التغذية والسعرات الذكي</p>
-              <h1 class="hero-title">محادثة سعرات الأكل</h1>
+              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="chat_badge">مساعد التغذية والسعرات الذكي</span></p>
+              <h1 class="hero-title" data-i18n="chat_title">محادثة سعرات الأكل</h1>
             </div>
             <div class="chat-head-actions">
               <div class="vision-mode-badge" id="visionModeBadge">
                 <span class="mode-dot"></span>
                 <span id="visionModeLabel">تحليل محلي ذكي</span>
               </div>
-              <button type="button" class="nav-icon-btn" id="clearChatBtn" title="مسح المحادثة" aria-label="مسح المحادثة">
-                <i class="bi bi-trash3"></i>
-              </button>
             </div>
           </div>
-          <p class="section-lead">اتكلم مع المساعد عن أي أكلة أو دايت أو صوّر طبقك مباشرة جوه المحادثة — هيحسبلك السعرات والبروتين وتقدر تضيفها لنظامك الغذائي بضغطة واحدة.</p>
+          <p class="section-lead" data-i18n="chat_lead">اتكلم مع المساعد عن أي أكلة أو دايت أو صوّر طبقك مباشرة — كل محادثة محفوظة في السجل وتقدر تفتح محادثة جديدة في أي وقت.</p>
         </div>
 
-        <div class="glass-card ai-chat-shell">
+        <div class="glass-card ai-chat-shell gemini-chat-shell">
           <input type="file" id="foodCameraInput" accept="image/*" capture="environment" hidden />
           <input type="file" id="foodUploadInput" accept="image/*" hidden />
+
+          <!-- Gemini-Style Top Bar: History Toggle + Current Title + New Chat Button -->
+          <div class="gemini-chat-topbar">
+            <button type="button" class="ghost-pill-btn" id="chatHistoryToggleBtn">
+              <i class="bi bi-layout-sidebar"></i>
+              <span data-i18n="chat_history_btn">السجل</span>
+              <span class="chat-count-pill mono" id="chatThreadsCount">0</span>
+            </button>
+
+            <span class="gemini-active-title" id="activeChatTitle">محادثة جديدة</span>
+
+            <button type="button" class="btn-glow btn-sm" id="newChatBtn">
+              <i class="bi bi-plus-lg"></i>
+              <span data-i18n="chat_new_btn">محادثة جديدة</span>
+            </button>
+          </div>
+
+          <!-- Collapsible Conversations History Panel -->
+          <div class="chat-history-panel hidden" id="chatHistoryPanel">
+            <div class="chat-history-head">
+              <strong data-i18n="chat_history_title">سجل المحادثات</strong>
+              <button type="button" class="nav-icon-btn" id="closeChatHistoryBtn" aria-label="إغلاق">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+            <ul class="chat-threads-list" id="chatThreadsList"></ul>
+          </div>
 
           <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
 
@@ -273,8 +298,8 @@
           <div class="chat-attach-bar hidden" id="chatAttachBar">
             <img id="chatAttachThumb" alt="صورة مرفقة" />
             <div class="chat-attach-copy">
-              <strong>صورة طبق جاهزة للإرسال</strong>
-              <small>اكتب سؤالك أو اضغط إرسال مباشرة لحساب السعرات</small>
+              <strong data-i18n="chat_attach_title">صورة طبق جاهزة للإرسال</strong>
+              <small data-i18n="chat_attach_sub">اكتب سؤالك أو اضغط إرسال مباشرة لحساب السعرات</small>
             </div>
             <button type="button" class="nav-icon-btn" id="chatClearAttachBtn" title="إزالة الصورة" aria-label="إزالة الصورة">
               <i class="bi bi-x-lg"></i>
@@ -293,7 +318,8 @@
               type="text"
               id="chatInput"
               class="glass-input chat-text-input"
-              placeholder="اكتب أكلت إيه أو اسألني عن أي وجبة..."
+              data-i18n-ph="chat_placeholder"
+              placeholder="اسألني عن أي أكلة أو صوّر طبقك..."
               maxlength="320"
             />
             <button type="submit" class="chat-send-btn" id="chatSendBtn" title="إرسال" aria-label="إرسال">
@@ -322,15 +348,15 @@
           <div class="clock-subtabs" id="clockSubtabs" role="tablist">
             <button type="button" class="clock-tab-btn active" data-clock-tab="alarms">
               <i class="bi bi-alarm"></i>
-              <span>المنبهات</span>
+              <span data-i18n="clock_tab_alarms">المنبهات</span>
             </button>
             <button type="button" class="clock-tab-btn" data-clock-tab="timer">
               <i class="bi bi-hourglass-split"></i>
-              <span>المؤقت</span>
+              <span data-i18n="clock_tab_timer">المؤقت</span>
             </button>
             <button type="button" class="clock-tab-btn" data-clock-tab="stopwatch">
               <i class="bi bi-stopwatch"></i>
-              <span>ساعة إيقاف</span>
+              <span data-i18n="clock_tab_stopwatch">ساعة إيقاف</span>
             </button>
           </div>
         </div>
@@ -417,36 +443,6 @@
             </div>
           </form>
 
-          <!-- Custom Alarm Sound Picker (Built-in + From User Device) -->
-          <div class="glass-card sound-studio-card">
-            <div class="sound-studio-head">
-              <div>
-                <h3><i class="bi bi-music-note-beamed"></i> نغمة المنبهات والمؤقت</h3>
-                <p>اختر من أصوات التطبيق أو ارفع أي نغمة صوتية من جهازك (.mp3 / .m4a / .wav)</p>
-              </div>
-              <button type="button" class="ghost-pill-btn" id="previewDefaultToneBtn">
-                <i class="bi bi-play-fill"></i>
-                <span>تجربة</span>
-              </button>
-            </div>
-
-            <div class="sound-studio-controls">
-              <select id="defaultAlarmSoundSelect" class="glass-input" aria-label="النغمة الافتراضية"></select>
-              <label class="ghost-pill-btn upload-tone-label" for="customAlarmAudioInput">
-                <i class="bi bi-folder2-open"></i>
-                <span>صوت من جهازي</span>
-                <input type="file" id="customAlarmAudioInput" accept="audio/*" hidden />
-              </label>
-            </div>
-
-            <div class="custom-tone-pill hidden" id="customTonePill">
-              <span class="custom-tone-name"><i class="bi bi-file-earmark-music"></i> <span id="customToneNameText">—</span></span>
-              <button type="button" class="card-action-btn delete-btn" id="removeCustomToneBtn" title="حذف النغمة المخصصة" aria-label="حذف النغمة المخصصة">
-                <i class="bi bi-trash3"></i>
-              </button>
-            </div>
-          </div>
-
           <ul class="alarm-list" id="alarmList"></ul>
         </div>
 
@@ -456,15 +452,15 @@
             <!-- Curated Timer Styles Bar -->
             <div class="timer-appearance-bar">
               <div class="timer-style-pills" id="timerStylePills" role="group" aria-label="ثيم المؤقت">
-                <button type="button" class="style-chip active" data-timer-style="batman">باتمان</button>
-                <button type="button" class="style-chip" data-timer-style="pixel">بيكسل</button>
-                <button type="button" class="style-chip" data-timer-style="flip">Flip عمودي</button>
-                <button type="button" class="style-chip" data-timer-style="minimal">نبض هادئ</button>
+                <button type="button" class="style-chip active" data-timer-style="batman" data-i18n="timer_style_batman">باتمان</button>
+                <button type="button" class="style-chip" data-timer-style="pixel" data-i18n="timer_style_pixel">بيكسل</button>
+                <button type="button" class="style-chip" data-timer-style="flip" data-i18n="timer_style_flip">Flip عمودي</button>
+                <button type="button" class="style-chip" data-timer-style="minimal" data-i18n="timer_style_minimal">نبض هادئ</button>
               </div>
 
               <button type="button" class="ghost-pill-btn timer-focus-btn" id="timerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
                 <i class="bi bi-arrows-fullscreen"></i>
-                <span>ملء الشاشة</span>
+                <span data-i18n="timer_fullscreen">ملء الشاشة</span>
               </button>
             </div>
 
@@ -617,27 +613,27 @@
           <div class="hero-top-row">
             <div>
               <p class="hero-date"><span class="hud-dot"></span> <span id="calHeroHijri">—</span></p>
-              <h1 class="hero-title">التقويم والمناسبات</h1>
+              <h1 class="hero-title" data-i18n="cal_title">التقويم والمناسبات</h1>
             </div>
             <div class="cal-hero-actions">
-              <button type="button" class="ghost-pill-btn" id="calTodayBtn">اليوم</button>
+              <button type="button" class="ghost-pill-btn" id="calTodayBtn" data-i18n="cal_today">اليوم</button>
               <button type="button" class="ghost-pill-btn" id="calYearToggleBtn">
                 <i class="bi bi-grid-3x3-gap"></i>
-                <span>السنة</span>
+                <span data-i18n="cal_year">السنة</span>
               </button>
               <button type="button" class="btn-glow btn-sm" id="calAddEventBtn">
                 <i class="bi bi-plus-lg"></i>
-                <span>مناسبة</span>
+                <span data-i18n="cal_add">مناسبة</span>
               </button>
             </div>
           </div>
-          <p class="section-lead">حدد أيام المناسبات وأعياد الميلاد والامتحانات في السنة كلها مع عد تنازلي تلقائي وتقويم هجري وميلادي.</p>
+          <p class="section-lead" data-i18n="cal_lead">حدد أيام المناسبات وأعياد الميلاد والامتحانات في السنة كلها مع عد تنازلي تلقائي وتقويم هجري وميلادي.</p>
         </div>
 
         <!-- Search Occasions Bar -->
         <div class="cal-search-wrap">
           <i class="bi bi-search cal-search-icon"></i>
-          <input type="text" id="calSearchInput" class="glass-input cal-search-input" placeholder="ابحث عن أي مناسبة أو تاريخ في السنة..." maxlength="80" />
+          <input type="text" id="calSearchInput" class="glass-input cal-search-input" data-i18n-ph="cal_search_ph" placeholder="ابحث عن أي مناسبة أو تاريخ في السنة..." maxlength="80" />
         </div>
         <div class="glass-card cal-search-results hidden" id="calSearchResults"></div>
 
@@ -657,7 +653,7 @@
               </button>
             </div>
 
-            <div class="ios-cal-weekdays">
+            <div class="ios-cal-weekdays" id="calWeekdaysRow">
               <span>سبت</span><span>أحد</span><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span>
             </div>
 
@@ -673,7 +669,7 @@
               </div>
               <button type="button" class="ghost-pill-btn" id="calAddForSelectedBtn">
                 <i class="bi bi-plus-lg"></i>
-                <span>إضافة لهذا اليوم</span>
+                <span data-i18n="cal_add_day">إضافة لهذا اليوم</span>
               </button>
             </div>
             <ul class="cal-events-list" id="calDayEventsList"></ul>
@@ -699,7 +695,7 @@
         <!-- Upcoming Occasions Countdown Strip -->
         <section class="glass-card cal-upcoming-card">
           <div class="quick-head">
-            <h2><i class="bi bi-hourglass-top"></i> العد التنازلي للمناسبات القادمة</h2>
+            <h2><i class="bi bi-hourglass-top"></i> <span data-i18n="cal_upcoming_title">العد التنازلي للمناسبات القادمة</span></h2>
             <span class="quick-meta" id="calTotalEventsBadge">0 مناسبة</span>
           </div>
           <ul class="cal-upcoming-list" id="calUpcomingList"></ul>
@@ -713,15 +709,15 @@
         <div class="hero-minimal">
           <div class="hero-top-row">
             <div>
-              <p class="hero-date"><span class="hud-dot"></span> لوحة التحكم والتخصيص</p>
-              <h1 class="hero-title">إعدادات النظام</h1>
+              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="set_badge">لوحة التحكم والتخصيص</span></p>
+              <h1 class="hero-title" data-i18n="set_title">إعدادات النظام</h1>
             </div>
             <button type="button" class="ghost-pill-btn" id="settingsBackBtn">
               <i class="bi bi-arrow-right"></i>
-              <span>رجوع للرئيسية</span>
+              <span data-i18n="set_back">رجوع للرئيسية</span>
             </button>
           </div>
-          <p class="section-lead">كل إعدادات حسابك، الإشعارات، نغمات المنبه، والنسخ الاحتياطي مقسمة بهدوء ووضوح.</p>
+          <p class="section-lead" data-i18n="set_lead">خصّص هويتك، لغة التطبيق، الثيم والأبطال، والمزامنة السحابية بين أجهزتك.</p>
         </div>
 
         <div class="settings-page-grid">
@@ -730,8 +726,8 @@
             <div class="settings-section-head">
               <span class="settings-section-icon"><i class="bi bi-person-badge"></i></span>
               <div>
-                <h2>الهوية الشخصية</h2>
-                <p>الاسم اللي بيظهر في الترحيب فوق (WELCOME MASTER ...)</p>
+                <h2 data-i18n="set_id_title">الهوية الشخصية</h2>
+                <p data-i18n="set_id_sub">الاسم اللي بيظهر في الترحيب فوق (WELCOME MASTER ...)</p>
               </div>
             </div>
 
@@ -745,39 +741,61 @@
                   maxlength="40"
                   required
                 />
-                <button type="submit" class="btn-glow btn-sm">حفظ</button>
+                <button type="submit" class="btn-glow btn-sm" data-i18n="set_save">حفظ</button>
               </div>
             </form>
           </section>
 
-          <!-- Group 2: Alarm Ringtones -->
+          <!-- Group 2: Language & App Themes (Dark, Light, Superheroes!) -->
           <section class="glass-card settings-section-card">
             <div class="settings-section-head">
-              <span class="settings-section-icon"><i class="bi bi-music-note-beamed"></i></span>
+              <span class="settings-section-icon"><i class="bi bi-palette"></i></span>
               <div>
-                <h2>صوت المنبهات والمؤقت</h2>
-                <p>اختر نغمة من أصوات التطبيق أو ارفع نغمتك الخاصة من جهازك</p>
+                <h2 data-i18n="set_lang_title">اللغة والمظهر (الثيمات)</h2>
+                <p data-i18n="set_lang_sub">اختر لغة التطبيق والثيم المفضل ليك (داكن، نهاري فاتح، أو أبطال خارقين)</p>
+              </div>
+            </div>
+
+            <div class="settings-row-box">
+              <strong data-i18n="set_lang_label">لغة الواجهة</strong>
+              <div class="lang-toggle-pills" id="langTogglePills" role="group" aria-label="Language">
+                <button type="button" class="style-chip active" data-lang="ar">العربية</button>
+                <button type="button" class="style-chip" data-lang="en">English</button>
               </div>
             </div>
 
             <div class="settings-row-box settings-row-stack">
-              <label class="settings-sub-label" for="settingsAlarmSoundSelect">النغمة الافتراضية للمنبهات والمؤقت</label>
-              <div class="sound-studio-controls">
-                <select id="settingsAlarmSoundSelect" class="glass-input"></select>
-                <button type="button" class="ghost-pill-btn" id="settingsPreviewToneBtn">
-                  <i class="bi bi-play-fill"></i>
-                  <span>تجربة</span>
+              <label class="settings-sub-label" data-i18n="set_theme_label">ثيم التطبيق</label>
+              <div class="app-themes-grid" id="appThemesGrid">
+                <button type="button" class="app-theme-tile active" data-app-theme="batman">
+                  <span class="theme-swatch swatch-batman"></span>
+                  <strong>باتمان</strong>
+                  <small>Dark Knight</small>
                 </button>
-                <label class="ghost-pill-btn upload-tone-label" for="settingsCustomAudioInput">
-                  <i class="bi bi-folder2-open"></i>
-                  <span>نغمة من جهازي</span>
-                  <input type="file" id="settingsCustomAudioInput" accept="audio/*" hidden />
-                </label>
-              </div>
-              <div class="custom-tone-pill hidden" id="settingsCustomTonePill">
-                <span class="custom-tone-name"><i class="bi bi-file-earmark-music"></i> <span id="settingsCustomToneName">—</span></span>
-                <button type="button" class="card-action-btn delete-btn" id="settingsRemoveToneBtn" title="حذف النغمة المخصصة" aria-label="حذف النغمة المخصصة">
-                  <i class="bi bi-trash3"></i>
+                <button type="button" class="app-theme-tile" data-app-theme="light">
+                  <span class="theme-swatch swatch-light"></span>
+                  <strong>نهاري هادئ</strong>
+                  <small>Clean Light</small>
+                </button>
+                <button type="button" class="app-theme-tile" data-app-theme="spiderman">
+                  <span class="theme-swatch swatch-spiderman"></span>
+                  <strong>سبايدرمان</strong>
+                  <small>Spider-Verse</small>
+                </button>
+                <button type="button" class="app-theme-tile" data-app-theme="ironman">
+                  <span class="theme-swatch swatch-ironman"></span>
+                  <strong>آيرون مان</strong>
+                  <small>Stark HUD</small>
+                </button>
+                <button type="button" class="app-theme-tile" data-app-theme="emerald">
+                  <span class="theme-swatch swatch-emerald"></span>
+                  <strong>زمردي</strong>
+                  <small>Emerald Focus</small>
+                </button>
+                <button type="button" class="app-theme-tile" data-app-theme="royal">
+                  <span class="theme-swatch swatch-royal"></span>
+                  <strong>بلاك بانثر</strong>
+                  <small>Vibranium</small>
                 </button>
               </div>
             </div>
@@ -1046,22 +1064,47 @@
     </div>
   </div>
 
-  <!-- MODAL: Clock Timezone Settings (Opened via Gear Icon in Clock Hero) -->
+  <!-- MODAL: Clock & Alarm Settings (Timezone + Ringtone + Custom Audio — Opened via Gear Icon!) -->
   <div class="modal-backdrop hidden" id="timezoneModal" role="dialog" aria-modal="true" aria-labelledby="timezoneModalTitle">
-    <div class="glass-card modal-box modal-sm">
+    <div class="glass-card modal-box">
       <div class="modal-head">
-        <h3 id="timezoneModalTitle"><i class="bi bi-globe2"></i> توقيت البلد</h3>
+        <h3 id="timezoneModalTitle"><i class="bi bi-gear"></i> <span data-i18n="clock_settings_title">إعدادات الساعة والمنبه</span></h3>
         <button class="nav-icon-btn" type="button" data-close-modal="timezoneModal" aria-label="إغلاق">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
       <div class="modal-form">
         <div class="form-field">
-          <label for="clockTimezoneSelect">اختر الدولة أو المدينة (لو مسافر أو حابب تغير التوقيت)</label>
+          <label for="clockTimezoneSelect" data-i18n="clock_tz_label">توقيت البلد (لو مسافر أو حابب تغير التوقيت)</label>
           <select id="clockTimezoneSelect" class="glass-input"></select>
         </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="form-field">
+          <label for="defaultAlarmSoundSelect" data-i18n="clock_sound_label">صوت المنبهات والمؤقت</label>
+          <div class="sound-studio-controls">
+            <select id="defaultAlarmSoundSelect" class="glass-input" aria-label="النغمة الافتراضية"></select>
+            <button type="button" class="ghost-pill-btn" id="previewDefaultToneBtn">
+              <i class="bi bi-play-fill"></i>
+              <span data-i18n="clock_preview">تجربة</span>
+            </button>
+          </div>
+          <label class="ghost-pill-btn upload-tone-label" for="customAlarmAudioInput" style="margin-top:8px;width:fit-content">
+            <i class="bi bi-folder2-open"></i>
+            <span data-i18n="clock_upload_tone">صوت من جهازي (.mp3 / .m4a / .wav)</span>
+            <input type="file" id="customAlarmAudioInput" accept="audio/*" hidden />
+          </label>
+          <div class="custom-tone-pill hidden" id="customTonePill" style="margin-top:8px">
+            <span class="custom-tone-name"><i class="bi bi-file-earmark-music"></i> <span id="customToneNameText">—</span></span>
+            <button type="button" class="card-action-btn delete-btn" id="removeCustomToneBtn" title="حذف النغمة المخصصة" aria-label="حذف النغمة المخصصة">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </div>
+
         <div class="modal-actions">
-          <button type="button" class="btn-glow btn-sm" data-close-modal="timezoneModal">تم</button>
+          <button type="button" class="btn-glow btn-sm" data-close-modal="timezoneModal" data-i18n="clock_done">تم</button>
         </div>
       </div>
     </div>
@@ -1144,6 +1187,7 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script defer src="js/data.js"></script>
+  <script defer src="js/i18n.js"></script>
   <script defer src="js/cloud.js"></script>
   <script defer src="js/effects.js"></script>
   <script defer src="js/vision.js"></script>

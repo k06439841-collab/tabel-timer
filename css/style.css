@@ -1941,7 +1941,11 @@ body.custom-cursor-active .cursor-ring {
 .ios-wheel {
   width: 100%;
   height: 132px; /* 3 visible slots × 44px */
+  overflow-x: hidden;
   overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -1955,29 +1959,37 @@ body.custom-cursor-active .cursor-ring {
 }
 
 .ios-wheel-item {
+  width: 100%;
   height: 44px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   scroll-snap-align: center;
   font-family: var(--font-en);
-  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.34);
   cursor: pointer;
-  transition: color 0.16s ease, transform 0.16s ease;
+  user-select: none;
+  transition: color 0.16s ease, font-size 0.16s ease;
 }
 
 .period-col .ios-wheel-item {
   font-family: var(--font-ar);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 800;
 }
 
 .ios-wheel-item.selected {
   color: #ffffff;
+  font-size: 27px;
   font-weight: 700;
-  transform: scale(1.12);
+}
+
+.period-col .ios-wheel-item.selected {
+  font-size: 21px;
 }
 
 .ios-picker-colon {
@@ -4005,7 +4017,404 @@ kbd {
   }
   .batman-timer-digits { font-size: 40px; }
   .settings-section-card { padding: 20px 18px; }
+  .app-themes-grid { grid-template-columns: repeat(2, 1fr); }
+  .gemini-active-title { display: none; }
 }
+
+/* ==========================================================================
+   GEMINI-STYLE CHAT TOPBAR & CONVERSATION HISTORY PANEL
+   ========================================================================== */
+.gemini-chat-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.chat-count-pill {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.gemini-active-title {
+  flex: 1;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-history-panel {
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chat-history-head strong {
+  font-size: 14px;
+}
+
+.chat-threads-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.chat-thread-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.025);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.chat-thread-row.active {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.chat-thread-open {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-align: start;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.chat-thread-open strong {
+  display: block;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-thread-open small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Calendar Birthday Cake Marker Under Day Number */
+.cal-cake-icon {
+  font-size: 12px;
+  line-height: 1;
+  display: inline-block;
+  transform: translateY(-1px);
+}
+
+/* Language Toggle & App Theme Selector Grid */
+.lang-toggle-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-themes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.app-theme-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--text-main);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.app-theme-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.app-theme-tile.active {
+  border-color: var(--theme-accent, #ececef);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px var(--theme-accent, #ececef);
+}
+
+.app-theme-tile strong { font-size: 13.5px; }
+.app-theme-tile small { font-size: 11px; color: var(--text-muted); }
+
+.theme-swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.swatch-batman    { background: linear-gradient(135deg, #09090d 50%, #e4e4ea 100%); }
+.swatch-light     { background: linear-gradient(135deg, #f4f5f7 55%, #18181b 100%); border-color: rgba(0,0,0,0.2); }
+.swatch-spiderman { background: linear-gradient(135deg, #0b1026 35%, #e11d48 75%, #38bdf8 100%); }
+.swatch-ironman   { background: linear-gradient(135deg, #1b0a0c 35%, #f59e0b 75%, #38bdf8 100%); }
+.swatch-emerald   { background: linear-gradient(135deg, #06140d 45%, #22c55e 100%); }
+.swatch-royal     { background: linear-gradient(135deg, #10091c 45%, #a78bfa 100%); }
+
+/* ==========================================================================
+   FULL APP THEMES (Spider-Man, Iron Man, Emerald, Black Panther & Clean Light!)
+   ========================================================================== */
+body[data-theme="spiderman"] {
+  --theme-accent: #f43f5e;
+  background-color: #060814;
+}
+body[data-theme="spiderman"] .bg {
+  background:
+    radial-gradient(ellipse 68% 48% at 85% 0%, rgba(225, 29, 72, 0.14), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 12% 100%, rgba(56, 189, 248, 0.12), transparent 65%),
+    #060814;
+}
+body[data-theme="spiderman"] .nav-pill.active,
+body[data-theme="spiderman"] .day-pill.active,
+body[data-theme="spiderman"] .style-chip.active,
+body[data-theme="spiderman"] .clock-tab-btn.active,
+body[data-theme="spiderman"] .ios-cal-day.is-selected {
+  background: #e11d48;
+  color: #ffffff;
+  border-color: #e11d48;
+}
+body[data-theme="spiderman"] .bat-emblem { color: #f43f5e; }
+body[data-theme="spiderman"] .hero-bar-fill,
+body[data-theme="spiderman"] .top-progress-bar { background: linear-gradient(90deg, #e11d48, #38bdf8); }
+
+body[data-theme="ironman"] {
+  --theme-accent: #f59e0b;
+  background-color: #0b0708;
+}
+body[data-theme="ironman"] .bg {
+  background:
+    radial-gradient(ellipse 70% 48% at 50% 0%, rgba(245, 158, 11, 0.13), transparent 65%),
+    radial-gradient(ellipse 55% 42% at 85% 95%, rgba(220, 38, 38, 0.11), transparent 65%),
+    #0b0708;
+}
+body[data-theme="ironman"] .nav-pill.active,
+body[data-theme="ironman"] .day-pill.active,
+body[data-theme="ironman"] .style-chip.active,
+body[data-theme="ironman"] .clock-tab-btn.active,
+body[data-theme="ironman"] .ios-cal-day.is-selected {
+  background: #f59e0b;
+  color: #09090b;
+  border-color: #f59e0b;
+}
+body[data-theme="ironman"] .bat-emblem { color: #38bdf8; filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.45)); }
+body[data-theme="ironman"] .hero-bar-fill,
+body[data-theme="ironman"] .top-progress-bar { background: linear-gradient(90deg, #f59e0b, #38bdf8); }
+
+body[data-theme="emerald"] {
+  --theme-accent: #22c55e;
+  background-color: #050a08;
+}
+body[data-theme="emerald"] .bg {
+  background:
+    radial-gradient(ellipse 65% 48% at 50% 0%, rgba(34, 197, 94, 0.12), transparent 65%),
+    #050a08;
+}
+body[data-theme="emerald"] .nav-pill.active,
+body[data-theme="emerald"] .day-pill.active,
+body[data-theme="emerald"] .style-chip.active,
+body[data-theme="emerald"] .clock-tab-btn.active,
+body[data-theme="emerald"] .ios-cal-day.is-selected {
+  background: #22c55e;
+  color: #052e16;
+  border-color: #22c55e;
+}
+body[data-theme="emerald"] .bat-emblem { color: #4ade80; }
+body[data-theme="emerald"] .hero-bar-fill,
+body[data-theme="emerald"] .top-progress-bar { background: #22c55e; }
+
+body[data-theme="royal"] {
+  --theme-accent: #a78bfa;
+  background-color: #090611;
+}
+body[data-theme="royal"] .bg {
+  background:
+    radial-gradient(ellipse 65% 48% at 50% 0%, rgba(167, 139, 250, 0.14), transparent 65%),
+    #090611;
+}
+body[data-theme="royal"] .nav-pill.active,
+body[data-theme="royal"] .day-pill.active,
+body[data-theme="royal"] .style-chip.active,
+body[data-theme="royal"] .clock-tab-btn.active,
+body[data-theme="royal"] .ios-cal-day.is-selected {
+  background: #a78bfa;
+  color: #1e1038;
+  border-color: #a78bfa;
+}
+body[data-theme="royal"] .bat-emblem { color: #c4b5fd; }
+body[data-theme="royal"] .hero-bar-fill,
+body[data-theme="royal"] .top-progress-bar { background: #a78bfa; }
+
+/* CLEAN LIGHT THEME (Apple-style Crisp Matte Light Mode!) */
+body[data-theme="light"] {
+  --theme-accent: #111216;
+  --text-main: #111216;
+  --text-soft: #2e3038;
+  --text-muted: #5c606d;
+  --border-soft: rgba(17, 18, 22, 0.1);
+  background-color: #f3f4f7;
+  color: #111216;
+}
+body[data-theme="light"] .bg {
+  background:
+    radial-gradient(ellipse 75% 48% at 50% 0%, rgba(255, 255, 255, 0.9), transparent 70%),
+    #f3f4f7;
+}
+body[data-theme="light"] .cinematic-nav {
+  background: rgba(248, 249, 252, 0.85);
+  border-bottom-color: rgba(17, 18, 22, 0.08);
+}
+body[data-theme="light"] .glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(17, 18, 22, 0.09);
+  box-shadow: 0 8px 28px rgba(17, 18, 22, 0.06);
+}
+body[data-theme="light"] .master-greeting,
+body[data-theme="light"] .bat-emblem,
+body[data-theme="light"] .hero-title,
+body[data-theme="light"] .clock-hero-digits,
+body[data-theme="light"] .ios-cal-month-title,
+body[data-theme="light"] .ios-cal-day,
+body[data-theme="light"] .alarm-time-big,
+body[data-theme="light"] .summary-val,
+body[data-theme="light"] .cal-event-info strong,
+body[data-theme="light"] .block-title,
+body[data-theme="light"] .week-item-title,
+body[data-theme="light"] .chat-meal-title,
+body[data-theme="light"] .chat-macro-pill strong,
+body[data-theme="light"] .settings-sub-label {
+  color: #111216;
+}
+body[data-theme="light"] .nav-views,
+body[data-theme="light"] .clock-subtabs {
+  background: rgba(17, 18, 22, 0.05);
+  border-color: rgba(17, 18, 22, 0.08);
+}
+body[data-theme="light"] .nav-pill,
+body[data-theme="light"] .clock-tab-btn,
+body[data-theme="light"] .style-chip {
+  color: #4b505c;
+}
+body[data-theme="light"] .nav-pill.active,
+body[data-theme="light"] .clock-tab-btn.active,
+body[data-theme="light"] .day-pill.active,
+body[data-theme="light"] .style-chip.active,
+body[data-theme="light"] .ios-cal-day.is-selected,
+body[data-theme="light"] .nav-clock-btn.active,
+body[data-theme="light"] .nav-icon-btn.active {
+  background: #111216;
+  color: #ffffff;
+  border-color: #111216;
+}
+body[data-theme="light"] .nav-clock-btn,
+body[data-theme="light"] .nav-icon-btn,
+body[data-theme="light"] .ghost-pill-btn,
+body[data-theme="light"] .text-action-btn,
+body[data-theme="light"] .preset-chip,
+body[data-theme="light"] .chat-prompt-chip,
+body[data-theme="light"] .day-pill,
+body[data-theme="light"] .card-action-btn,
+body[data-theme="light"] .chat-media-btn {
+  background: #ffffff;
+  color: #1f232b;
+  border-color: rgba(17, 18, 22, 0.14);
+}
+body[data-theme="light"] .btn-glow {
+  background: #111216;
+  color: #ffffff;
+  border-color: #111216;
+}
+body[data-theme="light"] .glass-input,
+body[data-theme="light"] .glass-input option {
+  background: #ffffff;
+  color: #111216;
+  border-color: rgba(17, 18, 22, 0.16);
+}
+body[data-theme="light"] .settings-row-box,
+body[data-theme="light"] .action-tile,
+body[data-theme="light"] .cal-event-row,
+body[data-theme="light"] .quick-task-item,
+body[data-theme="light"] .week-item-row,
+body[data-theme="light"] .app-theme-tile,
+body[data-theme="light"] .chat-history-panel,
+body[data-theme="light"] .chat-thread-row,
+body[data-theme="light"] .ios-picker-shell,
+body[data-theme="light"] .ios-mini-month {
+  background: rgba(17, 18, 22, 0.03);
+  border-color: rgba(17, 18, 22, 0.1);
+}
+body[data-theme="light"] .chat-bubble.user {
+  background: #111216;
+  color: #ffffff;
+  border-color: #111216;
+}
+body[data-theme="light"] .chat-bubble.assistant,
+body[data-theme="light"] .chat-meal-card {
+  background: #f8f9fc;
+  color: #111216;
+  border-color: rgba(17, 18, 22, 0.1);
+}
+body[data-theme="light"] .ios-wheel-item { color: rgba(17, 18, 22, 0.35); }
+body[data-theme="light"] .ios-wheel-item.selected { color: #111216; }
+body[data-theme="light"] .ios-picker-highlight { background: rgba(17, 18, 22, 0.07); border-color: rgba(17, 18, 22, 0.14); }
+body[data-theme="light"] .water-cup { background: #ffffff; border-color: rgba(17, 18, 22, 0.16); color: #9ca3af; }
+body[data-theme="light"] .water-cup.filled { background: #0ea5e9; color: #ffffff; border-color: #0ea5e9; }
+body[data-theme="light"] .chat-send-btn { background: #111216; color: #ffffff; }
+body[data-theme="light"] .hero-bar-track,
+body[data-theme="light"] .top-progress-wrap { background: rgba(17, 18, 22, 0.09); }
+body[data-theme="light"] .hero-bar-fill,
+body[data-theme="light"] .top-progress-bar { background: #111216; }
+body[data-theme="light"] .modal-backdrop { background: rgba(17, 18, 22, 0.45); }
+body[data-theme="light"] .toast { background: #111216; color: #ffffff; }
+
+/* English LTR Layout Refinements */
+body.lang-en { font-family: var(--font-en), var(--font-ar); }
+body.lang-en .action-tile,
+body.lang-en .alarm-info-clickable,
+body.lang-en .ios-mini-month { text-align: left; }
+body.lang-en .cal-search-icon { right: auto; left: 14px; }
+body.lang-en .cal-search-input { padding-right: 14px; padding-left: 40px; }
+body.lang-en .clock-tz-gear-btn { right: auto; left: 16px; }
+body.lang-en .toggle-switch::after { right: auto; left: 3px; }
+body.lang-en .toggle-switch.on::after { transform: translateX(20px); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

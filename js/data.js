@@ -126,7 +126,7 @@
     });
     const nowParts = getNowPartsInTimezone('auto');
     return {
-      version: 8,
+      version: 9,
       meta: {
         lastWeekKey: nowParts.weekKey,
         lastDietDateKey: nowParts.dateKey
@@ -137,10 +137,13 @@
         timezone: 'auto',
         timerStyle: 'batman',
         alarmSound: 'radar',
-        customSoundName: ''
+        customSoundName: '',
+        appTheme: 'batman',
+        language: 'ar'
       },
       alarms: [],
       calendarEvents: [],
+      chatThreads: [],
       nutritionChat: [],
       diet: {
         water: 0,
@@ -230,6 +233,8 @@
       data.settings.timerStyle = existingSettings.timerStyle || 'batman';
       data.settings.alarmSound = existingSettings.alarmSound || 'radar';
       data.settings.customSoundName = existingSettings.customSoundName || '';
+      data.settings.appTheme = existingSettings.appTheme || 'batman';
+      data.settings.language = existingSettings.language || 'ar';
     }
 
     data.diet = {
@@ -279,6 +284,9 @@
       base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
         ? raw.settings.customSoundName.slice(0, 120)
         : '';
+      const validThemes = ['batman', 'light', 'spiderman', 'ironman', 'emerald', 'royal'];
+      base.settings.appTheme = validThemes.includes(raw.settings.appTheme) ? raw.settings.appTheme : 'batman';
+      base.settings.language = raw.settings.language === 'en' ? 'en' : 'ar';
     }
 
     if (Array.isArray(raw.alarms)) {
@@ -335,6 +343,49 @@
           source: m.source === 'ai' ? 'ai' : 'local',
           createdAt: m.createdAt || new Date().toISOString()
         }));
+    }
+
+    if (Array.isArray(raw.chatThreads)) {
+      base.chatThreads = raw.chatThreads
+        .filter((th) => th && typeof th === 'object' && Array.isArray(th.messages))
+        .slice(0, 25)
+        .map((th) => ({
+          id: typeof th.id === 'string' && th.id ? th.id : uid('chat'),
+          title: String(th.title || 'محادثة جديدة').slice(0, 80),
+          updatedAt: th.updatedAt || new Date().toISOString(),
+          messages: th.messages
+            .filter((m) => m && typeof m === 'object' && (m.role === 'user' || m.role === 'assistant'))
+            .slice(-30)
+            .map((m) => ({
+              id: typeof m.id === 'string' && m.id ? m.id : uid('msg'),
+              role: m.role,
+              text: String(m.text || '').slice(0, 1800),
+              thumbUrl: typeof m.thumbUrl === 'string' && m.thumbUrl.startsWith('data:image/') && m.thumbUrl.length < 45000 ? m.thumbUrl : '',
+              meal: m.meal && typeof m.meal === 'object' && m.meal.title ? {
+                title: String(m.meal.title).slice(0, 120),
+                calories: Math.max(0, Math.round(Number(m.meal.calories) || 0)),
+                protein: Math.max(0, Math.round(Number(m.meal.protein) || 0)),
+                carbs: Math.max(0, Math.round(Number(m.meal.carbs) || 0)),
+                fat: Math.max(0, Math.round(Number(m.meal.fat) || 0)),
+                items: Array.isArray(m.meal.items) ? m.meal.items.slice(0, 8) : [],
+                note: m.meal.note ? String(m.meal.note).slice(0, 260) : '',
+                source: m.meal.source === 'ai' ? 'ai' : 'local'
+              } : null,
+              source: m.source === 'ai' ? 'ai' : 'local',
+              createdAt: m.createdAt || new Date().toISOString()
+            }))
+        }));
+    }
+
+    // Migrate legacy single nutritionChat array into first chatThread automatically
+    if (base.chatThreads.length === 0 && base.nutritionChat.length > 0) {
+      const firstUser = base.nutritionChat.find((m) => m.role === 'user');
+      base.chatThreads.push({
+        id: uid('chat'),
+        title: firstUser && firstUser.text ? firstUser.text.slice(0, 42) : 'المحادثة السابقة',
+        updatedAt: new Date().toISOString(),
+        messages: base.nutritionChat
+      });
     }
 
     // Diet plan (if migrating from older version without diet, seed starter meals cleanly!)
