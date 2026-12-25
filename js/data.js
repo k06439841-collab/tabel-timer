@@ -291,6 +291,7 @@
 
     if (Array.isArray(raw.alarms)) {
       const validAlarmSounds = ['default', 'radar', 'classic', 'chime', 'batman', 'custom'];
+      const validDayKeys = WEEK_DAYS.map((d) => d.key);
       base.alarms = raw.alarms
         .filter((a) => a && typeof a === 'object' && typeof a.time === 'string' && /^\d{2}:\d{2}$/.test(a.time))
         .slice(0, 30)
@@ -300,6 +301,8 @@
           label: a.label ? String(a.label).slice(0, 80) : 'منبه',
           enabled: a.enabled !== false,
           repeatDaily: Boolean(a.repeatDaily),
+          date: typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : '',
+          days: Array.isArray(a.days) ? [...new Set(a.days.filter((k) => validDayKeys.includes(k)))] : [],
           sound: validAlarmSounds.includes(a.sound) ? a.sound : 'default',
           lastFiredKey: typeof a.lastFiredKey === 'string' ? a.lastFiredKey : ''
         }));

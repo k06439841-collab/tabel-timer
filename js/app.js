@@ -231,6 +231,9 @@
     wheelMinute: document.getElementById('wheelMinute'),
     wheelPeriod: document.getElementById('wheelPeriod'),
     alarmLabelInput: document.getElementById('alarmLabelInput'),
+    alarmDaysPills: document.getElementById('alarmDaysPills'),
+    alarmDateInput: document.getElementById('alarmDateInput'),
+    alarmClearDateBtn: document.getElementById('alarmClearDateBtn'),
     alarmRepeatInput: document.getElementById('alarmRepeatInput'),
     alarmSaveBtn: document.getElementById('alarmSaveBtn'),
     defaultAlarmSoundSelect: document.getElementById('defaultAlarmSoundSelect'),
@@ -559,16 +562,33 @@
     els.liveDateText.textContent = dateDisplay;
     els.clockHeroDate.textContent = dateDisplay;
 
-    // Check enabled Alarms against selected country timezone
+    // Check enabled Alarms against selected country timezone (supports Daily, Specific Weekdays, Specific Date, or Once!)
     const currentHHMM = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const todayDayKey = getTodayKey(getActiveTz());
     const fireKey = `${dateKey}_${currentHHMM}`;
     let alarmsMutated = false;
 
     (state.alarms || []).forEach((alarm) => {
       if (!alarm.enabled) return;
-      if (alarm.time === currentHHMM && alarm.lastFiredKey !== fireKey) {
+      if (alarm.time !== currentHHMM || alarm.lastFiredKey === fireKey) return;
+
+      const hasDate = Boolean(alarm.date);
+      const hasDays = Array.isArray(alarm.days) && alarm.days.length > 0;
+      let shouldFire = false;
+
+      if (hasDate) {
+        shouldFire = alarm.date === dateKey;
+      } else if (hasDays) {
+        shouldFire = alarm.days.includes(todayDayKey);
+      } else {
+        shouldFire = true;
+      }
+
+      if (shouldFire) {
         alarm.lastFiredKey = fireKey;
-        if (!alarm.repeatDaily) alarm.enabled = false;
+        if (hasDate || (!hasDays && !alarm.repeatDaily)) {
+          alarm.enabled = false;
+        }
         alarmsMutated = true;
         triggerAlarmAlert(alarm);
       }
@@ -887,6 +907,34 @@
     setWheelValue('period', period, true);
   }
 
+  function getSelectedAlarmDaysFromForm() {
+    if (!els.alarmDaysPills) return [];
+    return Array.from(els.alarmDaysPills.querySelectorAll('.alarm-day-chip.active'))
+      .map((btn) => btn.dataset.alarmDay)
+      .filter(Boolean);
+  }
+
+  function setAlarmDaysInForm(days = []) {
+    if (!els.alarmDaysPills) return;
+    const set = new Set(Array.isArray(days) ? days : []);
+    els.alarmDaysPills.querySelectorAll('.alarm-day-chip').forEach((btn) => {
+      btn.classList.toggle('active', set.has(btn.dataset.alarmDay));
+    });
+  }
+
+  function formatAlarmScheduleMeta(alarm) {
+    const isEn = getCurLang() === 'en';
+    if (alarm.date) {
+      return `📅 ${formatGregDateAr(alarm.date)}`;
+    }
+    if (Array.isArray(alarm.days) && alarm.days.length > 0) {
+      if (alarm.days.length === 7) return isEn ? 'Daily' : 'يومياً';
+      const labels = alarm.days.map((k) => getDayInfo(k).name);
+      return `🗓 ${labels.join(isEn ? ', ' : '، ')}`;
+    }
+    return alarm.repeatDaily ? (isEn ? 'Daily' : 'يومياً') : (isEn ? 'Once' : 'مرة واحدة');
+  }
+
   function resetAlarmForm() {
     const isEn = getCurLang() === 'en';
     editingAlarmId = null;
@@ -894,6 +942,9 @@
     if (els.alarmFormModeLabel) els.alarmFormModeLabel.textContent = isEn ? 'Add New Alarm' : 'إضافة منبه جديد';
     if (els.alarmCancelEditBtn) els.alarmCancelEditBtn.classList.add('hidden');
     if (els.alarmLabelInput) els.alarmLabelInput.value = '';
+    setAlarmDaysInForm([]);
+    if (els.alarmDateInput) els.alarmDateInput.value = '';
+    if (els.alarmClearDateBtn) els.alarmClearDateBtn.classList.add('hidden');
     if (els.alarmRepeatInput) els.alarmRepeatInput.checked = true;
     if (els.alarmSaveBtn) {
       els.alarmSaveBtn.innerHTML = `<i class="bi bi-plus-lg"></i><span>${isEn ? 'Save Alarm' : 'حفظ المنبه'}</span>`;
@@ -912,7 +963,10 @@
       : `تعديل منبه ${formatTime12Ar(alarm.time)}`;
     els.alarmCancelEditBtn.classList.remove('hidden');
     els.alarmLabelInput.value = alarm.label || '';
-    els.alarmRepeatInput.checked = Boolean(alarm.repeatDaily);
+    setAlarmDaysInForm(alarm.days || []);
+    if (els.alarmDateInput) els.alarmDateInput.value = alarm.date || '';
+    if (els.alarmClearDateBtn) els.alarmClearDateBtn.classList.toggle('hidden', !alarm.date);
+    els.alarmRepeatInput.checked = Boolean(alarm.repeatDaily && !alarm.date && !(alarm.days && alarm.days.length));
     els.alarmSaveBtn.innerHTML = `<i class="bi bi-check-lg"></i><span>${isEn ? 'Update Alarm' : 'تحديث المنبه'}</span>`;
     setWheelFromTime24(alarm.time);
     renderAlarmsList();
@@ -925,19 +979,20 @@
     const alarms = [...(state.alarms || [])].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
     if (alarms.length === 0) {
       els.alarmList.innerHTML = isEn
-        ? '<li class="glass-card empty-state"><h3>No alarms set yet</h3><p>Spin the wheels above and tap "Save Alarm". Change the ringtone anytime from the top-left gear icon.</p></li>'
-        : '<li class="glass-card empty-state"><h3>مفيش منبهات مضافة لسه</h3><p>حرّك العجلة فوق واضغط «حفظ المنبه» — وتقدر تغيّر نغمة المنبه في أي وقت من أيقونة الترس فوق.</p></li>';
+        ? '<li class="glass-card empty-state"><h3>No alarms set yet</h3><p>Spin the wheels above, optionally pick weekdays or a specific date, and tap "Save Alarm".</p></li>'
+        : '<li class="glass-card empty-state"><h3>مفيش منبهات مضافة لسه</h3><p>حرّك العجلة فوق، اختر اليوم أو التاريخ لو حابب، واضغط «حفظ المنبه».</p></li>';
       syncWakeLock();
       return;
     }
 
     const activeTone = getToneLabel(state.settings.alarmSound || 'radar');
     els.alarmList.innerHTML = alarms.map((a) => {
+      const schedLabel = formatAlarmScheduleMeta(a);
       return `
         <li class="glass-card alarm-row ${a.enabled ? '' : 'is-off'} ${editingAlarmId === a.id ? 'is-editing' : ''}">
           <button type="button" class="alarm-info-clickable" data-alarm-edit="${a.id}" title="${isEn ? 'Tap to edit' : 'اضغط للتعديل'}">
             <div class="alarm-time-big mono">${formatTime12Ar(a.time)}</div>
-            <div class="alarm-meta">${escapeHtml(a.label || (isEn ? 'Alarm' : 'منبه'))} • ${a.repeatDaily ? (isEn ? 'Daily' : 'يومياً') : (isEn ? 'Once' : 'مرة واحدة')} • 🎵 ${escapeHtml(activeTone)}</div>
+            <div class="alarm-meta">${escapeHtml(a.label || (isEn ? 'Alarm' : 'منبه'))} • ${escapeHtml(schedLabel)} • 🎵 ${escapeHtml(activeTone)}</div>
           </button>
           <div class="alarm-controls">
             <button type="button" class="toggle-switch ${a.enabled ? 'on' : ''}" data-alarm-toggle="${a.id}" aria-label="Toggle alarm"></button>
@@ -1371,6 +1426,13 @@
     if (els.calWeekdaysRow && I18n) {
       const daysShort = I18n.DICT[lang].daysShort || I18n.DICT.ar.daysShort;
       els.calWeekdaysRow.innerHTML = daysShort.map((d) => `<span>${d}</span>`).join('');
+    }
+    if (els.alarmDaysPills && I18n) {
+      const daysShort = I18n.DICT[lang].daysShort || I18n.DICT.ar.daysShort;
+      const chips = els.alarmDaysPills.querySelectorAll('.alarm-day-chip');
+      chips.forEach((chip, idx) => {
+        if (daysShort[idx]) chip.textContent = daysShort[idx];
+      });
     }
   }
 
@@ -2733,6 +2795,40 @@
       });
     });
 
+    els.alarmDaysPills?.addEventListener('click', (e) => {
+      const chip = e.target.closest('.alarm-day-chip');
+      if (!chip) return;
+      chip.classList.toggle('active');
+      const selectedDays = getSelectedAlarmDaysFromForm();
+      if (selectedDays.length > 0) {
+        if (els.alarmDateInput) els.alarmDateInput.value = '';
+        if (els.alarmClearDateBtn) els.alarmClearDateBtn.classList.add('hidden');
+        if (els.alarmRepeatInput) els.alarmRepeatInput.checked = false;
+      }
+    });
+
+    els.alarmDateInput?.addEventListener('change', () => {
+      const hasVal = Boolean(els.alarmDateInput.value);
+      if (els.alarmClearDateBtn) els.alarmClearDateBtn.classList.toggle('hidden', !hasVal);
+      if (hasVal) {
+        setAlarmDaysInForm([]);
+        if (els.alarmRepeatInput) els.alarmRepeatInput.checked = false;
+      }
+    });
+
+    els.alarmClearDateBtn?.addEventListener('click', () => {
+      if (els.alarmDateInput) els.alarmDateInput.value = '';
+      els.alarmClearDateBtn.classList.add('hidden');
+    });
+
+    els.alarmRepeatInput?.addEventListener('change', () => {
+      if (els.alarmRepeatInput.checked) {
+        setAlarmDaysInForm([]);
+        if (els.alarmDateInput) els.alarmDateInput.value = '';
+        if (els.alarmClearDateBtn) els.alarmClearDateBtn.classList.add('hidden');
+      }
+    });
+
     els.alarmCancelEditBtn?.addEventListener('click', resetAlarmForm);
 
     els.alarmForm?.addEventListener('submit', (e) => {
@@ -2741,7 +2837,11 @@
       const time24 = getWheelTime24();
       const label = els.alarmLabelInput.value.trim() || (isEn ? 'Alarm' : 'منبه');
       const sound = 'default';
-      const repeatDaily = els.alarmRepeatInput.checked;
+      const date = (els.alarmDateInput && els.alarmDateInput.value) || '';
+      const days = date ? [] : getSelectedAlarmDaysFromForm();
+      const repeatDaily = !date && days.length === 0 && els.alarmRepeatInput.checked;
+      const schedObj = { date, days, repeatDaily };
+      const schedSummary = formatAlarmScheduleMeta(schedObj);
 
       if (editingAlarmId) {
         const idx = state.alarms.findIndex((a) => a.id === editingAlarmId);
@@ -2751,11 +2851,13 @@
             time: time24,
             label,
             sound,
+            date,
+            days,
             repeatDaily,
             enabled: true,
             lastFiredKey: ''
           };
-          showToast(isEn ? `Alarm updated to ${formatTime12Ar(time24)} ✓` : `تم تحديث المنبه لـ ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
+          showToast(isEn ? `Alarm updated (${formatTime12Ar(time24)} • ${schedSummary}) ✓` : `تم تحديث المنبه (${formatTime12Ar(time24)} • ${schedSummary}) ✓`, { variant: 'emerald' });
         }
       } else {
         state.alarms.push({
@@ -2763,11 +2865,13 @@
           time: time24,
           label,
           sound,
+          date,
+          days,
           repeatDaily,
           enabled: true,
           lastFiredKey: ''
         });
-        showToast(isEn ? `Alarm set for ${formatTime12Ar(time24)} ✓` : `تم ضبط منبه ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
+        showToast(isEn ? `Alarm set (${formatTime12Ar(time24)} • ${schedSummary}) ✓` : `تم ضبط المنبه (${formatTime12Ar(time24)} • ${schedSummary}) ✓`, { variant: 'emerald' });
       }
 
       persist();

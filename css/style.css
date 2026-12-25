@@ -2005,6 +2005,75 @@ body.custom-cursor-active .cursor-ring {
   gap: 12px;
 }
 
+.alarm-schedule-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.alarm-schedule-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alarm-schedule-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.alarm-days-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.alarm-day-chip {
+  padding: 8px 2px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.alarm-day-chip:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.alarm-day-chip.active {
+  background: var(--theme-accent, #ececef);
+  color: #09090b;
+  border-color: var(--theme-accent, #ececef);
+  font-weight: 800;
+}
+
+.alarm-date-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.alarm-date-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alarm-date-input-wrap input {
+  flex: 1;
+}
+
 .ios-alarm-bottom {
   display: flex;
   align-items: center;
@@ -4944,6 +5013,26 @@ body[data-theme="light"] .ios-mini-day.is-today {
   background: #111216;
   color: #ffffff;
 }
+body[data-theme="spiderman"] .alarm-day-chip.active,
+body[data-theme="wonderwoman"] .alarm-day-chip.active,
+body[data-theme="royal"] .alarm-day-chip.active {
+  color: #ffffff;
+}
+body[data-theme="light"] .alarm-schedule-box {
+  background: rgba(17, 18, 22, 0.03);
+  border-color: rgba(17, 18, 22, 0.1);
+}
+body[data-theme="light"] .alarm-day-chip {
+  background: #ffffff;
+  color: #272a33;
+  border-color: rgba(17, 18, 22, 0.16);
+}
+body[data-theme="light"] .alarm-day-chip.active {
+  background: #111216;
+  color: #ffffff;
+  border-color: #111216;
+}
+
 body[data-theme="light"] .back-to-top {
   background: #111216;
   color: #ffffff;
