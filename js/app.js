@@ -575,15 +575,17 @@
       const hasDate = Boolean(alarm.date);
       const hasDays = Array.isArray(alarm.days) && alarm.days.length > 0;
 
-      // 1. Check active Snooze on THIS SAME alarm first
-      if (alarm.snoozeUntilTime && alarm.snoozeUntilTime === currentHHMM) {
-        alarm.snoozeUntilTime = '';
-        alarm.lastFiredKey = fireKey;
-        if (hasDate || (!hasDays && !alarm.repeatDaily)) {
-          alarm.enabled = false;
+      // 1. If this alarm is actively snoozed, ONLY wait for snoozeUntilTime (never re-fire original minute!)
+      if (alarm.snoozeUntilTime) {
+        if (alarm.snoozeUntilTime === currentHHMM) {
+          alarm.snoozeUntilTime = '';
+          alarm.lastFiredKey = fireKey;
+          if (hasDate || (!hasDays && !alarm.repeatDaily)) {
+            alarm.enabled = false;
+          }
+          alarmsMutated = true;
+          triggerAlarmAlert(alarm, true);
         }
-        alarmsMutated = true;
-        triggerAlarmAlert(alarm, true);
         return;
       }
 
@@ -1063,22 +1065,22 @@
       return;
     }
     const isEn = getCurLang() === 'en';
-    const { hour24, minute } = getNowParts();
+    const { dateKey, hour24, minute } = getNowParts();
     const nowHHMM = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
     const snoozeTime = addMinutesToTime(nowHHMM, 5);
 
-    // Snooze the EXACT SAME alarm in-place — never creates a duplicate alarm!
+    // Snooze the EXACT SAME alarm in-place — keep lastFiredKey for current minute so it never re-fires immediately!
     const target = (state.alarms || []).find((a) => a.id === activeRingingAlarm.id);
     if (target) {
       target.snoozeUntilTime = snoozeTime;
       target.enabled = true;
-      target.lastFiredKey = '';
+      target.lastFiredKey = `${dateKey}_${nowHHMM}`;
     }
 
+    dismissAlarmModal();
     persist();
     renderAlarmsList();
     updateLiveClocks();
-    dismissAlarmModal();
     showToast(
       isEn
         ? `Snoozed same alarm for 5 min until ${formatTime12Ar(snoozeTime)}`
