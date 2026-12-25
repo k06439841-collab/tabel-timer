@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=24" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -171,7 +171,7 @@
             </div>
             <div class="hero-progress-num">
               <span class="hero-pct mono emerald-text" id="weekOverallPct">0%</span>
-              <span class="hero-count">إنجاز الأسبوع الكلي</span>
+              <span class="hero-count" data-i18n="week_overall_lbl">إنجاز الأسبوع الكلي</span>
             </div>
           </div>
           <p class="section-lead" data-i18n="week_lead">افتح أي يوم واكتب مواعيده ومهامه مباشرة هنا — أي تعديل بيتحدّث تلقائياً في صفحة اليوم.</p>
@@ -236,30 +236,14 @@
       </section>
 
       <!-- ================================================================
-           PAGE 4: GEMINI-STYLE AI FOOD CHAT (Threads History + New Chat + Photo)
+           PAGE 4: FULL-PAGE GEMINI-STYLE AI FOOD CHAT (History + New Chat + Photo)
            ================================================================ -->
-      <section id="caloriesView" class="page-section hidden">
-        <div class="hero-minimal">
-          <div class="hero-top-row">
-            <div>
-              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="chat_badge">مساعد التغذية والسعرات الذكي</span></p>
-              <h1 class="hero-title" data-i18n="chat_title">محادثة سعرات الأكل</h1>
-            </div>
-            <div class="chat-head-actions">
-              <div class="vision-mode-badge" id="visionModeBadge">
-                <span class="mode-dot"></span>
-                <span id="visionModeLabel">تحليل محلي ذكي</span>
-              </div>
-            </div>
-          </div>
-          <p class="section-lead" data-i18n="chat_lead">اتكلم مع المساعد عن أي أكلة أو دايت أو صوّر طبقك مباشرة — كل محادثة محفوظة في السجل وتقدر تفتح محادثة جديدة في أي وقت.</p>
-        </div>
-
-        <div class="glass-card ai-chat-shell gemini-chat-shell">
+      <section id="caloriesView" class="page-section calories-fullpage hidden">
+        <div class="ai-chat-shell gemini-chat-shell">
           <input type="file" id="foodCameraInput" accept="image/*" capture="environment" hidden />
           <input type="file" id="foodUploadInput" accept="image/*" hidden />
 
-          <!-- Gemini-Style Top Bar: History Toggle + Current Title + New Chat Button -->
+          <!-- Gemini-Style Slim Top Bar: History + Active Title & AI Pill + New Chat -->
           <div class="gemini-chat-topbar">
             <button type="button" class="ghost-pill-btn" id="chatHistoryToggleBtn">
               <i class="bi bi-layout-sidebar"></i>
@@ -267,7 +251,13 @@
               <span class="chat-count-pill mono" id="chatThreadsCount">0</span>
             </button>
 
-            <span class="gemini-active-title" id="activeChatTitle">محادثة جديدة</span>
+            <div class="gemini-center-meta">
+              <span class="gemini-active-title" id="activeChatTitle">محادثة جديدة</span>
+              <div class="vision-mode-badge" id="visionModeBadge">
+                <span class="mode-dot"></span>
+                <span id="visionModeLabel">تحليل محلي ذكي</span>
+              </div>
+            </div>
 
             <button type="button" class="btn-glow btn-sm" id="newChatBtn">
               <i class="bi bi-plus-lg"></i>
@@ -275,7 +265,7 @@
             </button>
           </div>
 
-          <!-- Collapsible Conversations History Panel -->
+          <!-- Floating Conversations History Drawer -->
           <div class="chat-history-panel hidden" id="chatHistoryPanel">
             <div class="chat-history-head">
               <strong data-i18n="chat_history_title">سجل المحادثات</strong>
@@ -286,46 +276,50 @@
             <ul class="chat-threads-list" id="chatThreadsList"></ul>
           </div>
 
+          <!-- Full-Page Flowing Conversation Canvas -->
           <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
 
-          <div class="chat-quick-prompts" id="chatQuickPrompts">
-            <button type="button" class="chat-prompt-chip" data-prompt="احسبلي 3 بيضات و 70 جم شوفان باللبن">3 بيضات + 70 جم شوفان</button>
-            <button type="button" class="chat-prompt-chip" data-prompt="كم سعرة في 200 جم صدور فراخ مشوية و 180 جم رز؟">200 جم فراخ + رز</button>
-            <button type="button" class="chat-prompt-chip" data-prompt="اقترح عليا وجبة بعد التمرين فيها 50 جم بروتين">وجبة 50 جم بروتين</button>
-          </div>
-
-          <!-- Attached Photo Preview Bar -->
-          <div class="chat-attach-bar hidden" id="chatAttachBar">
-            <img id="chatAttachThumb" alt="صورة مرفقة" />
-            <div class="chat-attach-copy">
-              <strong data-i18n="chat_attach_title">صورة طبق جاهزة للإرسال</strong>
-              <small data-i18n="chat_attach_sub">اكتب سؤالك أو اضغط إرسال مباشرة لحساب السعرات</small>
+          <!-- Pinned Bottom Gemini Composer Dock -->
+          <div class="gemini-composer-dock">
+            <div class="chat-quick-prompts" id="chatQuickPrompts">
+              <button type="button" class="chat-prompt-chip" data-prompt="احسبلي 3 بيضات و 70 جم شوفان باللبن" data-i18n="chat_chip_1">3 بيضات + 70 جم شوفان</button>
+              <button type="button" class="chat-prompt-chip" data-prompt="كم سعرة في 200 جم صدور فراخ مشوية و 180 جم رز؟" data-i18n="chat_chip_2">200 جم فراخ + رز</button>
+              <button type="button" class="chat-prompt-chip" data-prompt="اقترح عليا وجبة بعد التمرين فيها 50 جم بروتين" data-i18n="chat_chip_3">وجبة 50 جم بروتين</button>
             </div>
-            <button type="button" class="nav-icon-btn" id="chatClearAttachBtn" title="إزالة الصورة" aria-label="إزالة الصورة">
-              <i class="bi bi-x-lg"></i>
-            </button>
-          </div>
 
-          <!-- Chat Composer -->
-          <form class="chat-composer" id="chatForm" autocomplete="off">
-            <button type="button" class="chat-media-btn" id="openCameraBtn" title="تصوير بالكاميرا" aria-label="تصوير بالكاميرا">
-              <i class="bi bi-camera"></i>
-            </button>
-            <button type="button" class="chat-media-btn" id="openUploadBtn" title="إرفاق صورة من الجهاز" aria-label="إرفاق صورة من الجهاز">
-              <i class="bi bi-image"></i>
-            </button>
-            <input
-              type="text"
-              id="chatInput"
-              class="glass-input chat-text-input"
-              data-i18n-ph="chat_placeholder"
-              placeholder="اسألني عن أي أكلة أو صوّر طبقك..."
-              maxlength="320"
-            />
-            <button type="submit" class="chat-send-btn" id="chatSendBtn" title="إرسال" aria-label="إرسال">
-              <i class="bi bi-send-fill"></i>
-            </button>
-          </form>
+            <!-- Attached Photo Preview Bar -->
+            <div class="chat-attach-bar hidden" id="chatAttachBar">
+              <img id="chatAttachThumb" alt="صورة مرفقة" />
+              <div class="chat-attach-copy">
+                <strong data-i18n="chat_attach_title">صورة طبق جاهزة للإرسال</strong>
+                <small data-i18n="chat_attach_sub">اكتب سؤالك أو اضغط إرسال مباشرة لحساب السعرات</small>
+              </div>
+              <button type="button" class="nav-icon-btn" id="chatClearAttachBtn" title="إزالة الصورة" aria-label="إزالة الصورة">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <!-- Gemini Rounded Pill Composer -->
+            <form class="chat-composer" id="chatForm" autocomplete="off">
+              <button type="button" class="chat-media-btn" id="openCameraBtn" title="تصوير بالكاميرا" aria-label="تصوير بالكاميرا">
+                <i class="bi bi-camera"></i>
+              </button>
+              <button type="button" class="chat-media-btn" id="openUploadBtn" title="إرفاق صورة من الجهاز" aria-label="إرفاق صورة من الجهاز">
+                <i class="bi bi-image"></i>
+              </button>
+              <input
+                type="text"
+                id="chatInput"
+                class="chat-text-input"
+                data-i18n-ph="chat_placeholder"
+                placeholder="اسألني عن أي أكلة أو صوّر طبقك..."
+                maxlength="320"
+              />
+              <button type="submit" class="chat-send-btn" id="chatSendBtn" title="إرسال" aria-label="إرسال">
+                <i class="bi bi-arrow-up"></i>
+              </button>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -391,8 +385,8 @@
           <form class="glass-card ios-alarm-card" id="alarmForm">
             <input type="hidden" id="alarmEditIdInput" value="" />
             <div class="ios-alarm-header">
-              <span class="ios-alarm-mode" id="alarmFormModeLabel">إضافة منبه جديد</span>
-              <button type="button" class="ghost-pill-btn hidden" id="alarmCancelEditBtn">إلغاء التعديل</button>
+              <span class="ios-alarm-mode" id="alarmFormModeLabel" data-i18n="alarm_add_mode">إضافة منبه جديد</span>
+              <button type="button" class="ghost-pill-btn hidden" id="alarmCancelEditBtn" data-i18n="alarm_cancel">إلغاء التعديل</button>
             </div>
 
             <div class="ios-picker-shell" dir="ltr">
@@ -420,24 +414,23 @@
             </div>
 
             <div class="ios-alarm-details">
-              <div class="alarm-inputs-grid">
-                <input type="text" id="alarmLabelInput" class="glass-input" placeholder="عنوان المنبه (مثلاً: صحيان / تمرين / ميعاد مهم)" maxlength="60" />
-                <div class="alarm-sound-select-wrap">
-                  <select id="alarmSoundSelect" class="glass-input" aria-label="صوت المنبه"></select>
-                  <button type="button" class="nav-icon-btn" id="previewFormSoundBtn" title="تجربة الصوت" aria-label="تجربة الصوت">
-                    <i class="bi bi-volume-up"></i>
-                  </button>
-                </div>
-              </div>
+              <input
+                type="text"
+                id="alarmLabelInput"
+                class="glass-input"
+                data-i18n-ph="alarm_label_ph"
+                placeholder="عنوان المنبه (مثلاً: صحيان / تمرين / ميعاد مهم)"
+                maxlength="60"
+              />
 
               <div class="ios-alarm-bottom">
                 <label class="alarm-repeat-check">
                   <input type="checkbox" id="alarmRepeatInput" checked />
-                  <span>تكرار يومياً</span>
+                  <span data-i18n="alarm_repeat">تكرار يومياً</span>
                 </label>
                 <button type="submit" class="btn-glow btn-sm" id="alarmSaveBtn">
                   <i class="bi bi-plus-lg"></i>
-                  <span>حفظ المنبه</span>
+                  <span data-i18n="alarm_save">حفظ المنبه</span>
                 </button>
               </div>
             </div>
@@ -552,31 +545,31 @@
 
             <div class="timer-custom-row">
               <div class="timer-num-field">
-                <label for="timerHoursInput">ساعات</label>
+                <label for="timerHoursInput" data-i18n="timer_hours">ساعات</label>
                 <input type="number" id="timerHoursInput" class="glass-input mono" min="0" max="23" value="0" />
               </div>
               <div class="timer-num-field">
-                <label for="timerMinsInput">دقائق</label>
+                <label for="timerMinsInput" data-i18n="timer_mins">دقائق</label>
                 <input type="number" id="timerMinsInput" class="glass-input mono" min="0" max="59" value="5" />
               </div>
               <div class="timer-num-field">
-                <label for="timerSecsInput">ثواني</label>
+                <label for="timerSecsInput" data-i18n="timer_secs">ثواني</label>
                 <input type="number" id="timerSecsInput" class="glass-input mono" min="0" max="59" value="0" />
               </div>
               <div class="timer-num-field timer-name-field">
-                <label for="timerNameInput">اسم المؤقت (اختياري)</label>
-                <input type="text" id="timerNameInput" class="glass-input" placeholder="مثلاً: راحة بين المجموعات / مذاكرة" maxlength="50" />
+                <label for="timerNameInput" data-i18n="timer_name_lbl">اسم المؤقت (اختياري)</label>
+                <input type="text" id="timerNameInput" class="glass-input" data-i18n-ph="timer_name_ph" placeholder="مثلاً: راحة بين المجموعات / مذاكرة" maxlength="50" />
               </div>
             </div>
 
             <div class="timer-controls">
               <button type="button" class="btn-glow" id="timerStartPauseBtn">
                 <i class="bi bi-play-fill"></i>
-                <span>ابدأ</span>
+                <span data-i18n="timer_start">ابدأ</span>
               </button>
               <button type="button" class="ghost-pill-btn" id="timerResetBtn">
                 <i class="bi bi-arrow-counterclockwise"></i>
-                <span>إعادة</span>
+                <span data-i18n="timer_reset">إعادة</span>
               </button>
             </div>
           </div>
@@ -589,15 +582,15 @@
             <div class="timer-controls">
               <button type="button" class="btn-glow" id="swStartPauseBtn">
                 <i class="bi bi-play-fill"></i>
-                <span>ابدأ</span>
+                <span data-i18n="timer_start">ابدأ</span>
               </button>
               <button type="button" class="ghost-pill-btn" id="swLapBtn" disabled>
                 <i class="bi bi-flag"></i>
-                <span>لفة</span>
+                <span data-i18n="sw_lap">لفة</span>
               </button>
               <button type="button" class="ghost-pill-btn" id="swResetBtn">
                 <i class="bi bi-arrow-counterclockwise"></i>
-                <span>تصفير</span>
+                <span data-i18n="sw_reset">تصفير</span>
               </button>
             </div>
             <ul class="laps-list" id="swLapsList"></ul>
@@ -769,32 +762,32 @@
               <div class="app-themes-grid" id="appThemesGrid">
                 <button type="button" class="app-theme-tile active" data-app-theme="batman">
                   <span class="theme-swatch swatch-batman"></span>
-                  <strong>باتمان</strong>
+                  <strong data-i18n="theme_batman">باتمان</strong>
                   <small>Dark Knight</small>
                 </button>
                 <button type="button" class="app-theme-tile" data-app-theme="light">
                   <span class="theme-swatch swatch-light"></span>
-                  <strong>نهاري هادئ</strong>
+                  <strong data-i18n="theme_light">نهاري هادئ</strong>
                   <small>Clean Light</small>
                 </button>
                 <button type="button" class="app-theme-tile" data-app-theme="spiderman">
                   <span class="theme-swatch swatch-spiderman"></span>
-                  <strong>سبايدرمان</strong>
+                  <strong data-i18n="theme_spiderman">سبايدرمان</strong>
                   <small>Spider-Verse</small>
                 </button>
                 <button type="button" class="app-theme-tile" data-app-theme="ironman">
                   <span class="theme-swatch swatch-ironman"></span>
-                  <strong>آيرون مان</strong>
+                  <strong data-i18n="theme_ironman">آيرون مان</strong>
                   <small>Stark HUD</small>
                 </button>
                 <button type="button" class="app-theme-tile" data-app-theme="emerald">
                   <span class="theme-swatch swatch-emerald"></span>
-                  <strong>زمردي</strong>
+                  <strong data-i18n="theme_emerald">زمردي</strong>
                   <small>Emerald Focus</small>
                 </button>
                 <button type="button" class="app-theme-tile" data-app-theme="royal">
                   <span class="theme-swatch swatch-royal"></span>
-                  <strong>بلاك بانثر</strong>
+                  <strong data-i18n="theme_royal">بلاك بانثر</strong>
                   <small>Vibranium</small>
                 </button>
               </div>
@@ -807,20 +800,20 @@
               <span class="settings-section-icon"><i class="bi bi-cloud-check"></i></span>
               <div>
                 <div class="notif-perm-head">
-                  <h2>المزامنة السحابية وتثبيت التطبيق</h2>
+                  <h2 data-i18n="set_cloud_title">المزامنة السحابية وتثبيت التطبيق</h2>
                   <span class="notif-status-pill granted" id="cloudSyncStatusPill">متصل بالسحابة ✓</span>
                 </div>
-                <p>بياناتك محفوظة تلقائياً في قاعدة بيانات Supabase — انسخ الكود لتشغيل نفس جدولك على الآيفون والكمبيوتر</p>
+                <p data-i18n="set_cloud_sub">بياناتك محفوظة تلقائياً في قاعدة بيانات Supabase — انسخ الكود لتشغيل نفس جدولك على الآيفون والكمبيوتر</p>
               </div>
             </div>
 
             <div class="settings-row-box settings-row-stack">
-              <label class="settings-sub-label">كود المزامنة الخاص بك (لربط أجهزتك معاً)</label>
+              <label class="settings-sub-label" data-i18n="set_sync_code_lbl">كود المزامنة الخاص بك (لربط أجهزتك معاً)</label>
               <div class="inline-save-row">
                 <input type="text" id="syncKeyDisplay" class="glass-input mono" dir="ltr" readonly />
                 <button type="button" class="ghost-pill-btn" id="copySyncKeyBtn">
                   <i class="bi bi-copy"></i>
-                  <span>نسخ</span>
+                  <span data-i18n="set_copy">نسخ</span>
                 </button>
                 <button type="button" class="ghost-pill-btn" id="syncNowBtn" title="مزامنة الآن">
                   <i class="bi bi-arrow-repeat"></i>
@@ -829,7 +822,7 @@
             </div>
 
             <form id="linkSyncForm" class="settings-form-clean">
-              <label class="settings-sub-label" for="linkSyncInput">عندك كود من جهاز تاني؟ الصقه هنا للربط فوراً</label>
+              <label class="settings-sub-label" for="linkSyncInput" data-i18n="set_link_lbl">عندك كود من جهاز تاني؟ الصقه هنا للربط فوراً</label>
               <div class="inline-save-row">
                 <input
                   type="text"
@@ -839,15 +832,15 @@
                   placeholder="MP-XXXX-XXXX-XXXX-XXXX"
                   maxlength="64"
                 />
-                <button type="submit" class="btn-glow btn-sm">ربط الجهاز</button>
+                <button type="submit" class="btn-glow btn-sm" data-i18n="set_link_btn">ربط الجهاز</button>
               </div>
             </form>
 
             <button type="button" class="action-tile" id="installPwaBtn">
               <span class="action-tile-icon"><i class="bi bi-phone"></i></span>
               <span class="action-tile-copy">
-                <strong>تحميل التطبيق على جهازك</strong>
-                <small>تثبيته على الآيفون أو الأندرويد أو الكمبيوتر بغلاف باتمان</small>
+                <strong data-i18n="set_install_title">تحميل التطبيق على جهازك</strong>
+                <small data-i18n="set_install_sub">تثبيته على الآيفون أو الأندرويد أو الكمبيوتر</small>
               </span>
             </button>
           </section>
@@ -857,8 +850,8 @@
             <div class="settings-section-head">
               <span class="settings-section-icon"><i class="bi bi-hdd-stack"></i></span>
               <div>
-                <h2>النسخ الاحتياطي والبيانات</h2>
-                <p>احفظ جدولك ونظامك الغذائي أو استرجع نسخة محفوظة سابقاً</p>
+                <h2 data-i18n="set_backup_title">النسخ الاحتياطي والبيانات</h2>
+                <p data-i18n="set_backup_sub">احفظ جدولك ونظامك الغذائي أو استرجع نسخة محفوظة سابقاً</p>
               </div>
             </div>
 
@@ -866,16 +859,16 @@
               <button type="button" class="action-tile" id="exportJsonBtn">
                 <span class="action-tile-icon"><i class="bi bi-download"></i></span>
                 <span class="action-tile-copy">
-                  <strong>تحميل نسخة احتياطية</strong>
-                  <small>حفظ جدولك ونظامك ومنبهاتك في ملف</small>
+                  <strong data-i18n="set_export_title">تحميل نسخة احتياطية</strong>
+                  <small data-i18n="set_export_sub">حفظ جدولك ونظامك ومنبهاتك في ملف</small>
                 </span>
               </button>
 
               <label class="action-tile" for="importJsonInput">
                 <span class="action-tile-icon"><i class="bi bi-upload"></i></span>
                 <span class="action-tile-copy">
-                  <strong>استرجاع نسخة احتياطية</strong>
-                  <small>تحميل ملف محفوظ سابقاً</small>
+                  <strong data-i18n="set_import_title">استرجاع نسخة احتياطية</strong>
+                  <small data-i18n="set_import_sub">تحميل ملف محفوظ سابقاً</small>
                 </span>
                 <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
               </label>
@@ -883,7 +876,7 @@
 
             <p class="auto-reset-note">
               <i class="bi bi-arrow-repeat"></i>
-              يتم تصفير علامات الأسبوع تلقائياً مع بداية كل أسبوع جديد (يوم السبت) وتصفير وجبات ومياه اليوم تلقائياً كل صباح.
+              <span data-i18n="set_auto_reset_note">يتم تصفير علامات الأسبوع تلقائياً مع بداية كل أسبوع جديد (يوم السبت) وتصفير وجبات ومياه اليوم تلقائياً كل صباح.</span>
             </p>
           </section>
 
@@ -892,16 +885,16 @@
             <div class="settings-section-head">
               <span class="settings-section-icon danger-icon"><i class="bi bi-exclamation-triangle"></i></span>
               <div>
-                <h2>مسح البيانات</h2>
-                <p>للبدء من صفحة بيضاء بالكامل (مع الاحتفاظ باسمك وإعداداتك)</p>
+                <h2 data-i18n="set_danger_title">مسح البيانات</h2>
+                <p data-i18n="set_danger_sub">للبدء من صفحة بيضاء بالكامل (مع الاحتفاظ باسمك وإعداداتك)</p>
               </div>
             </div>
 
             <button type="button" class="action-tile danger-tile" id="clearAllDataBtn">
               <span class="action-tile-icon"><i class="bi bi-trash3"></i></span>
               <span class="action-tile-copy">
-                <strong>مسح الكل والبدء من الصفر</strong>
-                <small>حذف المواعيد والوجبات والمنبهات الحالية</small>
+                <strong data-i18n="set_clear_title">مسح الكل والبدء من الصفر</strong>
+                <small data-i18n="set_clear_sub">حذف المواعيد والوجبات والمنبهات الحالية</small>
               </span>
             </button>
           </section>
@@ -920,7 +913,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <span class="copyright-text mono" dir="ltr">© 2026 <strong>Kareem Hesham</strong> — All Rights Reserved</span>
-      <span class="footer-note">محفوظ تلقائياً • اختصار <kbd>N</kbd> لإضافة موعد</span>
+      <span class="footer-note" data-i18n="footer_note">محفوظ تلقائياً • اختصار N لإضافة موعد</span>
     </div>
   </footer>
 
@@ -1186,11 +1179,11 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js"></script>
-  <script defer src="js/i18n.js"></script>
-  <script defer src="js/cloud.js"></script>
-  <script defer src="js/effects.js"></script>
-  <script defer src="js/vision.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="js/data.js?v=24"></script>
+  <script defer src="js/i18n.js?v=24"></script>
+  <script defer src="js/cloud.js?v=24"></script>
+  <script defer src="js/effects.js?v=24"></script>
+  <script defer src="js/vision.js?v=24"></script>
+  <script defer src="js/app.js?v=24"></script>
 </body>
 </html>

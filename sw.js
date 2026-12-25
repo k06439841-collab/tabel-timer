@@ -3,18 +3,18 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v23';
+const CACHE_NAME = 'kareem-batplanner-pwa-v24';
 const CORE_ASSETS = [
   './',
   './index.html',
   './apple-touch-icon.png',
-  './css/style.css',
-  './js/data.js',
-  './js/i18n.js',
-  './js/cloud.js',
-  './js/effects.js',
-  './js/vision.js',
-  './js/app.js',
+  './css/style.css?v=24',
+  './js/data.js?v=24',
+  './js/i18n.js?v=24',
+  './js/cloud.js?v=24',
+  './js/effects.js?v=24',
+  './js/vision.js?v=24',
+  './js/app.js?v=24',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/apple-touch-icon.png',
@@ -50,10 +50,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell: Network-First so updates stay in sync, with instant Cache fallback offline
+  // Same-origin app shell: Network-First bypassing HTTP cache so updates appear immediately on Safari/PWA
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();

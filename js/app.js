@@ -39,6 +39,7 @@
   };
 
   let activeChatId = null;
+  let localMutationSeq = 0;
 
   let state = loadData();
   let selectedDayKey = getTodayKey(state.settings.timezone);
@@ -229,8 +230,6 @@
     wheelMinute: document.getElementById('wheelMinute'),
     wheelPeriod: document.getElementById('wheelPeriod'),
     alarmLabelInput: document.getElementById('alarmLabelInput'),
-    alarmSoundSelect: document.getElementById('alarmSoundSelect'),
-    previewFormSoundBtn: document.getElementById('previewFormSoundBtn'),
     alarmRepeatInput: document.getElementById('alarmRepeatInput'),
     alarmSaveBtn: document.getElementById('alarmSaveBtn'),
     defaultAlarmSoundSelect: document.getElementById('defaultAlarmSoundSelect'),
@@ -385,7 +384,8 @@
 
   function formatTime12Ar(hhmm) {
     const [hRaw, mRaw] = String(hhmm || '00:00').split(':').map(Number);
-    const period = hRaw >= 12 ? 'م' : 'ص';
+    const isEn = getCurLang() === 'en';
+    const period = isEn ? (hRaw >= 12 ? 'PM' : 'AM') : (hRaw >= 12 ? 'م' : 'ص');
     const h12 = hRaw % 12 === 0 ? 12 : hRaw % 12;
     const mm = String(mRaw || 0).padStart(2, '0');
     return `${String(h12).padStart(2, '0')}:${mm} ${period}`;
@@ -458,6 +458,7 @@
   }
 
   function persist(skipCloud = false) {
+    if (!skipCloud) localMutationSeq += 1;
     saveData(state);
     if (!skipCloud && Cloud) {
       Cloud.schedulePush(state);
@@ -504,22 +505,25 @@
     }
     const tzObj = TIMEZONES.find((t) => t.value === getActiveTz());
     if (els.clockTzBadge) {
+      const isEn = getCurLang() === 'en';
+      const defaultLbl = isEn ? 'Device Time' : 'توقيت الجهاز';
       const shortLabel = tzObj
-        ? (tzObj.value === 'auto' ? 'توقيت الجهاز' : tzObj.label.split('—')[0].trim())
-        : 'توقيت الجهاز';
+        ? (tzObj.value === 'auto' ? defaultLbl : tzObj.label.split('—')[0].trim())
+        : defaultLbl;
       els.clockTzBadge.textContent = shortLabel;
     }
   }
 
   function updateLiveClocks() {
-    const { month, day, hour24, minute, second, dateKey, dateStrAr } = getNowParts();
-    const periodAr = hour24 >= 12 ? 'م' : 'ص';
+    const { year, month, day, hour24, minute, second, dateKey, dateStrAr } = getNowParts();
+    const isEn = getCurLang() === 'en';
+    const periodShort = isEn ? (hour24 >= 12 ? 'PM' : 'AM') : (hour24 >= 12 ? 'م' : 'ص');
     const h12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
 
     const hasActiveAlarm = (state.alarms || []).some((a) => a.enabled);
     const navDisplay = timerRunning
       ? formatTimerSeconds(timerRemainingSec)
-      : `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${periodAr}`;
+      : `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${periodShort}`;
 
     els.navClockTime.textContent = navDisplay;
     els.navTimerDot.classList.toggle('hidden', !timerRunning && !hasActiveAlarm);
@@ -527,10 +531,22 @@
       els.navCalDate.textContent = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
     }
 
+    let dateDisplay = dateStrAr;
+    if (isEn) {
+      try {
+        dateDisplay = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric'
+        });
+      } catch (_) {}
+    }
+
     els.clockHeroDigits.textContent = `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
-    els.clockHeroPeriod.textContent = periodAr === 'م' ? 'مساءً' : 'صباحاً';
-    els.liveDateText.textContent = dateStrAr;
-    els.clockHeroDate.textContent = dateStrAr;
+    els.clockHeroPeriod.textContent = isEn ? periodShort : (hour24 >= 12 ? 'مساءً' : 'صباحاً');
+    els.liveDateText.textContent = dateDisplay;
+    els.clockHeroDate.textContent = dateDisplay;
 
     // Check enabled Alarms against selected country timezone
     const currentHHMM = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
@@ -696,21 +712,9 @@
       els.defaultAlarmSoundSelect.innerHTML = baseOptionsHtml;
       els.defaultAlarmSoundSelect.value = hasCustom || defaultTone !== 'custom' ? defaultTone : 'radar';
     }
-    if (els.settingsAlarmSoundSelect) {
-      els.settingsAlarmSoundSelect.innerHTML = baseOptionsHtml;
-      els.settingsAlarmSoundSelect.value = hasCustom || defaultTone !== 'custom' ? defaultTone : 'radar';
-    }
-    if (els.alarmSoundSelect) {
-      const prev = els.alarmSoundSelect.value || 'default';
-      els.alarmSoundSelect.innerHTML = `<option value="default">الافتراضي (${escapeHtml(getToneLabel(defaultTone))})</option>` + baseOptionsHtml;
-      els.alarmSoundSelect.value = (prev === 'custom' && !hasCustom) ? 'default' : prev;
-    }
 
-    [els.customTonePill, els.settingsCustomTonePill].forEach((pill) => {
-      if (pill) pill.classList.toggle('hidden', !hasCustom);
-    });
+    if (els.customTonePill) els.customTonePill.classList.toggle('hidden', !hasCustom);
     if (els.customToneNameText) els.customToneNameText.textContent = state.settings.customSoundName || '—';
-    if (els.settingsCustomToneName) els.settingsCustomToneName.textContent = state.settings.customSoundName || '—';
   }
 
   async function handleCustomAudioUpload(file) {
@@ -762,12 +766,11 @@
   }
 
   function updatePreviewButtons() {
-    [els.previewDefaultToneBtn, els.settingsPreviewToneBtn].forEach((btn) => {
-      if (!btn) return;
-      btn.innerHTML = previewPlaying
-        ? '<i class="bi bi-stop-fill"></i><span>إيقاف</span>'
-        : '<i class="bi bi-play-fill"></i><span>تجربة</span>';
-    });
+    const isEn = getCurLang() === 'en';
+    if (!els.previewDefaultToneBtn) return;
+    els.previewDefaultToneBtn.innerHTML = previewPlaying
+      ? `<i class="bi bi-stop-fill"></i><span>${isEn ? 'Stop' : 'إيقاف'}</span>`
+      : `<i class="bi bi-play-fill"></i><span>${isEn ? 'Preview' : 'تجربة'}</span>`;
   }
 
   /* ------------------------------------------------------------------------
@@ -868,28 +871,32 @@
   }
 
   function resetAlarmForm() {
+    const isEn = getCurLang() === 'en';
     editingAlarmId = null;
     if (els.alarmEditIdInput) els.alarmEditIdInput.value = '';
-    if (els.alarmFormModeLabel) els.alarmFormModeLabel.textContent = 'إضافة منبه جديد';
+    if (els.alarmFormModeLabel) els.alarmFormModeLabel.textContent = isEn ? 'Add New Alarm' : 'إضافة منبه جديد';
     if (els.alarmCancelEditBtn) els.alarmCancelEditBtn.classList.add('hidden');
     if (els.alarmLabelInput) els.alarmLabelInput.value = '';
-    if (els.alarmSoundSelect) els.alarmSoundSelect.value = 'default';
     if (els.alarmRepeatInput) els.alarmRepeatInput.checked = true;
-    if (els.alarmSaveBtn) els.alarmSaveBtn.innerHTML = '<i class="bi bi-plus-lg"></i><span>حفظ المنبه</span>';
+    if (els.alarmSaveBtn) {
+      els.alarmSaveBtn.innerHTML = `<i class="bi bi-plus-lg"></i><span>${isEn ? 'Save Alarm' : 'حفظ المنبه'}</span>`;
+    }
     renderAlarmsList();
   }
 
   function startEditAlarm(alarmId) {
     const alarm = (state.alarms || []).find((a) => a.id === alarmId);
     if (!alarm) return;
+    const isEn = getCurLang() === 'en';
     editingAlarmId = alarm.id;
     els.alarmEditIdInput.value = alarm.id;
-    els.alarmFormModeLabel.textContent = `تعديل منبه ${formatTime12Ar(alarm.time)}`;
+    els.alarmFormModeLabel.textContent = isEn
+      ? `Edit Alarm ${formatTime12Ar(alarm.time)}`
+      : `تعديل منبه ${formatTime12Ar(alarm.time)}`;
     els.alarmCancelEditBtn.classList.remove('hidden');
     els.alarmLabelInput.value = alarm.label || '';
-    els.alarmSoundSelect.value = alarm.sound || 'default';
     els.alarmRepeatInput.checked = Boolean(alarm.repeatDaily);
-    els.alarmSaveBtn.innerHTML = '<i class="bi bi-check-lg"></i><span>تحديث المنبه</span>';
+    els.alarmSaveBtn.innerHTML = `<i class="bi bi-check-lg"></i><span>${isEn ? 'Update Alarm' : 'تحديث المنبه'}</span>`;
     setWheelFromTime24(alarm.time);
     renderAlarmsList();
     els.alarmForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -897,26 +904,27 @@
 
   function renderAlarmsList() {
     if (!els.alarmList) return;
+    const isEn = getCurLang() === 'en';
     const alarms = [...(state.alarms || [])].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
     if (alarms.length === 0) {
-      els.alarmList.innerHTML = '<li class="glass-card empty-state"><h3>مفيش منبهات مضافة لسه</h3><p>حرّك العجلة فوق واضغط «حفظ المنبه» — وفعّل إذن الإشعارات عشان ينبّهك في وقته.</p></li>';
+      els.alarmList.innerHTML = isEn
+        ? '<li class="glass-card empty-state"><h3>No alarms set yet</h3><p>Spin the wheels above and tap "Save Alarm". Change the ringtone anytime from the top-left gear icon.</p></li>'
+        : '<li class="glass-card empty-state"><h3>مفيش منبهات مضافة لسه</h3><p>حرّك العجلة فوق واضغط «حفظ المنبه» — وتقدر تغيّر نغمة المنبه في أي وقت من أيقونة الترس فوق.</p></li>';
       syncWakeLock();
       return;
     }
 
+    const activeTone = getToneLabel(state.settings.alarmSound || 'radar');
     els.alarmList.innerHTML = alarms.map((a) => {
-      const soundLabel = a.sound === 'default'
-        ? getToneLabel(state.settings.alarmSound || 'radar')
-        : getToneLabel(a.sound);
       return `
         <li class="glass-card alarm-row ${a.enabled ? '' : 'is-off'} ${editingAlarmId === a.id ? 'is-editing' : ''}">
-          <button type="button" class="alarm-info-clickable" data-alarm-edit="${a.id}" title="اضغط للتعديل">
+          <button type="button" class="alarm-info-clickable" data-alarm-edit="${a.id}" title="${isEn ? 'Tap to edit' : 'اضغط للتعديل'}">
             <div class="alarm-time-big mono">${formatTime12Ar(a.time)}</div>
-            <div class="alarm-meta">${escapeHtml(a.label || 'منبه')} • ${a.repeatDaily ? 'يومياً' : 'مرة واحدة'} • 🎵 ${escapeHtml(soundLabel)}</div>
+            <div class="alarm-meta">${escapeHtml(a.label || (isEn ? 'Alarm' : 'منبه'))} • ${a.repeatDaily ? (isEn ? 'Daily' : 'يومياً') : (isEn ? 'Once' : 'مرة واحدة')} • 🎵 ${escapeHtml(activeTone)}</div>
           </button>
           <div class="alarm-controls">
-            <button type="button" class="toggle-switch ${a.enabled ? 'on' : ''}" data-alarm-toggle="${a.id}" aria-label="تفعيل أو إيقاف المنبه"></button>
-            <button type="button" class="card-action-btn delete-btn" data-alarm-del="${a.id}" title="حذف" aria-label="حذف المنبه">
+            <button type="button" class="toggle-switch ${a.enabled ? 'on' : ''}" data-alarm-toggle="${a.id}" aria-label="Toggle alarm"></button>
+            <button type="button" class="card-action-btn delete-btn" data-alarm-del="${a.id}" title="${isEn ? 'Delete' : 'حذف'}" aria-label="Delete alarm">
               <i class="bi bi-trash3"></i>
             </button>
           </div>
@@ -1170,9 +1178,10 @@
     if (els.timerOrbDisplay) els.timerOrbDisplay.textContent = formatted;
     if (els.timerOrbLabel) els.timerOrbLabel.textContent = statusText;
 
+    const isEn = getCurLang() === 'en';
     const btnHtml = timerRunning
-      ? '<i class="bi bi-pause-fill"></i><span>إيقاف مؤقت</span>'
-      : '<i class="bi bi-play-fill"></i><span>ابدأ</span>';
+      ? `<i class="bi bi-pause-fill"></i><span>${isEn ? 'Pause' : 'إيقاف مؤقت'}</span>`
+      : `<i class="bi bi-play-fill"></i><span>${isEn ? 'Start' : 'ابدأ'}</span>`;
     if (els.timerStartPauseBtn) els.timerStartPauseBtn.innerHTML = btnHtml;
     if (els.timerFocusToggleBtn) els.timerFocusToggleBtn.innerHTML = btnHtml;
 
@@ -1231,10 +1240,11 @@
   }
 
   function renderStopwatchUI() {
+    const isEn = getCurLang() === 'en';
     els.stopwatchDisplay.textContent = formatStopwatchMs(swElapsedMs);
     els.swStartPauseBtn.innerHTML = swRunning
-      ? '<i class="bi bi-pause-fill"></i><span>إيقاف</span>'
-      : '<i class="bi bi-play-fill"></i><span>ابدأ</span>';
+      ? `<i class="bi bi-pause-fill"></i><span>${isEn ? 'Pause' : 'إيقاف'}</span>`
+      : `<i class="bi bi-play-fill"></i><span>${isEn ? 'Start' : 'ابدأ'}</span>`;
     els.swLapBtn.disabled = !swRunning && swElapsedMs === 0;
 
     if (swLaps.length === 0) {
@@ -1243,7 +1253,7 @@
     }
     els.swLapsList.innerHTML = swLaps.map((lapMs, idx) => `
       <li class="lap-row">
-        <span>لفة ${swLaps.length - idx}</span>
+        <span>${isEn ? 'Lap' : 'لفة'} ${swLaps.length - idx}</span>
         <strong class="mono">${formatStopwatchMs(lapMs)}</strong>
       </li>
     `).join('');
@@ -1302,14 +1312,15 @@
       els.syncKeyDisplay.value = Cloud.getSyncKey();
     }
     if (!els.cloudSyncStatusPill) return;
+    const isEn = getCurLang() === 'en';
     if (status === 'syncing') {
-      els.cloudSyncStatusPill.textContent = 'جاري المزامنة...';
+      els.cloudSyncStatusPill.textContent = isEn ? 'Syncing...' : 'جاري المزامنة...';
       els.cloudSyncStatusPill.className = 'notif-status-pill';
     } else if (status === 'offline') {
-      els.cloudSyncStatusPill.textContent = 'حفظ محلي (أوفلاين)';
+      els.cloudSyncStatusPill.textContent = isEn ? 'Saved Locally (Offline)' : 'حفظ محلي (أوفلاين)';
       els.cloudSyncStatusPill.className = 'notif-status-pill';
     } else {
-      els.cloudSyncStatusPill.textContent = 'متصل بالسحابة ✓';
+      els.cloudSyncStatusPill.textContent = isEn ? 'Cloud Synced ✓' : 'متصل بالسحابة ✓';
       els.cloudSyncStatusPill.className = 'notif-status-pill granted';
     }
   }
@@ -1416,17 +1427,18 @@
   }
 
   function renderTimeline() {
+    const isEn = getCurLang() === 'en';
     const dayBlocks = [...(state.days[selectedDayKey].blocks || [])]
       .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
 
     if (dayBlocks.length === 0) {
       els.hourlyTimeline.innerHTML = `
         <div class="glass-card empty-state">
-          <h3>مفيش مواعيد مضافة في اليوم دا</h3>
-          <p>تقدر تضيف مواعيدك من هنا أو مباشرة من صفحة الأسبوع.</p>
+          <h3>${isEn ? 'No scheduled blocks for this day' : 'مفيش مواعيد مضافة في اليوم دا'}</h3>
+          <p>${isEn ? 'Add blocks here or directly from the Week page.' : 'تقدر تضيف مواعيدك من هنا أو مباشرة من صفحة الأسبوع.'}</p>
           <button type="button" class="btn-glow btn-sm" id="emptyAddBtn">
             <i class="bi bi-plus-lg"></i>
-            <span>إضافة موعد</span>
+            <span>${isEn ? 'Add Block' : 'إضافة موعد'}</span>
           </button>
         </div>
       `;
@@ -1451,8 +1463,8 @@
               class="check-trigger ${block.done ? 'checked' : ''}"
               data-action="toggle"
               data-id="${block.id}"
-              title="${block.done ? 'إلغاء علامة الصح' : 'علّم إنك خلصتها'}"
-              aria-label="${block.done ? 'إلغاء الإكمال' : 'تحديد كمكتمل'}"
+              title="${block.done ? (isEn ? 'Mark incomplete' : 'إلغاء علامة الصح') : (isEn ? 'Mark complete' : 'علّم إنك خلصتها')}"
+              aria-label="Toggle complete"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path class="check-path" d="M5 12.5L10 17.5L19 7.5"></path>
@@ -1462,8 +1474,8 @@
             <div class="block-body">
               <div class="block-meta-line">
                 <span class="time-text">${formatTime12Ar(block.start)} — ${formatTime12Ar(block.end)}</span>
-                ${isNow ? '<span class="now-pill">الآن</span>' : ''}
-                ${block.done ? '<span class="done-label">✓ تم</span>' : ''}
+                ${isNow ? `<span class="now-pill">${isEn ? 'NOW' : 'الآن'}</span>` : ''}
+                ${block.done ? `<span class="done-label">${isEn ? '✓ Done' : '✓ تم'}</span>` : ''}
               </div>
 
               <h3 class="block-title">
@@ -1474,10 +1486,10 @@
             </div>
 
             <div class="block-actions">
-              <button type="button" class="card-action-btn" data-action="edit" data-id="${block.id}" title="تعديل" aria-label="تعديل">
+              <button type="button" class="card-action-btn" data-action="edit" data-id="${block.id}" title="${isEn ? 'Edit' : 'تعديل'}" aria-label="Edit">
                 <i class="bi bi-pencil"></i>
               </button>
-              <button type="button" class="card-action-btn delete-btn" data-action="delete" data-id="${block.id}" title="حذف" aria-label="حذف">
+              <button type="button" class="card-action-btn delete-btn" data-action="delete" data-id="${block.id}" title="${isEn ? 'Delete' : 'حذف'}" aria-label="Delete">
                 <i class="bi bi-trash3"></i>
               </button>
             </div>
@@ -1490,12 +1502,13 @@
   }
 
   function renderQuickTasks() {
+    const isEn = getCurLang() === 'en';
     const tasks = state.days[selectedDayKey].quickTasks || [];
     const done = tasks.filter((t) => t.done).length;
     els.quickTasksCount.textContent = `${done} / ${tasks.length}`;
 
     if (tasks.length === 0) {
-      els.quickTaskList.innerHTML = '<li class="quick-empty">مفيش مهام سريعة مضافة النهاردة.</li>';
+      els.quickTaskList.innerHTML = `<li class="quick-empty">${isEn ? 'No quick tasks added today.' : 'مفيش مهام سريعة مضافة النهاردة.'}</li>`;
       return;
     }
 
@@ -1521,11 +1534,13 @@
   }
 
   function renderWeekAccordion() {
+    const isEn = getCurLang() === 'en';
     const todayKey = getTodayKey(getActiveTz());
     let totalAll = 0;
     let doneAll = 0;
 
-    els.weekAccordion.innerHTML = WEEK_DAYS.map((day) => {
+    els.weekAccordion.innerHTML = WEEK_DAYS.map((rawDay) => {
+      const day = getDayInfo(rawDay.key);
       const stats = getDayStats(day.key);
       totalAll += stats.totalItems;
       doneAll += stats.doneItems;
@@ -1544,7 +1559,7 @@
                 data-waction="toggle"
                 data-wday="${day.key}"
                 data-wid="${b.id}"
-                aria-label="تبديل الإكمال"
+                aria-label="Toggle done"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path class="check-path" d="M5 12.5L10 17.5L19 7.5"></path>
@@ -1555,16 +1570,16 @@
                 <div class="week-item-meta">${formatTime12Ar(b.start)} — ${formatTime12Ar(b.end)}</div>
               </div>
               <div class="block-actions">
-                <button type="button" class="card-action-btn" data-waction="edit" data-wday="${day.key}" data-wid="${b.id}" title="تعديل">
+                <button type="button" class="card-action-btn" data-waction="edit" data-wday="${day.key}" data-wid="${b.id}" title="${isEn ? 'Edit' : 'تعديل'}">
                   <i class="bi bi-pencil"></i>
                 </button>
-                <button type="button" class="card-action-btn delete-btn" data-waction="delete" data-wday="${day.key}" data-wid="${b.id}" title="حذف">
+                <button type="button" class="card-action-btn delete-btn" data-waction="delete" data-wday="${day.key}" data-wid="${b.id}" title="${isEn ? 'Delete' : 'حذف'}">
                   <i class="bi bi-trash3"></i>
                 </button>
               </div>
             </li>
           `).join('')
-        : '<li class="quick-empty">مفيش مواعيد في اليوم دا — اكتب أول موعد فوق وهيتحدث في صفحة اليوم تلقائياً.</li>';
+        : `<li class="quick-empty">${isEn ? 'No blocks on this day — add one above to auto-sync with Today.' : 'مفيش مواعيد في اليوم دا — اكتب أول موعد فوق وهيتحدث في صفحة اليوم تلقائياً.'}</li>`;
 
       return `
         <article class="glass-card week-day-panel ${isExpanded ? 'expanded' : ''} ${stats.isComplete ? 'is-done' : ''}" data-panel-day="${day.key}">
@@ -1572,8 +1587,8 @@
             <div class="week-day-header-left">
               ${isToday ? '<span class="today-dot"></span>' : ''}
               <div>
-                <div class="week-day-name">${day.name} ${isToday ? '<span class="week-day-sub">(النهاردة)</span>' : ''}</div>
-                <div class="week-day-sub">${sortedBlocks.length} مواعيد • ${formatHoursCompact(stats.totalMinutes)}</div>
+                <div class="week-day-name">${day.name} ${isToday ? `<span class="week-day-sub">(${isEn ? 'Today' : 'النهاردة'})</span>` : ''}</div>
+                <div class="week-day-sub">${sortedBlocks.length} ${isEn ? 'blocks' : 'مواعيد'} • ${formatHoursCompact(stats.totalMinutes)}</div>
               </div>
             </div>
             <div class="week-day-header-right">
@@ -1585,8 +1600,8 @@
           <div class="week-day-body ${isExpanded ? '' : 'hidden'}">
             <form class="week-inline-add" data-inline-add-day="${day.key}" autocomplete="off">
               <input type="time" name="start" class="glass-input mono" value="10:00" required />
-              <input type="text" name="title" class="glass-input" placeholder="اكتب الحاجة اللي عليك في يوم ${day.name} واضغط Enter..." maxlength="100" required />
-              <button type="submit" class="btn-glow btn-sm">إضافة</button>
+              <input type="text" name="title" class="glass-input" placeholder="${isEn ? `Add a block for ${day.name} and press Enter...` : `اكتب الحاجة اللي عليك في يوم ${day.name} واضغط Enter...`}" maxlength="100" required />
+              <button type="submit" class="btn-glow btn-sm">${isEn ? 'Add' : 'إضافة'}</button>
             </form>
 
             <ul class="week-items-list">${itemsHtml}</ul>
@@ -1594,11 +1609,11 @@
             <div class="week-day-footer">
               <button type="button" class="ghost-pill-btn" data-waction="full-add" data-wday="${day.key}">
                 <i class="bi bi-plus-lg"></i>
-                <span>إضافة بملاحظات ووقت نهاية</span>
+                <span>${isEn ? 'Add with notes & end time' : 'إضافة بملاحظات ووقت نهاية'}</span>
               </button>
               <button type="button" class="text-action-btn" data-waction="open-day" data-wday="${day.key}">
-                <span>فتح في صفحة اليوم</span>
-                <i class="bi bi-arrow-left"></i>
+                <span>${isEn ? 'Open in Today' : 'فتح في صفحة اليوم'}</span>
+                <i class="bi ${isEn ? 'bi-arrow-right' : 'bi-arrow-left'}"></i>
               </button>
             </div>
           </div>
@@ -1614,6 +1629,7 @@
      Dedicated Diet Plan Rendering (النظام الغذائي)
      ------------------------------------------------------------------------ */
   function renderDietPage() {
+    const isEn = getCurLang() === 'en';
     const diet = state.diet || { water: 0, meals: [] };
     const meals = [...(diet.meals || [])].sort((a, b) => {
       if (!a.time && !b.time) return 0;
@@ -1629,7 +1645,7 @@
 
     els.dietPercent.textContent = `${pct}%`;
     els.dietPercent.classList.toggle('is-complete', isComplete);
-    els.dietDoneCount.textContent = `${done} من ${total} وجبات`;
+    els.dietDoneCount.textContent = isEn ? `${done} of ${total} meals` : `${done} من ${total} وجبات`;
     els.dietBarFill.style.width = `${pct}%`;
     els.dietBarFill.classList.toggle('is-complete', isComplete);
 
@@ -1638,15 +1654,15 @@
     const totalCal = meals.reduce((s, m) => s + (Number(m.calories) || 0), 0);
     const doneCal = meals.filter((m) => m.done).reduce((s, m) => s + (Number(m.calories) || 0), 0);
 
-    els.dietProteinVal.textContent = `${doneProtein} / ${totalProtein} جم`;
-    els.dietCaloriesVal.textContent = `${doneCal} / ${totalCal} سعرة`;
+    els.dietProteinVal.textContent = isEn ? `${doneProtein} / ${totalProtein} g` : `${doneProtein} / ${totalProtein} جم`;
+    els.dietCaloriesVal.textContent = isEn ? `${doneCal} / ${totalCal} kcal` : `${doneCal} / ${totalCal} سعرة`;
 
     const water = diet.water || 0;
     els.waterCountBadge.textContent = `${water}/8`;
     els.waterCups.innerHTML = Array.from({ length: 8 }, (_, idx) => {
       const filled = idx < water;
       return `
-        <button type="button" class="water-cup ${filled ? 'filled' : ''}" data-cup="${idx + 1}" aria-label="كوب ${idx + 1}">
+        <button type="button" class="water-cup ${filled ? 'filled' : ''}" data-cup="${idx + 1}" aria-label="${isEn ? `Cup ${idx + 1}` : `كوب ${idx + 1}`}">
           <i class="bi ${filled ? 'bi-droplet-fill' : 'bi-droplet'}"></i>
         </button>
       `;
@@ -1655,11 +1671,11 @@
     if (meals.length === 0) {
       els.dietMealsList.innerHTML = `
         <div class="glass-card empty-state">
-          <h3>نظامك الغذائي فاضي لسه</h3>
-          <p>اكتب وجباتك براحتك هنا (الفطار، الغداء، وجبات الجيم) وتابع البروتين والسعرات بعيد عن مهام اليوم.</p>
+          <h3>${isEn ? 'Your diet plan is empty' : 'نظامك الغذائي فاضي لسه'}</h3>
+          <p>${isEn ? 'Add your daily meals here to track protein and calories separately from daily tasks.' : 'اكتب وجباتك براحتك هنا (الفطار، الغداء، وجبات الجيم) وتابع البروتين والسعرات بعيد عن مهام اليوم.'}</p>
           <button type="button" class="btn-glow btn-sm" id="emptyDietAddBtn">
             <i class="bi bi-plus-lg"></i>
-            <span>إضافة أول وجبة</span>
+            <span>${isEn ? 'Add First Meal' : 'إضافة أول وجبة'}</span>
           </button>
         </div>
       `;
@@ -1671,8 +1687,8 @@
     els.dietMealsList.innerHTML = meals.map((meal) => {
       const macroLine = (meal.protein || meal.calories)
         ? `<div class="meal-inline-macro">${[
-            meal.protein ? `${meal.protein} جم بروتين` : '',
-            meal.calories ? `${meal.calories} سعرة` : ''
+            meal.protein ? (isEn ? `${meal.protein}g protein` : `${meal.protein} جم بروتين`) : '',
+            meal.calories ? (isEn ? `${meal.calories} kcal` : `${meal.calories} سعرة`) : ''
           ].filter(Boolean).join(' • ')}</div>`
         : '';
 
@@ -1683,8 +1699,8 @@
             class="check-trigger ${meal.done ? 'checked' : ''}"
             data-maction="toggle"
             data-mid="${meal.id}"
-            title="${meal.done ? 'إلغاء علامة الصح' : 'علّم إنك أكلت الوجبة'}"
-            aria-label="تبديل حالة الوجبة"
+            title="${meal.done ? (isEn ? 'Uncheck' : 'إلغاء علامة الصح') : (isEn ? 'Mark eaten' : 'علّم إنك أكلت الوجبة')}"
+            aria-label="Toggle meal"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path class="check-path" d="M5 12.5L10 17.5L19 7.5"></path>
@@ -1693,8 +1709,8 @@
 
           <div class="block-body">
             <div class="block-meta-line">
-              ${meal.time ? `<span class="time-text">${formatTime12Ar(meal.time)}</span>` : '<span class="time-text">وجبة يومية</span>'}
-              ${meal.done ? '<span class="done-label">✓ أكلتها</span>' : ''}
+              ${meal.time ? `<span class="time-text">${formatTime12Ar(meal.time)}</span>` : `<span class="time-text">${isEn ? 'Daily meal' : 'وجبة يومية'}</span>`}
+              ${meal.done ? `<span class="done-label">${isEn ? '✓ Eaten' : '✓ أكلتها'}</span>` : ''}
             </div>
 
             <h3 class="block-title">
@@ -1706,10 +1722,10 @@
           </div>
 
           <div class="block-actions">
-            <button type="button" class="card-action-btn" data-maction="edit" data-mid="${meal.id}" title="تعديل الوجبة" aria-label="تعديل الوجبة">
+            <button type="button" class="card-action-btn" data-maction="edit" data-mid="${meal.id}" title="${isEn ? 'Edit meal' : 'تعديل الوجبة'}" aria-label="Edit meal">
               <i class="bi bi-pencil"></i>
             </button>
-            <button type="button" class="card-action-btn delete-btn" data-maction="delete" data-mid="${meal.id}" title="حذف الوجبة" aria-label="حذف الوجبة">
+            <button type="button" class="card-action-btn delete-btn" data-maction="delete" data-mid="${meal.id}" title="${isEn ? 'Delete meal' : 'حذف الوجبة'}" aria-label="Delete meal">
               <i class="bi bi-trash3"></i>
             </button>
           </div>
@@ -1728,11 +1744,14 @@
   }
 
   function startNewChat() {
+    const isEn = getCurLang() === 'en';
     activeChatId = null;
+    if (els.chatInput) els.chatInput.value = '';
     clearChatAttachment();
     if (els.chatHistoryPanel) els.chatHistoryPanel.classList.add('hidden');
     renderNutritionChat();
     els.chatInput?.focus();
+    showToast(isEn ? 'New chat ready ✓' : 'تم فتح محادثة جديدة ✓', { variant: 'emerald' });
   }
 
   function openChatThread(threadId) {
@@ -1801,13 +1820,19 @@
     }
     renderChatHistoryList();
 
+    const masterName = (state.settings && state.settings.masterName) || 'Kareem';
     const welcomeText = I18n ? I18n.t(getCurLang(), 'chat_welcome') : 'أهلاً يا ماستر!';
     const welcomeHtml = `
-      <div class="chat-bubble assistant">
-        <div class="chat-bubble-head"><i class="bi bi-stars"></i><span>${isEn ? 'Calorie AI Coach' : 'مساعد السعرات الذكي'}</span></div>
-        <p class="chat-bubble-text">${escapeHtml(welcomeText)}</p>
+      <div class="chat-welcome-hero">
+        <span class="chat-welcome-spark"><i class="bi bi-stars"></i></span>
+        <h2>${isEn ? `Hello Master ${escapeHtml(masterName)}` : `أهلاً يا ماستر ${escapeHtml(masterName)}`}</h2>
+        <p>${escapeHtml(welcomeText)}</p>
       </div>
     `;
+
+    if (els.chatQuickPrompts) {
+      els.chatQuickPrompts.classList.toggle('hidden', msgs.length > 0);
+    }
 
     const listHtml = msgs.map((m) => {
       const mealCardHtml = m.meal ? `
@@ -1882,8 +1907,9 @@
   function formatGregDateAr(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
     const dt = new Date(y, (m || 1) - 1, d || 1);
+    const locale = getCurLang() === 'en' ? 'en-US' : 'ar-EG';
     try {
-      return dt.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return dt.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     } catch (_) {
       return dateStr;
     }
@@ -1922,9 +1948,10 @@
     if (els.calMonthPanel) els.calMonthPanel.classList.toggle('hidden', calIsYearView);
     if (els.calYearPanel) els.calYearPanel.classList.toggle('hidden', !calIsYearView);
     if (els.calYearToggleBtn) {
+      const isEn = getCurLang() === 'en';
       els.calYearToggleBtn.innerHTML = calIsYearView
-        ? '<i class="bi bi-calendar3"></i><span>الشهر</span>'
-        : '<i class="bi bi-grid-3x3-gap"></i><span>السنة</span>';
+        ? `<i class="bi bi-calendar3"></i><span>${isEn ? 'Month' : 'الشهر'}</span>`
+        : `<i class="bi bi-grid-3x3-gap"></i><span>${isEn ? 'Year' : 'السنة'}</span>`;
     }
 
     if (calIsYearView) {
@@ -2662,9 +2689,10 @@
 
     els.alarmForm?.addEventListener('submit', (e) => {
       e.preventDefault();
+      const isEn = getCurLang() === 'en';
       const time24 = getWheelTime24();
-      const label = els.alarmLabelInput.value.trim() || 'منبه';
-      const sound = els.alarmSoundSelect.value || 'default';
+      const label = els.alarmLabelInput.value.trim() || (isEn ? 'Alarm' : 'منبه');
+      const sound = 'default';
       const repeatDaily = els.alarmRepeatInput.checked;
 
       if (editingAlarmId) {
@@ -2679,7 +2707,7 @@
             enabled: true,
             lastFiredKey: ''
           };
-          showToast(`تم تحديث المنبه لـ ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
+          showToast(isEn ? `Alarm updated to ${formatTime12Ar(time24)} ✓` : `تم تحديث المنبه لـ ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
         }
       } else {
         state.alarms.push({
@@ -2691,7 +2719,7 @@
           enabled: true,
           lastFiredKey: ''
         });
-        showToast(`تم ضبط منبه ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
+        showToast(isEn ? `Alarm set for ${formatTime12Ar(time24)} ✓` : `تم ضبط منبه ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
       }
 
       persist();
@@ -2747,31 +2775,25 @@
       if (editBtn) startEditAlarm(editBtn.dataset.alarmEdit);
     });
 
-    // Sound Selectors & Custom Audio Upload (Synced between Alarms & Settings)
-    [els.defaultAlarmSoundSelect, els.settingsAlarmSoundSelect].forEach((sel) => {
-      sel?.addEventListener('change', () => {
-        state.settings.alarmSound = sel.value || 'radar';
-        persist();
-        renderSoundSelectors();
-        renderAlarmsList();
-        showToast(`تم تغيير النغمة إلى: ${getToneLabel(state.settings.alarmSound)}`, { variant: 'emerald' });
-      });
+    // Sound Selector & Custom Audio Upload (Lives inside Clock Settings Gear Modal)
+    els.defaultAlarmSoundSelect?.addEventListener('change', () => {
+      state.settings.alarmSound = els.defaultAlarmSoundSelect.value || 'radar';
+      persist();
+      renderSoundSelectors();
+      renderAlarmsList();
+      const isEn = getCurLang() === 'en';
+      showToast(isEn ? `Ringtone updated ✓` : `تم تغيير النغمة إلى: ${getToneLabel(state.settings.alarmSound)}`, { variant: 'emerald' });
     });
 
-    els.previewFormSoundBtn?.addEventListener('click', () => toggleTonePreview(els.alarmSoundSelect?.value || 'default'));
     els.previewDefaultToneBtn?.addEventListener('click', () => toggleTonePreview(state.settings.alarmSound || 'radar'));
-    els.settingsPreviewToneBtn?.addEventListener('click', () => toggleTonePreview(state.settings.alarmSound || 'radar'));
 
-    [els.customAlarmAudioInput, els.settingsCustomAudioInput].forEach((inp) => {
-      inp?.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file) handleCustomAudioUpload(file);
-        e.target.value = '';
-      });
+    els.customAlarmAudioInput?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleCustomAudioUpload(file);
+      e.target.value = '';
     });
 
     els.removeCustomToneBtn?.addEventListener('click', handleRemoveCustomAudio);
-    els.settingsRemoveToneBtn?.addEventListener('click', handleRemoveCustomAudio);
 
     els.alarmSnoozeBtn?.addEventListener('click', snoozeActiveAlarm);
 
@@ -2846,10 +2868,7 @@
       if (!btn) return;
       selectedDayKey = btn.dataset.day;
       expandedWeekDayKey = selectedDayKey;
-      if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
-      activeChatId = state.chatThreads[0].id;
-    }
-    renderAll(true);
+      renderAll(true);
     });
 
     els.dayAddBlockBtn.addEventListener('click', () => openBlockModal(null, selectedDayKey));
@@ -2933,10 +2952,7 @@
       else if (waction === 'open-day') {
         selectedDayKey = wday;
         switchView('day');
-        if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
-      activeChatId = state.chatThreads[0].id;
-    }
-    renderAll(true);
+        renderAll(true);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
@@ -3025,6 +3041,8 @@
       if (!btn) return;
       state.settings.language = btn.dataset.lang === 'en' ? 'en' : 'ar';
       persist();
+      populateTimezoneSelect();
+      updateLiveClocks();
       renderAll(false);
       showToast(state.settings.language === 'en' ? 'Switched to English ✓' : 'تم التحويل إلى العربية ✓', { variant: 'emerald' });
     });
@@ -3270,10 +3288,8 @@
           applyAutoRollover(state);
           persist(true);
           populateTimezoneSelect();
-          if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
-      activeChatId = state.chatThreads[0].id;
-    }
-    renderAll(true);
+          activeChatId = (state.chatThreads && state.chatThreads[0]) ? state.chatThreads[0].id : null;
+          renderAll(true);
           updateLiveClocks();
           els.linkSyncInput.value = '';
           showToast('تم ربط الجهاز واسترجاع بياناتك من السحابة ✓', { variant: 'emerald' });
@@ -3314,10 +3330,8 @@
           populateTimezoneSelect();
           switchView('day');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
-      activeChatId = state.chatThreads[0].id;
-    }
-    renderAll(true);
+          activeChatId = (state.chatThreads && state.chatThreads[0]) ? state.chatThreads[0].id : null;
+          renderAll(true);
           updateLiveClocks();
           showToast('تم استرجاع النسخة الاحتياطية ✓', { variant: 'emerald' });
         } catch (_) {
@@ -3340,10 +3354,8 @@
           persist();
           switchView('day');
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          if (state.chatThreads && state.chatThreads.length > 0 && !activeChatId) {
-      activeChatId = state.chatThreads[0].id;
-    }
-    renderAll(true);
+          activeChatId = null;
+          renderAll(true);
           showToast('تم مسح الكل — ابدأ من الصفر الآن');
         }
       });
@@ -3409,7 +3421,9 @@
   function initPWA() {
     if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
     }
 
@@ -3452,8 +3466,12 @@
     // Check Cloud AI readiness in parallel with DB pull
     Cloud.checkCloudAiStatus().then(() => renderMasterIdentity()).catch(() => {});
 
+    const startSeq = localMutationSeq;
     const pulled = await Cloud.pullFromCloud();
-    if (pulled.ok && pulled.exists && pulled.payload) {
+    if (localMutationSeq !== startSeq) {
+      // User already changed theme/language/tasks locally before pull finished — push fresh local state instead!
+      await Cloud.pushToCloudNow(state);
+    } else if (pulled.ok && pulled.exists && pulled.payload) {
       state = sanitizeData(pulled.payload);
       applyAutoRollover(state);
       persist(true);
