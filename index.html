@@ -66,7 +66,12 @@
           <i class="bi bi-sliders"></i>
         </button>
 
-        <button class="nav-clock-btn" id="viewClockBtn" type="button" data-view="clock" title="الساعة والمؤقت وساعة الإيقاف" aria-label="فتح قسم الوقت والساعة">
+        <button class="nav-clock-btn nav-cal-btn" id="viewCalendarBtn" type="button" data-view="calendar" title="التقويم والمناسبات السنوية" aria-label="فتح التقويم والمناسبات">
+          <i class="bi bi-calendar3"></i>
+          <span class="nav-clock-time mono" id="navCalDate">--/--</span>
+        </button>
+
+        <button class="nav-clock-btn" id="viewClockBtn" type="button" data-view="clock" title="الساعة والمنبهات والمؤقت" aria-label="فتح قسم الوقت والساعة">
           <i class="bi bi-clock"></i>
           <span class="nav-clock-time mono" id="navClockTime">--:--</span>
           <span class="nav-timer-dot hidden" id="navTimerDot" aria-hidden="true"></span>
@@ -230,174 +235,94 @@
       </section>
 
       <!-- ================================================================
-           PAGE 4: FOOD CALORIE VISION SCANNER
+           PAGE 4: AI FOOD CHAT & CALORIE COACH (Chat + Photo Analysis!)
            ================================================================ -->
       <section id="caloriesView" class="page-section hidden">
         <div class="hero-minimal">
           <div class="hero-top-row">
             <div>
-              <p class="hero-date"><span class="hud-dot"></span> ماسح السعرات بالصور</p>
-              <h1 class="hero-title">حاسبة سعرات الأكل</h1>
+              <p class="hero-date"><span class="hud-dot"></span> مساعد التغذية والسعرات الذكي</p>
+              <h1 class="hero-title">محادثة سعرات الأكل</h1>
             </div>
-            <div class="vision-mode-badge" id="visionModeBadge">
-              <span class="mode-dot"></span>
-              <span id="visionModeLabel">تحليل بصري محلي</span>
+            <div class="chat-head-actions">
+              <div class="vision-mode-badge" id="visionModeBadge">
+                <span class="mode-dot"></span>
+                <span id="visionModeLabel">تحليل محلي ذكي</span>
+              </div>
+              <button type="button" class="nav-icon-btn" id="clearChatBtn" title="مسح المحادثة" aria-label="مسح المحادثة">
+                <i class="bi bi-trash3"></i>
+              </button>
             </div>
           </div>
-          <p class="section-lead">صوّر وجبتك بالكاميرا أو ارفع صورتها — هيتحلل شكل الطبق ويحسبلك السعرات والبروتين، وتقدر تضيفها مباشرة لصفحة النظام الغذائي.</p>
+          <p class="section-lead">اتكلم مع المساعد عن أي أكلة أو دايت أو صوّر طبقك مباشرة جوه المحادثة — هيحسبلك السعرات والبروتين وتقدر تضيفها لنظامك الغذائي بضغطة واحدة.</p>
         </div>
 
-        <div class="glass-card scanner-card">
+        <div class="glass-card ai-chat-shell">
           <input type="file" id="foodCameraInput" accept="image/*" capture="environment" hidden />
           <input type="file" id="foodUploadInput" accept="image/*" hidden />
 
-          <div class="scanner-stage" id="scannerStage">
-            <div class="scanner-empty" id="scannerEmpty">
-              <div class="scanner-icon-ring">
-                <i class="bi bi-camera"></i>
-              </div>
-              <h3>صوّر طبقك أو ارفع صورة الأكل</h3>
-              <p>يدعم كاميرا الموبايل مباشرة أو اختيار صورة من الجهاز</p>
-              <div class="scanner-btn-row">
-                <button type="button" class="btn-glow btn-sm" id="openCameraBtn">
-                  <i class="bi bi-camera-fill"></i>
-                  <span>تصوير بالكاميرا</span>
-                </button>
-                <button type="button" class="ghost-pill-btn" id="openUploadBtn">
-                  <i class="bi bi-image"></i>
-                  <span>رفع صورة</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="scanner-preview-wrap hidden" id="scannerPreviewWrap">
-              <img id="scannerPreviewImg" alt="صورة الوجبة" />
-              <button type="button" class="scanner-remove-btn" id="clearPhotoTopBtn" title="إزالة الصورة" aria-label="إزالة الصورة">
-                <i class="bi bi-x-lg"></i>
-              </button>
-              <div class="hud-corners" aria-hidden="true">
-                <span></span><span></span><span></span><span></span>
-              </div>
-              <div class="scan-laser hidden" id="scanLaser" aria-hidden="true"></div>
-              <div class="scan-status-overlay hidden" id="scanStatusOverlay">
-                <span class="scan-spinner"></span>
-                <span>جاري تحليل مكونات الطبق وحساب السعرات...</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="scanner-controls">
-            <input
-              type="text"
-              id="foodHintInput"
-              class="glass-input"
-              placeholder="ملاحظة اختيارية لتحسين الدقة (مثلاً: صدور فراخ مشوية + رز بسمتي)"
-              maxlength="120"
-            />
-            <div class="scanner-actions-bar">
-              <button type="button" class="ghost-pill-btn hidden" id="clearPhotoBtn">
-                <i class="bi bi-trash3"></i>
-                <span>مسح الصورة</span>
-              </button>
-              <button type="button" class="ghost-pill-btn hidden" id="changePhotoBtn">
-                <i class="bi bi-arrow-repeat"></i>
-                <span>تغيير الصورة</span>
-              </button>
-              <button type="button" class="btn-glow btn-sm" id="analyzeFoodBtn" disabled>
-                <i class="bi bi-cpu"></i>
-                <span>احسب السعرات</span>
-              </button>
-            </div>
-          </div>
-
           <div class="ai-key-tip" id="aiKeyTip">
             <i class="bi bi-stars"></i>
-            <span>للتعرف الذكي الحقيقي على أي أكلة من صورتها بـ Gemini AI (مجاني)، أضف مفتاحك من</span>
+            <span>للدردشة الحرة الكاملة وتحليل أي صورة بـ Gemini AI (مجاني)، أضف مفتاحك من</span>
             <button type="button" class="inline-link-btn" id="openAiSettingsBtn">الإعدادات</button>
           </div>
-        </div>
 
-        <div class="glass-card vision-result-card hidden" id="visionResultCard">
-          <div class="result-head">
-            <div>
-              <span class="result-source-tag" id="resultSourceTag">تحليل بصري</span>
-              <h2 class="result-title" id="resultTitle">—</h2>
-            </div>
-            <div class="portion-pills" id="portionPills" role="group" aria-label="حجم الوجبة">
-              <button type="button" class="portion-btn" data-mult="0.75">صغير</button>
-              <button type="button" class="portion-btn active" data-mult="1">متوسط</button>
-              <button type="button" class="portion-btn" data-mult="1.35">كبير</button>
-            </div>
+          <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+
+          <div class="chat-quick-prompts" id="chatQuickPrompts">
+            <button type="button" class="chat-prompt-chip" data-prompt="احسبلي 3 بيضات و 70 جم شوفان باللبن">3 بيضات + 70 جم شوفان</button>
+            <button type="button" class="chat-prompt-chip" data-prompt="كم سعرة في 200 جم صدور فراخ مشوية و 180 جم رز؟">200 جم فراخ + رز</button>
+            <button type="button" class="chat-prompt-chip" data-prompt="اقترح عليا وجبة بعد التمرين فيها 50 جم بروتين">وجبة 50 جم بروتين</button>
           </div>
 
-          <div class="vision-macros-grid">
-            <div class="vision-macro-box highlight">
-              <span class="vm-label">السعرات الحرارية</span>
-              <strong class="vm-val mono" id="resCalories">0</strong>
-              <span class="vm-unit">سعرة</span>
+          <!-- Attached Photo Preview Bar -->
+          <div class="chat-attach-bar hidden" id="chatAttachBar">
+            <img id="chatAttachThumb" alt="صورة مرفقة" />
+            <div class="chat-attach-copy">
+              <strong>صورة طبق جاهزة للإرسال</strong>
+              <small>اكتب سؤالك أو اضغط إرسال مباشرة لحساب السعرات</small>
             </div>
-            <div class="vision-macro-box">
-              <span class="vm-label">البروتين</span>
-              <strong class="vm-val mono emerald-text" id="resProtein">0</strong>
-              <span class="vm-unit">جم</span>
-            </div>
-            <div class="vision-macro-box">
-              <span class="vm-label">الكاربوهيدرات</span>
-              <strong class="vm-val mono" id="resCarbs">0</strong>
-              <span class="vm-unit">جم</span>
-            </div>
-            <div class="vision-macro-box">
-              <span class="vm-label">الدهون</span>
-              <strong class="vm-val mono" id="resFat">0</strong>
-              <span class="vm-unit">جم</span>
-            </div>
-          </div>
-
-          <div class="result-items-wrap">
-            <h3>المكونات المقدّرة</h3>
-            <ul class="result-items-list" id="resultItemsList"></ul>
-          </div>
-
-          <p class="result-note" id="resultNote"></p>
-
-          <div class="quick-match-wrap hidden" id="quickMatchWrap">
-            <span class="quick-match-label">مش هي دي الأكلة؟ اختر الأقرب لطبقك:</span>
-            <div class="quick-match-chips" id="quickMatchChips"></div>
-          </div>
-
-          <div class="result-footer-actions">
-            <button type="button" class="btn-glow btn-sm" id="addScannedMealToDietBtn">
-              <i class="bi bi-plus-circle"></i>
-              <span>إضافة لصفحة النظام الغذائي</span>
+            <button type="button" class="nav-icon-btn" id="chatClearAttachBtn" title="إزالة الصورة" aria-label="إزالة الصورة">
+              <i class="bi bi-x-lg"></i>
             </button>
           </div>
-        </div>
 
-        <section class="scanned-history-section glass-card">
-          <div class="quick-head">
-            <h2>سجل الوجبات المحلّلة</h2>
-            <span class="quick-meta" id="scannedHistoryCount">0 وجبة</span>
-          </div>
-          <ul class="scanned-history-list" id="scannedHistoryList"></ul>
-        </section>
+          <!-- Chat Composer -->
+          <form class="chat-composer" id="chatForm" autocomplete="off">
+            <button type="button" class="chat-media-btn" id="openCameraBtn" title="تصوير بالكاميرا" aria-label="تصوير بالكاميرا">
+              <i class="bi bi-camera"></i>
+            </button>
+            <button type="button" class="chat-media-btn" id="openUploadBtn" title="إرفاق صورة من الجهاز" aria-label="إرفاق صورة من الجهاز">
+              <i class="bi bi-image"></i>
+            </button>
+            <input
+              type="text"
+              id="chatInput"
+              class="glass-input chat-text-input"
+              placeholder="اكتب أكلت إيه أو اسألني عن أي وجبة..."
+              maxlength="320"
+            />
+            <button type="submit" class="chat-send-btn" id="chatSendBtn" title="إرسال" aria-label="إرسال">
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </form>
+        </div>
       </section>
 
       <!-- ================================================================
-           PAGE 5: CLOCK SUITE (World Timezone + Alarms + Timer + Stopwatch)
+           PAGE 5: CLOCK SUITE (Alarms + Timer + Stopwatch + Gear Timezone)
            ================================================================ -->
       <section id="clockView" class="page-section hidden">
         <div class="glass-card clock-hero-card">
+          <button type="button" class="nav-icon-btn clock-tz-gear-btn" id="clockTzGearBtn" title="تغيير توقيت البلد" aria-label="تغيير توقيت البلد">
+            <i class="bi bi-gear"></i>
+          </button>
+
           <p class="clock-hero-date" id="clockHeroDate">—</p>
           <div class="clock-hero-digits mono" id="clockHeroDigits" dir="ltr">00:00:00</div>
-          <span class="clock-hero-period" id="clockHeroPeriod">ص</span>
-
-          <!-- Country / Timezone Selector (Travel Freedom!) -->
-          <div class="timezone-bar">
-            <label for="clockTimezoneSelect" class="tz-label">
-              <i class="bi bi-globe2"></i>
-              <span>توقيت البلد:</span>
-            </label>
-            <select id="clockTimezoneSelect" class="glass-input tz-select"></select>
+          <div class="clock-hero-subrow">
+            <span class="clock-hero-period" id="clockHeroPeriod">ص</span>
+            <span class="clock-tz-chip" id="clockTzBadge">توقيت الجهاز</span>
           </div>
 
           <div class="clock-subtabs" id="clockSubtabs" role="tablist">
@@ -531,16 +456,16 @@
           <ul class="alarm-list" id="alarmList"></ul>
         </div>
 
-        <!-- SUB-TAB 2: COUNTDOWN TIMER (Curated Themes: Batman, Pixel Tomato, Vertical Flip, Ring) -->
+        <!-- SUB-TAB 2: COUNTDOWN TIMER (Batman, Pixel Tomato, Vertical Flip, Minimal Pulse) -->
         <div id="clockTabTimer" class="clock-panel hidden">
           <div class="glass-card timer-card timer-style-batman" id="timerCard">
-            <!-- Curated Timer Styles Bar (No Color Dots!) -->
+            <!-- Curated Timer Styles Bar -->
             <div class="timer-appearance-bar">
               <div class="timer-style-pills" id="timerStylePills" role="group" aria-label="ثيم المؤقت">
                 <button type="button" class="style-chip active" data-timer-style="batman">باتمان</button>
                 <button type="button" class="style-chip" data-timer-style="pixel">بيكسل</button>
                 <button type="button" class="style-chip" data-timer-style="flip">Flip عمودي</button>
-                <button type="button" class="style-chip" data-timer-style="ring">دائري</button>
+                <button type="button" class="style-chip" data-timer-style="minimal">نبض هادئ</button>
               </div>
 
               <button type="button" class="ghost-pill-btn timer-focus-btn" id="timerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
@@ -549,78 +474,80 @@
               </button>
             </div>
 
-            <!-- Focus / Fullscreen Stage -->
-            <div class="timer-stage-shell" id="timerStageShell">
-              <button type="button" class="timer-focus-exit hidden" id="timerFocusExitBtn" title="إغلاق ملء الشاشة" aria-label="إغلاق ملء الشاشة">
-                <i class="bi bi-chevron-down"></i>
-              </button>
+            <!-- Anchor slot so #timerStageShell can move to document.body for true OLED fullscreen -->
+            <div class="timer-stage-slot" id="timerStageSlot">
+              <div class="timer-stage-shell timer-style-batman" id="timerStageShell">
+                <button type="button" class="timer-focus-exit hidden" id="timerFocusExitBtn" title="إغلاق ملء الشاشة" aria-label="إغلاق ملء الشاشة">
+                  <i class="bi bi-chevron-down"></i>
+                </button>
 
-              <!-- Visual 1: Dark Knight Batman Signature Theme -->
-              <div class="timer-visual timer-visual-batman">
-                <div class="batman-timer-frame" id="batmanTimerFrame">
-                  <svg class="batman-ring-svg" viewBox="0 0 260 260" aria-hidden="true">
-                    <circle class="batman-ring-outer" cx="130" cy="130" r="122"></circle>
-                    <circle class="batman-ring-ticks" cx="130" cy="130" r="113"></circle>
-                    <circle class="batman-ring-track" cx="130" cy="130" r="102"></circle>
-                    <circle class="batman-ring-fill" id="batmanRingFill" cx="130" cy="130" r="102"></circle>
-                  </svg>
-                  <div class="batman-timer-inner">
-                    <div class="batman-timer-emblem" aria-hidden="true">
-                      <svg viewBox="0 0 726 252.17" fill="currentColor">
-                        <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
-                      </svg>
+                <!-- Visual 1: Dark Knight Batman Signature Theme -->
+                <div class="timer-visual timer-visual-batman">
+                  <div class="batman-timer-frame" id="batmanTimerFrame">
+                    <svg class="batman-ring-svg" viewBox="0 0 260 260" aria-hidden="true">
+                      <circle class="batman-ring-outer" cx="130" cy="130" r="122"></circle>
+                      <circle class="batman-ring-ticks" cx="130" cy="130" r="113"></circle>
+                      <circle class="batman-ring-track" cx="130" cy="130" r="102"></circle>
+                      <circle class="batman-ring-fill" id="batmanRingFill" cx="130" cy="130" r="102"></circle>
+                    </svg>
+                    <div class="batman-timer-inner">
+                      <div class="batman-timer-emblem" aria-hidden="true">
+                        <svg viewBox="0 0 726 252.17" fill="currentColor">
+                          <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
+                        </svg>
+                      </div>
+                      <div class="batman-timer-digits mono" id="batmanTimerDisplay" dir="ltr">05:00</div>
+                      <div class="batman-timer-date mono" id="batmanTimerDate" dir="ltr">FRI 12/25</div>
                     </div>
-                    <div class="batman-timer-digits mono" id="batmanTimerDisplay" dir="ltr">05:00</div>
-                    <div class="batman-timer-date mono" id="batmanTimerDate" dir="ltr">FRI 12/25</div>
+                  </div>
+                  <span class="timer-stage-status" id="batmanTimerStatus">مؤقت جاهز</span>
+                </div>
+
+                <!-- Visual 2: Pixel Tomato Dot-Matrix Theme -->
+                <div class="timer-visual timer-visual-pixel">
+                  <div class="pixel-timer-stage" id="pixelTimerStage">
+                    <svg class="pixel-tomato-svg" id="pixelTomatoSvg" viewBox="0 0 120 110" aria-hidden="true"></svg>
+                    <div class="pixel-digits-col">
+                      <svg class="pixel-digits-svg" id="pixelDigitsSvg" viewBox="0 0 130 176" aria-label="الوقت المتبقي"></svg>
+                      <div class="pixel-date-pill mono" id="pixelDatePill" dir="ltr">FRI 12/25</div>
+                      <span class="timer-stage-status" id="pixelTimerStatus">تم الإيقاف مؤقتاً</span>
+                    </div>
                   </div>
                 </div>
-                <span class="timer-stage-status" id="batmanTimerStatus">مؤقت جاهز</span>
-              </div>
 
-              <!-- Visual 2: Pixel Tomato Dot-Matrix Theme (Inspired by Reference #1) -->
-              <div class="timer-visual timer-visual-pixel">
-                <div class="pixel-timer-stage" id="pixelTimerStage">
-                  <svg class="pixel-tomato-svg" id="pixelTomatoSvg" viewBox="0 0 120 110" aria-hidden="true"></svg>
-                  <svg class="pixel-digits-svg" id="pixelDigitsSvg" viewBox="0 0 130 176" aria-label="الوقت المتبقي"></svg>
-                  <div class="pixel-date-pill mono" id="pixelDatePill" dir="ltr">FRI 12/25</div>
-                  <span class="timer-stage-status" id="pixelTimerStatus">تم الإيقاف مؤقتاً</span>
-                </div>
-              </div>
-
-              <!-- Visual 3: Vertical Stacked Matte Flip Clock (Inspired by Reference #2) -->
-              <div class="timer-visual timer-visual-flip">
-                <div class="vflip-stage" dir="ltr">
+                <!-- Visual 3: Vertical/Landscape Matte Flip Clock -->
+                <div class="timer-visual timer-visual-flip">
                   <div class="vflip-hours-badge hidden mono" id="flipHoursBadge">00 س</div>
-                  <div class="vflip-card mono" id="flipMins">05</div>
-                  <div class="vflip-card mono" id="flipSecs">00</div>
+                  <div class="vflip-stage" dir="ltr">
+                    <div class="vflip-card mono" id="flipMins">05</div>
+                    <div class="vflip-card mono" id="flipSecs">00</div>
+                  </div>
+                  <span class="timer-stage-status" id="timerFlipLabel">تم الإيقاف مؤقتاً</span>
                 </div>
-                <span class="timer-stage-status" id="timerFlipLabel">تم الإيقاف مؤقتاً</span>
-              </div>
 
-              <!-- Visual 4: Classic Minimal Monochrome Ring -->
-              <div class="timer-visual timer-visual-ring">
-                <div class="timer-ring-box">
-                  <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
-                    <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
-                    <circle class="timer-ring-fill" id="timerRingFill" cx="110" cy="110" r="96"></circle>
-                  </svg>
-                  <div class="timer-ring-center">
-                    <div class="timer-display mono" id="timerDisplay" dir="ltr">05:00</div>
-                    <span class="timer-label-display" id="timerLabelDisplay">مؤقت جاهز</span>
+                <!-- Visual 4: Minimal Breathing Pulse Orb -->
+                <div class="timer-visual timer-visual-minimal">
+                  <div class="orb-timer-shell" id="timerOrbShell">
+                    <div class="orb-halo" aria-hidden="true"></div>
+                    <div class="orb-halo orb-halo-outer" aria-hidden="true"></div>
+                    <div class="orb-core">
+                      <div class="orb-digits mono" id="timerOrbDisplay" dir="ltr">05:00</div>
+                      <span class="timer-stage-status" id="timerOrbLabel">مؤقت جاهز</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- Subtle Focus Controls (Visible inside Fullscreen Focus Mode) -->
-              <div class="timer-focus-controls hidden" id="timerFocusControls">
-                <button type="button" class="btn-glow btn-sm" id="timerFocusToggleBtn">
-                  <i class="bi bi-play-fill"></i>
-                  <span>ابدأ</span>
-                </button>
-                <button type="button" class="ghost-pill-btn" id="timerFocusResetBtn">
-                  <i class="bi bi-arrow-counterclockwise"></i>
-                  <span>إعادة</span>
-                </button>
+                <!-- Subtle Focus Controls (Visible inside Fullscreen Focus Mode) -->
+                <div class="timer-focus-controls hidden" id="timerFocusControls">
+                  <button type="button" class="btn-glow btn-sm" id="timerFocusToggleBtn">
+                    <i class="bi bi-play-fill"></i>
+                    <span>ابدأ</span>
+                  </button>
+                  <button type="button" class="ghost-pill-btn" id="timerFocusResetBtn">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    <span>إعادة</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -689,7 +616,104 @@
       </section>
 
       <!-- ================================================================
-           PAGE 6: FULL-PAGE STANDALONE SETTINGS VIEW (Organized & Spacious)
+           PAGE 6: IPHONE-STYLE CALENDAR & ANNUAL OCCASIONS
+           ================================================================ -->
+      <section id="calendarView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> <span id="calHeroHijri">—</span></p>
+              <h1 class="hero-title">التقويم والمناسبات</h1>
+            </div>
+            <div class="cal-hero-actions">
+              <button type="button" class="ghost-pill-btn" id="calTodayBtn">اليوم</button>
+              <button type="button" class="ghost-pill-btn" id="calYearToggleBtn">
+                <i class="bi bi-grid-3x3-gap"></i>
+                <span>السنة</span>
+              </button>
+              <button type="button" class="btn-glow btn-sm" id="calAddEventBtn">
+                <i class="bi bi-plus-lg"></i>
+                <span>مناسبة</span>
+              </button>
+            </div>
+          </div>
+          <p class="section-lead">حدد أيام المناسبات وأعياد الميلاد والامتحانات في السنة كلها مع عد تنازلي تلقائي وتقويم هجري وميلادي.</p>
+        </div>
+
+        <!-- Search Occasions Bar -->
+        <div class="cal-search-wrap">
+          <i class="bi bi-search cal-search-icon"></i>
+          <input type="text" id="calSearchInput" class="glass-input cal-search-input" placeholder="ابحث عن أي مناسبة أو تاريخ في السنة..." maxlength="80" />
+        </div>
+        <div class="glass-card cal-search-results hidden" id="calSearchResults"></div>
+
+        <!-- Month View Panel -->
+        <div id="calMonthPanel">
+          <div class="glass-card ios-cal-card">
+            <div class="ios-cal-header">
+              <button type="button" class="nav-icon-btn" id="calPrevMonthBtn" aria-label="الشهر السابق">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+              <button type="button" class="ios-cal-month-title" id="calMonthTitleBtn" title="عرض السنة بالكامل">
+                <span id="calMonthLabel">ديسمبر 2026</span>
+                <i class="bi bi-chevron-down"></i>
+              </button>
+              <button type="button" class="nav-icon-btn" id="calNextMonthBtn" aria-label="الشهر التالي">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+            </div>
+
+            <div class="ios-cal-weekdays">
+              <span>سبت</span><span>أحد</span><span>اثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span>
+            </div>
+
+            <div class="ios-cal-grid" id="calMonthGrid"></div>
+          </div>
+
+          <!-- Selected Day Occasions Card -->
+          <div class="glass-card cal-day-events-card">
+            <div class="cal-day-head">
+              <div>
+                <h2 id="calSelectedDayTitle">—</h2>
+                <p class="cal-day-hijri" id="calSelectedHijri">—</p>
+              </div>
+              <button type="button" class="ghost-pill-btn" id="calAddForSelectedBtn">
+                <i class="bi bi-plus-lg"></i>
+                <span>إضافة لهذا اليوم</span>
+              </button>
+            </div>
+            <ul class="cal-events-list" id="calDayEventsList"></ul>
+          </div>
+        </div>
+
+        <!-- Full Year 12-Month Overview (iOS Style!) -->
+        <div id="calYearPanel" class="hidden">
+          <div class="glass-card ios-year-card">
+            <div class="ios-cal-header">
+              <button type="button" class="nav-icon-btn" id="calPrevYearBtn" aria-label="السنة السابقة">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+              <strong class="ios-year-num mono" id="calYearNum">2026</strong>
+              <button type="button" class="nav-icon-btn" id="calNextYearBtn" aria-label="السنة التالية">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+            </div>
+            <div class="ios-year-grid" id="calYearGrid"></div>
+          </div>
+        </div>
+
+        <!-- Upcoming Occasions Countdown Strip -->
+        <section class="glass-card cal-upcoming-card">
+          <div class="quick-head">
+            <h2><i class="bi bi-hourglass-top"></i> العد التنازلي للمناسبات القادمة</h2>
+            <span class="quick-meta" id="calTotalEventsBadge">0 مناسبة</span>
+          </div>
+          <ul class="cal-upcoming-list" id="calUpcomingList"></ul>
+        </section>
+      </section>
+
+      <!-- ================================================================
+           PAGE 7: FULL-PAGE STANDALONE SETTINGS VIEW (Organized & Spacious)
            ================================================================ -->
       <section id="settingsView" class="page-section hidden">
         <div class="hero-minimal">
@@ -732,25 +756,14 @@
             </form>
           </section>
 
-          <!-- Group 2: Alarms & Device Notifications -->
+          <!-- Group 2: Alarm Ringtones -->
           <section class="glass-card settings-section-card">
             <div class="settings-section-head">
-              <span class="settings-section-icon"><i class="bi bi-bell"></i></span>
+              <span class="settings-section-icon"><i class="bi bi-music-note-beamed"></i></span>
               <div>
-                <h2>إشعارات الجهاز وصوت المنبه</h2>
-                <p>فعّل إذن الإشعارات وغير نغمة المنبه من أصوات التطبيق أو من جهازك</p>
+                <h2>صوت المنبهات والمؤقت</h2>
+                <p>اختر نغمة من أصوات التطبيق أو ارفع نغمتك الخاصة من جهازك</p>
               </div>
-            </div>
-
-            <div class="settings-row-box">
-              <div class="settings-row-copy">
-                <div class="notif-perm-head">
-                  <strong>إذن إشعارات الجهاز</strong>
-                  <span class="notif-status-pill" id="settingsNotifStatus">غير مفعّلة</span>
-                </div>
-                <small id="settingsNotifHint">يسمح بظهور تنبيه المنبه والمؤقت كإشعار من النظام.</small>
-              </div>
-              <button type="button" class="btn-glow btn-sm" id="settingsRequestNotifBtn">تفعيل الإذن</button>
             </div>
 
             <div class="settings-row-box settings-row-stack">
@@ -1021,6 +1034,85 @@
         <div class="modal-actions">
           <button type="button" class="ghost-pill-btn" data-close-modal="mealModal">إلغاء</button>
           <button type="submit" class="btn-glow btn-sm">حفظ الوجبة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Clock Timezone Settings (Opened via Gear Icon in Clock Hero) -->
+  <div class="modal-backdrop hidden" id="timezoneModal" role="dialog" aria-modal="true" aria-labelledby="timezoneModalTitle">
+    <div class="glass-card modal-box modal-sm">
+      <div class="modal-head">
+        <h3 id="timezoneModalTitle"><i class="bi bi-globe2"></i> توقيت البلد</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="timezoneModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="modal-form">
+        <div class="form-field">
+          <label for="clockTimezoneSelect">اختر الدولة أو المدينة (لو مسافر أو حابب تغير التوقيت)</label>
+          <select id="clockTimezoneSelect" class="glass-input"></select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-glow btn-sm" data-close-modal="timezoneModal">تم</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Calendar Occasion -->
+  <div class="modal-backdrop hidden" id="calEventModal" role="dialog" aria-modal="true" aria-labelledby="calEventModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="calEventModalTitle">إضافة مناسبة جديدة</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="calEventModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form id="calEventForm" class="modal-form">
+        <input type="hidden" id="calEventIdInput" />
+
+        <div class="form-field">
+          <label for="calEventTitleInput">اسم المناسبة أو الحدث</label>
+          <input type="text" id="calEventTitleInput" class="glass-input" placeholder="مثلاً: عيد ميلاد / امتحان / سفر / ميعاد مهم" maxlength="100" required />
+        </div>
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="calEventDateInput">التاريخ</label>
+            <input type="date" id="calEventDateInput" class="glass-input mono" required />
+          </div>
+          <div class="form-field">
+            <label for="calEventTimeInput">الوقت (اختياري)</label>
+            <input type="time" id="calEventTimeInput" class="glass-input mono" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="calEventTypeSelect">النوع</label>
+          <select id="calEventTypeSelect" class="glass-input">
+            <option value="occasion">⭐ مناسبة خاصة</option>
+            <option value="birthday">🎂 عيد ميلاد</option>
+            <option value="exam">🎓 امتحان / دراسة</option>
+            <option value="travel">✈️ سفر / رحلة</option>
+            <option value="work">📌 موعد مهم / شغل</option>
+          </select>
+        </div>
+
+        <label class="alarm-repeat-check">
+          <input type="checkbox" id="calEventRepeatInput" />
+          <span>تكرار تلقائي كل سنة (مثلاً أعياد الميلاد والمناسبات السنوية)</span>
+        </label>
+
+        <div class="form-field">
+          <label for="calEventNotesInput">ملاحظات (اختياري)</label>
+          <textarea id="calEventNotesInput" class="glass-input" rows="2" placeholder="أي تفاصيل إضافية..." maxlength="280"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="calEventModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm">حفظ المناسبة</button>
         </div>
       </form>
     </div>

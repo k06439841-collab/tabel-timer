@@ -126,7 +126,7 @@
     });
     const nowParts = getNowPartsInTimezone('auto');
     return {
-      version: 7,
+      version: 8,
       meta: {
         lastWeekKey: nowParts.weekKey,
         lastDietDateKey: nowParts.dateKey
@@ -140,6 +140,8 @@
         customSoundName: ''
       },
       alarms: [],
+      calendarEvents: [],
+      nutritionChat: [],
       diet: {
         water: 0,
         meals: []
@@ -268,8 +270,10 @@
       base.settings.timezone = typeof raw.settings.timezone === 'string' && raw.settings.timezone
         ? raw.settings.timezone
         : 'auto';
-      const validStyles = ['batman', 'pixel', 'flip', 'ring'];
-      base.settings.timerStyle = validStyles.includes(raw.settings.timerStyle) ? raw.settings.timerStyle : 'batman';
+      const validStyles = ['batman', 'pixel', 'flip', 'minimal'];
+      base.settings.timerStyle = validStyles.includes(raw.settings.timerStyle)
+        ? raw.settings.timerStyle
+        : (raw.settings.timerStyle === 'ring' ? 'minimal' : 'batman');
       const validSounds = ['radar', 'classic', 'chime', 'batman', 'custom'];
       base.settings.alarmSound = validSounds.includes(raw.settings.alarmSound) ? raw.settings.alarmSound : 'radar';
       base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
@@ -290,6 +294,46 @@
           repeatDaily: Boolean(a.repeatDaily),
           sound: validAlarmSounds.includes(a.sound) ? a.sound : 'default',
           lastFiredKey: typeof a.lastFiredKey === 'string' ? a.lastFiredKey : ''
+        }));
+    }
+
+    if (Array.isArray(raw.calendarEvents)) {
+      const validTypes = ['occasion', 'birthday', 'exam', 'travel', 'work'];
+      base.calendarEvents = raw.calendarEvents
+        .filter((ev) => ev && typeof ev === 'object' && typeof ev.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ev.date) && ev.title)
+        .slice(0, 200)
+        .map((ev) => ({
+          id: typeof ev.id === 'string' && ev.id ? ev.id : uid('cal'),
+          date: ev.date,
+          title: String(ev.title).slice(0, 100),
+          type: validTypes.includes(ev.type) ? ev.type : 'occasion',
+          repeatYearly: Boolean(ev.repeatYearly),
+          time: typeof ev.time === 'string' && /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : '',
+          notes: ev.notes ? String(ev.notes).slice(0, 300) : ''
+        }));
+    }
+
+    if (Array.isArray(raw.nutritionChat)) {
+      base.nutritionChat = raw.nutritionChat
+        .filter((m) => m && typeof m === 'object' && (m.role === 'user' || m.role === 'assistant'))
+        .slice(-30)
+        .map((m) => ({
+          id: typeof m.id === 'string' && m.id ? m.id : uid('msg'),
+          role: m.role,
+          text: String(m.text || '').slice(0, 1800),
+          thumbUrl: typeof m.thumbUrl === 'string' && m.thumbUrl.startsWith('data:image/') && m.thumbUrl.length < 45000 ? m.thumbUrl : '',
+          meal: m.meal && typeof m.meal === 'object' && m.meal.title ? {
+            title: String(m.meal.title).slice(0, 120),
+            calories: Math.max(0, Math.round(Number(m.meal.calories) || 0)),
+            protein: Math.max(0, Math.round(Number(m.meal.protein) || 0)),
+            carbs: Math.max(0, Math.round(Number(m.meal.carbs) || 0)),
+            fat: Math.max(0, Math.round(Number(m.meal.fat) || 0)),
+            items: Array.isArray(m.meal.items) ? m.meal.items.slice(0, 8) : [],
+            note: m.meal.note ? String(m.meal.note).slice(0, 260) : '',
+            source: m.meal.source === 'ai' ? 'ai' : 'local'
+          } : null,
+          source: m.source === 'ai' ? 'ai' : 'local',
+          createdAt: m.createdAt || new Date().toISOString()
         }));
     }
 

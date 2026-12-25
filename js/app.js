@@ -30,9 +30,20 @@
   let state = loadData();
   let selectedDayKey = getTodayKey(state.settings.timezone);
   let expandedWeekDayKey = selectedDayKey;
-  let activeView = 'day'; // 'day' | 'week' | 'diet' | 'calories' | 'clock' | 'settings'
+  let activeView = 'day'; // 'day' | 'week' | 'diet' | 'calories' | 'clock' | 'calendar' | 'settings'
   let activeClockTab = 'alarms'; // 'alarms' | 'timer' | 'stopwatch'
   let lastJustCompletedId = null;
+
+  // Calendar live state
+  const initNow = getNowPartsInTimezone(state.settings.timezone);
+  let calViewYear = initNow.year;
+  let calViewMonth = initNow.month; // 1..12
+  let calSelectedDate = initNow.dateKey; // YYYY-MM-DD
+  let calIsYearView = false;
+
+  // AI Food Chat pending attachment & sending state
+  let pendingChatImage = null;
+  let chatSending = false;
 
   // Alarm Wheel & Ringing State
   let wheelSelectedHour = 8; // 1..12
@@ -66,6 +77,8 @@
     masterGreeting: document.getElementById('masterGreeting'),
     topProgressBar: document.getElementById('topProgressBar'),
     settingsBtn: document.getElementById('settingsBtn'),
+    viewCalendarBtn: document.getElementById('viewCalendarBtn'),
+    navCalDate: document.getElementById('navCalDate'),
     viewClockBtn: document.getElementById('viewClockBtn'),
     navClockTime: document.getElementById('navClockTime'),
     navTimerDot: document.getElementById('navTimerDot'),
@@ -80,6 +93,7 @@
     dietView: document.getElementById('dietView'),
     caloriesView: document.getElementById('caloriesView'),
     clockView: document.getElementById('clockView'),
+    calendarView: document.getElementById('calendarView'),
     settingsView: document.getElementById('settingsView'),
     settingsBackBtn: document.getElementById('settingsBackBtn'),
 
@@ -115,44 +129,29 @@
     resetDietChecksBtn: document.getElementById('resetDietChecksBtn'),
     dietMealsList: document.getElementById('dietMealsList'),
 
-    // Food Calorie Scanner
+    // AI Food Chat
     visionModeBadge: document.getElementById('visionModeBadge'),
     visionModeLabel: document.getElementById('visionModeLabel'),
+    clearChatBtn: document.getElementById('clearChatBtn'),
+    aiKeyTip: document.getElementById('aiKeyTip'),
+    openAiSettingsBtn: document.getElementById('openAiSettingsBtn'),
     foodCameraInput: document.getElementById('foodCameraInput'),
     foodUploadInput: document.getElementById('foodUploadInput'),
     openCameraBtn: document.getElementById('openCameraBtn'),
     openUploadBtn: document.getElementById('openUploadBtn'),
-    scannerStage: document.getElementById('scannerStage'),
-    scannerEmpty: document.getElementById('scannerEmpty'),
-    scannerPreviewWrap: document.getElementById('scannerPreviewWrap'),
-    scannerPreviewImg: document.getElementById('scannerPreviewImg'),
-    scanLaser: document.getElementById('scanLaser'),
-    scanStatusOverlay: document.getElementById('scanStatusOverlay'),
-    foodHintInput: document.getElementById('foodHintInput'),
-    clearPhotoTopBtn: document.getElementById('clearPhotoTopBtn'),
-    clearPhotoBtn: document.getElementById('clearPhotoBtn'),
-    changePhotoBtn: document.getElementById('changePhotoBtn'),
-    analyzeFoodBtn: document.getElementById('analyzeFoodBtn'),
-    aiKeyTip: document.getElementById('aiKeyTip'),
-    openAiSettingsBtn: document.getElementById('openAiSettingsBtn'),
-
-    visionResultCard: document.getElementById('visionResultCard'),
-    resultSourceTag: document.getElementById('resultSourceTag'),
-    resultTitle: document.getElementById('resultTitle'),
-    portionPills: document.getElementById('portionPills'),
-    resCalories: document.getElementById('resCalories'),
-    resProtein: document.getElementById('resProtein'),
-    resCarbs: document.getElementById('resCarbs'),
-    resFat: document.getElementById('resFat'),
-    resultItemsList: document.getElementById('resultItemsList'),
-    resultNote: document.getElementById('resultNote'),
-    quickMatchWrap: document.getElementById('quickMatchWrap'),
-    quickMatchChips: document.getElementById('quickMatchChips'),
-    addScannedMealToDietBtn: document.getElementById('addScannedMealToDietBtn'),
-    scannedHistoryCount: document.getElementById('scannedHistoryCount'),
-    scannedHistoryList: document.getElementById('scannedHistoryList'),
+    chatMessages: document.getElementById('chatMessages'),
+    chatQuickPrompts: document.getElementById('chatQuickPrompts'),
+    chatAttachBar: document.getElementById('chatAttachBar'),
+    chatAttachThumb: document.getElementById('chatAttachThumb'),
+    chatClearAttachBtn: document.getElementById('chatClearAttachBtn'),
+    chatForm: document.getElementById('chatForm'),
+    chatInput: document.getElementById('chatInput'),
+    chatSendBtn: document.getElementById('chatSendBtn'),
 
     // Clock Suite
+    clockTzGearBtn: document.getElementById('clockTzGearBtn'),
+    clockTzBadge: document.getElementById('clockTzBadge'),
+    timezoneModal: document.getElementById('timezoneModal'),
     clockHeroDate: document.getElementById('clockHeroDate'),
     clockHeroDigits: document.getElementById('clockHeroDigits'),
     clockHeroPeriod: document.getElementById('clockHeroPeriod'),
@@ -162,7 +161,43 @@
     clockTabTimer: document.getElementById('clockTabTimer'),
     clockTabStopwatch: document.getElementById('clockTabStopwatch'),
 
+    // Calendar & Annual Occasions
+    calHeroHijri: document.getElementById('calHeroHijri'),
+    calTodayBtn: document.getElementById('calTodayBtn'),
+    calYearToggleBtn: document.getElementById('calYearToggleBtn'),
+    calAddEventBtn: document.getElementById('calAddEventBtn'),
+    calSearchInput: document.getElementById('calSearchInput'),
+    calSearchResults: document.getElementById('calSearchResults'),
+    calMonthPanel: document.getElementById('calMonthPanel'),
+    calPrevMonthBtn: document.getElementById('calPrevMonthBtn'),
+    calMonthTitleBtn: document.getElementById('calMonthTitleBtn'),
+    calMonthLabel: document.getElementById('calMonthLabel'),
+    calNextMonthBtn: document.getElementById('calNextMonthBtn'),
+    calMonthGrid: document.getElementById('calMonthGrid'),
+    calSelectedDayTitle: document.getElementById('calSelectedDayTitle'),
+    calSelectedHijri: document.getElementById('calSelectedHijri'),
+    calAddForSelectedBtn: document.getElementById('calAddForSelectedBtn'),
+    calDayEventsList: document.getElementById('calDayEventsList'),
+    calYearPanel: document.getElementById('calYearPanel'),
+    calPrevYearBtn: document.getElementById('calPrevYearBtn'),
+    calYearNum: document.getElementById('calYearNum'),
+    calNextYearBtn: document.getElementById('calNextYearBtn'),
+    calYearGrid: document.getElementById('calYearGrid'),
+    calTotalEventsBadge: document.getElementById('calTotalEventsBadge'),
+    calUpcomingList: document.getElementById('calUpcomingList'),
+    calEventModal: document.getElementById('calEventModal'),
+    calEventModalTitle: document.getElementById('calEventModalTitle'),
+    calEventForm: document.getElementById('calEventForm'),
+    calEventIdInput: document.getElementById('calEventIdInput'),
+    calEventTitleInput: document.getElementById('calEventTitleInput'),
+    calEventDateInput: document.getElementById('calEventDateInput'),
+    calEventTimeInput: document.getElementById('calEventTimeInput'),
+    calEventTypeSelect: document.getElementById('calEventTypeSelect'),
+    calEventRepeatInput: document.getElementById('calEventRepeatInput'),
+    calEventNotesInput: document.getElementById('calEventNotesInput'),
+
     // Alarms & Notification Permission & Sound Studio
+    alarmNotifCard: document.getElementById('alarmNotifCard'),
     alarmNotifStatus: document.getElementById('alarmNotifStatus'),
     alarmNotifHint: document.getElementById('alarmNotifHint'),
     requestNotifBtn: document.getElementById('requestNotifBtn'),
@@ -191,6 +226,7 @@
     timerCard: document.getElementById('timerCard'),
     timerStylePills: document.getElementById('timerStylePills'),
     timerFocusBtn: document.getElementById('timerFocusBtn'),
+    timerStageSlot: document.getElementById('timerStageSlot'),
     timerStageShell: document.getElementById('timerStageShell'),
     timerFocusExitBtn: document.getElementById('timerFocusExitBtn'),
     timerFocusControls: document.getElementById('timerFocusControls'),
@@ -214,9 +250,9 @@
     flipSecs: document.getElementById('flipSecs'),
     timerFlipLabel: document.getElementById('timerFlipLabel'),
 
-    timerRingFill: document.getElementById('timerRingFill'),
-    timerDisplay: document.getElementById('timerDisplay'),
-    timerLabelDisplay: document.getElementById('timerLabelDisplay'),
+    timerOrbShell: document.getElementById('timerOrbShell'),
+    timerOrbDisplay: document.getElementById('timerOrbDisplay'),
+    timerOrbLabel: document.getElementById('timerOrbLabel'),
     timerPresets: document.getElementById('timerPresets'),
     timerHoursInput: document.getElementById('timerHoursInput'),
     timerMinsInput: document.getElementById('timerMinsInput'),
@@ -272,9 +308,6 @@
     // Full-Page Settings Controls
     identityForm: document.getElementById('identityForm'),
     masterNameInput: document.getElementById('masterNameInput'),
-    settingsNotifStatus: document.getElementById('settingsNotifStatus'),
-    settingsNotifHint: document.getElementById('settingsNotifHint'),
-    settingsRequestNotifBtn: document.getElementById('settingsRequestNotifBtn'),
     settingsAlarmSoundSelect: document.getElementById('settingsAlarmSoundSelect'),
     settingsPreviewToneBtn: document.getElementById('settingsPreviewToneBtn'),
     settingsCustomAudioInput: document.getElementById('settingsCustomAudioInput'),
@@ -432,14 +465,23 @@
      Timezone Selector & Live Clocks / Background Alarm Monitor
      ------------------------------------------------------------------------ */
   function populateTimezoneSelect() {
-    els.clockTimezoneSelect.innerHTML = TIMEZONES
-      .map((tz) => `<option value="${tz.value}">${escapeHtml(tz.label)}</option>`)
-      .join('');
-    els.clockTimezoneSelect.value = getActiveTz();
+    if (els.clockTimezoneSelect) {
+      els.clockTimezoneSelect.innerHTML = TIMEZONES
+        .map((tz) => `<option value="${tz.value}">${escapeHtml(tz.label)}</option>`)
+        .join('');
+      els.clockTimezoneSelect.value = getActiveTz();
+    }
+    const tzObj = TIMEZONES.find((t) => t.value === getActiveTz());
+    if (els.clockTzBadge) {
+      const shortLabel = tzObj
+        ? (tzObj.value === 'auto' ? 'توقيت الجهاز' : tzObj.label.split('—')[0].trim())
+        : 'توقيت الجهاز';
+      els.clockTzBadge.textContent = shortLabel;
+    }
   }
 
   function updateLiveClocks() {
-    const { hour24, minute, second, dateKey, dateStrAr } = getNowParts();
+    const { month, day, hour24, minute, second, dateKey, dateStrAr } = getNowParts();
     const periodAr = hour24 >= 12 ? 'م' : 'ص';
     const h12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
 
@@ -450,6 +492,9 @@
 
     els.navClockTime.textContent = navDisplay;
     els.navTimerDot.classList.toggle('hidden', !timerRunning && !hasActiveAlarm);
+    if (els.navCalDate) {
+      els.navCalDate.textContent = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}`;
+    }
 
     els.clockHeroDigits.textContent = `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
     els.clockHeroPeriod.textContent = periodAr === 'م' ? 'مساءً' : 'صباحاً';
@@ -505,51 +550,24 @@
     const supported = 'Notification' in window;
     const perm = supported ? Notification.permission : 'unsupported';
 
-    let badgeText = 'غير مفعّلة';
-    let badgeClass = '';
-    let hintText = 'اسمح للتطبيق بإرسال إشعارات للجهاز عشان المنبه ينبّهك حتى لو كنت في تطبيق تاني.';
-    let btnLabel = 'تفعيل الإذن';
-    let showTest = false;
-
-    if (!supported) {
-      badgeText = 'غير مدعومة';
-      badgeClass = 'denied';
-      hintText = 'على الآيفون: ثبّت التطبيق على الشاشة الرئيسية أولاً (من زر المشاركة) عشان إشعارات الجهاز تتفعل.';
-      btnLabel = 'غير متاح هنا';
-    } else if (perm === 'granted') {
-      badgeText = 'مفعّلة ✓';
-      badgeClass = 'granted';
-      hintText = 'إذن إشعارات الجهاز مفعّل — أي منبه أو مؤقت هيبعتلك إشعار من الجهاز مع النغمة اللي اخترتها.';
-      btnLabel = 'تجربة إشعار';
-      showTest = true;
-    } else if (perm === 'denied') {
-      badgeText = 'محظورة';
-      badgeClass = 'denied';
-      hintText = 'تم حظر الإشعارات — فعّلها من إعدادات المتصفح أو إعدادات الآيفون ← الإشعارات.';
-      btnLabel = 'محظورة من الجهاز';
+    // Hide blocked/unsupported banner so user isn't bothered by an unusable card
+    if (els.alarmNotifCard) {
+      els.alarmNotifCard.classList.toggle('hidden', !supported || perm === 'denied');
     }
+    if (!supported || perm === 'denied') return;
 
-    [els.alarmNotifStatus, els.settingsNotifStatus].forEach((el) => {
-      if (!el) return;
-      el.textContent = badgeText;
-      el.className = `notif-status-pill ${badgeClass}`.trim();
-    });
-
-    if (els.alarmNotifHint) els.alarmNotifHint.textContent = hintText;
-    if (els.settingsNotifHint) els.settingsNotifHint.textContent = hintText;
-
-    if (els.requestNotifBtn) {
-      els.requestNotifBtn.classList.toggle('hidden', perm === 'granted');
-      els.requestNotifBtn.disabled = !supported || perm === 'denied';
-      const span = els.requestNotifBtn.querySelector('span');
-      if (span) span.textContent = btnLabel;
+    const isGranted = perm === 'granted';
+    if (els.alarmNotifStatus) {
+      els.alarmNotifStatus.textContent = isGranted ? 'مفعّلة ✓' : 'غير مفعّلة';
+      els.alarmNotifStatus.className = `notif-status-pill ${isGranted ? 'granted' : ''}`.trim();
     }
-    if (els.testNotifBtn) els.testNotifBtn.classList.toggle('hidden', !showTest);
-
-    if (els.settingsRequestNotifBtn) {
-      els.settingsRequestNotifBtn.disabled = !supported || perm === 'denied';
-      els.settingsRequestNotifBtn.textContent = btnLabel;
+    if (els.alarmNotifHint) {
+      els.alarmNotifHint.textContent = isGranted
+        ? 'إشعارات الجهاز مفعّلة للمنبهات والمؤقت.'
+        : 'اسمح للتطبيق بإرسال إشعارات للجهاز عشان المنبه ينبّهك حتى لو كنت في تطبيق تاني.';
     }
+    if (els.requestNotifBtn) els.requestNotifBtn.classList.toggle('hidden', isGranted);
+    if (els.testNotifBtn) els.testNotifBtn.classList.toggle('hidden', !isGranted);
   }
 
   async function sendDeviceNotification(title, body, tag = 'batplanner-alert') {
@@ -1031,17 +1049,42 @@
   function setTimerFullscreen(active) {
     timerFullscreen = Boolean(active);
     if (!els.timerStageShell) return;
-    document.body.classList.toggle('timer-focus-active', timerFullscreen);
-    els.timerStageShell.classList.toggle('is-fullscreen', timerFullscreen);
-    els.timerFocusExitBtn?.classList.toggle('hidden', !timerFullscreen);
-    els.timerFocusControls?.classList.toggle('hidden', !timerFullscreen);
-    document.body.style.overflow = timerFullscreen ? 'hidden' : '';
+    const style = state.settings.timerStyle || 'batman';
+
+    if (timerFullscreen) {
+      // Physically mount directly on document.body so NO ancestor transform/backdrop-filter can ever trap fixed fullscreen!
+      document.body.appendChild(els.timerStageShell);
+      els.timerStageShell.className = `timer-stage-shell timer-style-${style} is-fullscreen`;
+      els.timerFocusExitBtn?.classList.remove('hidden');
+      els.timerFocusControls?.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      try {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+    } else {
+      els.timerStageShell.className = `timer-stage-shell timer-style-${style}`;
+      els.timerFocusExitBtn?.classList.add('hidden');
+      els.timerFocusControls?.classList.add('hidden');
+      if (els.timerStageSlot) els.timerStageSlot.appendChild(els.timerStageShell);
+      document.body.style.overflow = '';
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+    }
   }
 
   function applyTimerAppearance() {
-    if (!els.timerCard) return;
     const style = state.settings.timerStyle || 'batman';
-    els.timerCard.className = `glass-card timer-card timer-style-${style}`;
+    if (els.timerCard) {
+      els.timerCard.className = `glass-card timer-card timer-style-${style}`;
+    }
+    if (els.timerStageShell) {
+      els.timerStageShell.className = `timer-stage-shell timer-style-${style}${timerFullscreen ? ' is-fullscreen' : ''}`;
+    }
 
     if (els.timerStylePills) {
       els.timerStylePills.querySelectorAll('[data-timer-style]').forEach((btn) => {
@@ -1051,7 +1094,6 @@
   }
 
   function renderTimerUI() {
-    const ringCirc = 2 * Math.PI * 96;
     const batCirc = 2 * Math.PI * 102;
     const ratio = timerTotalSec > 0 ? Math.max(0, Math.min(1, timerRemainingSec / timerTotalSec)) : 0;
     const formatted = formatTimerSeconds(timerRemainingSec);
@@ -1083,7 +1125,7 @@
     if (els.pixelDatePill) els.pixelDatePill.textContent = datePill;
     if (els.pixelTimerStatus) els.pixelTimerStatus.textContent = statusText;
 
-    // Visual 3: Vertical Stacked Matte Flip Clock
+    // Visual 3: Vertical / Landscape Matte Flip Clock
     if (els.flipHoursBadge) {
       els.flipHoursBadge.classList.toggle('hidden', hrs === 0);
       els.flipHoursBadge.textContent = `${String(hrs).padStart(2, '0')} ساعة`;
@@ -1092,13 +1134,10 @@
     if (els.flipSecs) els.flipSecs.textContent = String(secs).padStart(2, '0');
     if (els.timerFlipLabel) els.timerFlipLabel.textContent = statusText;
 
-    // Visual 4: Classic Monochrome Ring
-    if (els.timerRingFill) {
-      els.timerRingFill.style.strokeDashoffset = (ringCirc * (1 - ratio)).toFixed(2);
-      els.timerRingFill.classList.toggle('running', timerRunning);
-    }
-    if (els.timerDisplay) els.timerDisplay.textContent = formatted;
-    if (els.timerLabelDisplay) els.timerLabelDisplay.textContent = statusText;
+    // Visual 4: Minimal Breathing Pulse Orb
+    if (els.timerOrbShell) els.timerOrbShell.classList.toggle('running', timerRunning);
+    if (els.timerOrbDisplay) els.timerOrbDisplay.textContent = formatted;
+    if (els.timerOrbLabel) els.timerOrbLabel.textContent = statusText;
 
     const btnHtml = timerRunning
       ? '<i class="bi bi-pause-fill"></i><span>إيقاف مؤقت</span>'
@@ -1588,83 +1627,311 @@
   }
 
   /* ------------------------------------------------------------------------
-     Food Vision Scanner Rendering
+     AI Food Chat Rendering & Messaging
      ------------------------------------------------------------------------ */
-  function renderVisionResult() {
-    if (!currentBaseMealResult) {
-      els.visionResultCard.classList.add('hidden');
-      return;
-    }
+  function renderNutritionChat() {
+    if (!els.chatMessages) return;
+    const msgs = state.nutritionChat || [];
 
-    const scaled = Vision.scaleMealResult(currentBaseMealResult, currentPortionMultiplier);
-    els.visionResultCard.classList.remove('hidden');
+    const welcomeHtml = `
+      <div class="chat-bubble assistant">
+        <div class="chat-bubble-head"><i class="bi bi-cpu"></i><span>مساعد السعرات الذكي</span></div>
+        <p class="chat-bubble-text">أهلاً يا ماستر! تقدر تكتبلي أكلت إيه أو تسألني عن أي وجبة، أو تضغط أيقونة الكاميرا / الصورة تحت وتصور طبقك مباشرة — هحسبلك السعرات والبروتين والكارب والدهون وتقدر تضيف أي وجبة لنظامك الغذائي بضغطة واحدة.</p>
+      </div>
+    `;
 
-    els.resultSourceTag.textContent = scaled.source === 'ai'
-      ? '✓ تحليل حقيقي بالذكاء الاصطناعي (Gemini Vision)'
-      : 'تقدير بصري محلي مبدئي — يمكنك تعديل الحجم أو الطبق أدناه';
-
-    els.resultTitle.textContent = scaled.title;
-    els.resCalories.textContent = scaled.calories;
-    els.resProtein.textContent = scaled.protein;
-    els.resCarbs.textContent = scaled.carbs;
-    els.resFat.textContent = scaled.fat;
-    els.resultNote.textContent = scaled.note || '';
-
-    els.resultItemsList.innerHTML = (scaled.items || []).map((it) => `
-      <li class="result-item-row">
-        <div>
-          <strong>${escapeHtml(it.name)}</strong>
-          ${it.portion ? `<span class="result-item-sub">(${escapeHtml(it.portion)})</span>` : ''}
+    const listHtml = msgs.map((m) => {
+      const mealCardHtml = m.meal ? `
+        <div class="chat-meal-card">
+          <h4 class="chat-meal-title">${escapeHtml(m.meal.title)}</h4>
+          <div class="chat-meal-macros">
+            <div class="chat-macro-pill"><strong class="mono">${m.meal.calories}</strong><small>سعرة</small></div>
+            <div class="chat-macro-pill"><strong class="mono emerald-text">${m.meal.protein} جم</strong><small>بروتين</small></div>
+            <div class="chat-macro-pill"><strong class="mono">${m.meal.carbs} جم</strong><small>كارب</small></div>
+            <div class="chat-macro-pill"><strong class="mono">${m.meal.fat} جم</strong><small>دهون</small></div>
+          </div>
+          ${Array.isArray(m.meal.items) && m.meal.items.length ? `
+            <ul class="chat-meal-items">
+              ${m.meal.items.map((it) => `<li><span>${escapeHtml(it.name)}${it.portion ? ` (${escapeHtml(it.portion)})` : ''}</span><span class="mono">${it.calories} سعرة</span></li>`).join('')}
+            </ul>
+          ` : ''}
+          <button type="button" class="btn-glow btn-sm" data-chat-add-meal="${m.id}">
+            <i class="bi bi-plus-circle"></i>
+            <span>إضافة للنظام الغذائي</span>
+          </button>
         </div>
-        <span class="mono">${it.calories} سعرة • ${it.protein} جم</span>
-      </li>
-    `).join('');
+      ` : '';
 
-    els.portionPills.querySelectorAll('.portion-btn').forEach((btn) => {
-      btn.classList.toggle('active', Number(btn.dataset.mult) === currentPortionMultiplier);
-    });
+      return `
+        <div class="chat-bubble ${m.role}">
+          <div class="chat-bubble-head">
+            <i class="bi ${m.role === 'user' ? 'bi-person' : 'bi-cpu'}"></i>
+            <span>${m.role === 'user' ? 'أنت' : (m.source === 'ai' ? 'Gemini AI' : 'مساعد السعرات')}</span>
+          </div>
+          ${m.thumbUrl ? `<img class="chat-bubble-img" src="${m.thumbUrl}" alt="صورة الوجبة" />` : ''}
+          ${m.text ? `<p class="chat-bubble-text">${escapeHtml(m.text)}</p>` : ''}
+          ${mealCardHtml}
+        </div>
+      `;
+    }).join('');
 
-    const isLocal = scaled.source !== 'ai';
-    els.quickMatchWrap.classList.toggle('hidden', !isLocal);
-    if (isLocal) {
-      els.quickMatchChips.innerHTML = Vision.MEAL_CATALOG.map((m) => `
-        <button
-          type="button"
-          class="quick-match-chip ${currentBaseMealResult.catalogId === m.id ? 'active' : ''}"
-          data-catalog-id="${m.id}"
-        >
-          ${escapeHtml(m.title)}
-        </button>
-      `).join('');
+    const typingHtml = chatSending ? `
+      <div class="chat-bubble assistant">
+        <div class="chat-bubble-head"><i class="bi bi-cpu"></i><span>جاري التحليل وحساب السعرات...</span></div>
+        <div class="chat-typing-dots"><span></span><span></span><span></span></div>
+      </div>
+    ` : '';
+
+    els.chatMessages.innerHTML = (msgs.length === 0 ? welcomeHtml : '') + listHtml + typingHtml;
+    els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+  }
+
+  /* ------------------------------------------------------------------------
+     iPhone-Style Calendar & Annual Occasions Rendering
+     ------------------------------------------------------------------------ */
+  const CAL_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const CAL_TYPE_META = {
+    occasion: { icon: '⭐', label: 'مناسبة خاصة' },
+    birthday: { icon: '🎂', label: 'عيد ميلاد' },
+    exam:     { icon: '🎓', label: 'امتحان / دراسة' },
+    travel:   { icon: '✈️', label: 'سفر / رحلة' },
+    work:     { icon: '📌', label: 'موعد مهم' }
+  };
+
+  function formatHijriDateAr(dateObj) {
+    try {
+      return new Intl.DateTimeFormat('ar-SA-u-ca-islamic', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(dateObj);
+    } catch (_) {
+      return '';
     }
   }
 
-  function renderScannedHistory() {
-    const list = state.scannedMeals || [];
-    els.scannedHistoryCount.textContent = `${list.length} وجبة`;
+  function formatGregDateAr(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, d || 1);
+    try {
+      return dt.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (_) {
+      return dateStr;
+    }
+  }
 
-    if (list.length === 0) {
-      els.scannedHistoryList.innerHTML = '<li class="quick-empty">لسه محلّلتش أي صورة وجبة — صوّر أول طبق فوق.</li>';
+  function getEventsForDate(dateKey) {
+    const mmdd = dateKey.slice(5); // MM-DD
+    return (state.calendarEvents || []).filter((ev) => {
+      if (ev.date === dateKey) return true;
+      if (ev.repeatYearly && ev.date.slice(5) === mmdd) return true;
+      return false;
+    });
+  }
+
+  function getDaysUntilEvent(ev, todayKey) {
+    const [ty, tm, td] = todayKey.split('-').map(Number);
+    const todayUtc = Date.UTC(ty, tm - 1, td);
+    const [ey, em, ed] = ev.date.split('-').map(Number);
+
+    let targetUtc = Date.UTC(ey, em - 1, ed);
+    if (ev.repeatYearly) {
+      targetUtc = Date.UTC(ty, em - 1, ed);
+      if (targetUtc < todayUtc) targetUtc = Date.UTC(ty + 1, em - 1, ed);
+    }
+
+    return Math.round((targetUtc - todayUtc) / 86400000);
+  }
+
+  function renderCalendarPage() {
+    if (!els.calMonthGrid) return;
+    const nowParts = getNowParts();
+    const todayKey = nowParts.dateKey;
+    const todayDateObj = new Date(nowParts.year, nowParts.month - 1, nowParts.day);
+    if (els.calHeroHijri) els.calHeroHijri.textContent = formatHijriDateAr(todayDateObj) || nowParts.dateStrAr;
+
+    if (els.calMonthPanel) els.calMonthPanel.classList.toggle('hidden', calIsYearView);
+    if (els.calYearPanel) els.calYearPanel.classList.toggle('hidden', !calIsYearView);
+    if (els.calYearToggleBtn) {
+      els.calYearToggleBtn.innerHTML = calIsYearView
+        ? '<i class="bi bi-calendar3"></i><span>الشهر</span>'
+        : '<i class="bi bi-grid-3x3-gap"></i><span>السنة</span>';
+    }
+
+    if (calIsYearView) {
+      renderCalendarYearGrid(todayKey);
+    } else {
+      renderCalendarMonthGrid(todayKey);
+      renderSelectedCalDayEvents();
+    }
+
+    renderUpcomingOccasions(todayKey);
+  }
+
+  function renderCalendarMonthGrid(todayKey) {
+    els.calMonthLabel.textContent = `${CAL_MONTHS_AR[calViewMonth - 1]} ${calViewYear}`;
+
+    const firstDayJs = new Date(calViewYear, calViewMonth - 1, 1).getDay(); // 0=Sun..6=Sat
+    const leadingBlanks = (firstDayJs + 1) % 7; // Saturday = 0
+    const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
+
+    const cells = [];
+    for (let i = 0; i < leadingBlanks; i++) {
+      cells.push('<span class="ios-cal-day empty" aria-hidden="true"></span>');
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${calViewYear}-${String(calViewMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const evs = getEventsForDate(key);
+      const isToday = key === todayKey;
+      const isSel = key === calSelectedDate;
+      const dotsHtml = evs.length
+        ? `<span class="cal-dots-row">${evs.slice(0, 3).map((e) => `<span class="cal-dot type-${e.type}"></span>`).join('')}</span>`
+        : '<span class="cal-dots-row"></span>';
+
+      cells.push(`
+        <button type="button" class="ios-cal-day ${isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}" data-cal-date="${key}">
+          <span>${d}</span>
+          ${dotsHtml}
+        </button>
+      `);
+    }
+
+    els.calMonthGrid.innerHTML = cells.join('');
+  }
+
+  function renderCalendarYearGrid(todayKey) {
+    if (!els.calYearGrid) return;
+    els.calYearNum.textContent = String(calViewYear);
+    const nowParts = getNowParts();
+
+    els.calYearGrid.innerHTML = Array.from({ length: 12 }, (_, idx) => {
+      const m = idx + 1;
+      const firstJs = new Date(calViewYear, m - 1, 1).getDay();
+      const blanks = (firstJs + 1) % 7;
+      const totalDays = new Date(calViewYear, m, 0).getDate();
+      let monthEvCount = 0;
+      const dayCells = [];
+
+      for (let b = 0; b < blanks; b++) dayCells.push('<span></span>');
+      for (let d = 1; d <= totalDays; d++) {
+        const key = `${calViewYear}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const evs = getEventsForDate(key);
+        if (evs.length) monthEvCount += evs.length;
+        const cls = key === todayKey ? 'is-today' : (evs.length ? 'has-ev' : '');
+        dayCells.push(`<span class="ios-mini-day ${cls}">${d}</span>`);
+      }
+
+      const isCurMonth = calViewYear === nowParts.year && m === nowParts.month;
+      return `
+        <button type="button" class="ios-mini-month ${isCurMonth ? 'is-current-month' : ''}" data-cal-jump-month="${m}">
+          <div class="ios-mini-month-head">
+            <strong>${CAL_MONTHS_AR[idx]}</strong>
+            ${monthEvCount ? `<span class="ios-mini-month-count">${monthEvCount}</span>` : ''}
+          </div>
+          <div class="ios-mini-days">${dayCells.join('')}</div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function renderSelectedCalDayEvents() {
+    if (!els.calDayEventsList) return;
+    const [y, m, d] = calSelectedDate.split('-').map(Number);
+    const dtObj = new Date(y, (m || 1) - 1, d || 1);
+    els.calSelectedDayTitle.textContent = formatGregDateAr(calSelectedDate);
+    els.calSelectedHijri.textContent = formatHijriDateAr(dtObj);
+
+    const evs = getEventsForDate(calSelectedDate);
+    if (evs.length === 0) {
+      els.calDayEventsList.innerHTML = '<li class="quick-empty">مفيش مناسبات متسجلة في اليوم دا — اضغط «إضافة لهذا اليوم» لتحديد مناسبة.</li>';
       return;
     }
 
-    els.scannedHistoryList.innerHTML = list.map((meal) => `
-      <li class="scanned-history-row">
-        <div class="scanned-history-info">
-          <strong>${escapeHtml(meal.title)}</strong>
-          <small>${meal.calories} سعرة • ${meal.protein} جم بروتين • ${meal.carbs} جم كارب • ${meal.fat} جم دهون</small>
-        </div>
-        <div class="nav-actions">
-          <button type="button" class="ghost-pill-btn" data-scan-add="${meal.id}" title="إضافة للنظام الغذائي">
-            <i class="bi bi-plus-lg"></i>
-            <span>للنظام</span>
+    els.calDayEventsList.innerHTML = evs.map((ev) => {
+      const meta = CAL_TYPE_META[ev.type] || CAL_TYPE_META.occasion;
+      return `
+        <li class="cal-event-row">
+          <div class="cal-event-main">
+            <span class="cal-event-badge-icon">${meta.icon}</span>
+            <div class="cal-event-info">
+              <strong>${escapeHtml(ev.title)}</strong>
+              <small>${meta.label}${ev.time ? ` • ${formatTime12Ar(ev.time)}` : ''}${ev.repeatYearly ? ' • يتكرر كل سنة' : ''}</small>
+              ${ev.notes ? `<small>${escapeHtml(ev.notes)}</small>` : ''}
+            </div>
+          </div>
+          <div class="nav-actions">
+            <button type="button" class="card-action-btn" data-cal-edit="${ev.id}" title="تعديل" aria-label="تعديل">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button type="button" class="card-action-btn delete-btn" data-cal-del="${ev.id}" title="حذف" aria-label="حذف">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </li>
+      `;
+    }).join('');
+  }
+
+  function renderUpcomingOccasions(todayKey) {
+    if (!els.calUpcomingList) return;
+    const all = state.calendarEvents || [];
+    els.calTotalEventsBadge.textContent = `${all.length} مناسبة`;
+
+    const upcoming = all
+      .map((ev) => ({ ev, daysLeft: getDaysUntilEvent(ev, todayKey) }))
+      .filter((x) => x.daysLeft >= 0)
+      .sort((a, b) => a.daysLeft - b.daysLeft)
+      .slice(0, 8);
+
+    if (upcoming.length === 0) {
+      els.calUpcomingList.innerHTML = '<li class="quick-empty">مفيش مناسبات قادمة لسه — أضف أعياد الميلاد أو الامتحانات أو أي مناسبة في السنة وهيتحسبلك العد التنازلي تلقائياً.</li>';
+      return;
+    }
+
+    els.calUpcomingList.innerHTML = upcoming.map(({ ev, daysLeft }) => {
+      const meta = CAL_TYPE_META[ev.type] || CAL_TYPE_META.occasion;
+      const cdText = daysLeft === 0 ? 'النهاردة 🎉' : (daysLeft === 1 ? 'بكرة!' : `باقي ${daysLeft} يوم`);
+      return `
+        <li class="cal-event-row">
+          <button type="button" class="alarm-info-clickable" data-cal-goto="${ev.date}">
+            <div class="cal-event-main">
+              <span class="cal-event-badge-icon">${meta.icon}</span>
+              <div class="cal-event-info">
+                <strong>${escapeHtml(ev.title)}</strong>
+                <small>${formatGregDateAr(ev.date)}${ev.repeatYearly ? ' • سنوياً' : ''}</small>
+              </div>
+            </div>
           </button>
-          <button type="button" class="card-action-btn delete-btn" data-scan-del="${meal.id}" aria-label="حذف">
-            <i class="bi bi-trash3"></i>
-          </button>
-        </div>
-      </li>
-    `).join('');
+          <span class="cal-countdown-pill ${daysLeft <= 1 ? 'is-now' : ''}">${cdText}</span>
+        </li>
+      `;
+    }).join('');
+  }
+
+  function openCalEventModal(editId = null, defaultDate = calSelectedDate) {
+    if (!els.calEventModal) return;
+    els.calEventForm.reset();
+    if (editId) {
+      const ev = (state.calendarEvents || []).find((e) => e.id === editId);
+      if (!ev) return;
+      els.calEventModalTitle.textContent = 'تعديل المناسبة';
+      els.calEventIdInput.value = ev.id;
+      els.calEventTitleInput.value = ev.title;
+      els.calEventDateInput.value = ev.date;
+      els.calEventTimeInput.value = ev.time || '';
+      els.calEventTypeSelect.value = ev.type || 'occasion';
+      els.calEventRepeatInput.checked = Boolean(ev.repeatYearly);
+      els.calEventNotesInput.value = ev.notes || '';
+    } else {
+      els.calEventModalTitle.textContent = 'إضافة مناسبة جديدة';
+      els.calEventIdInput.value = '';
+      els.calEventDateInput.value = defaultDate || getNowParts().dateKey;
+      els.calEventTypeSelect.value = 'occasion';
+      els.calEventRepeatInput.checked = false;
+    }
+    openModal(els.calEventModal);
+    setTimeout(() => els.calEventTitleInput?.focus(), 50);
   }
 
   function renderAll(animateTitle = false) {
@@ -1675,7 +1942,8 @@
     renderQuickTasks();
     renderWeekAccordion();
     renderDietPage();
-    renderScannedHistory();
+    renderNutritionChat();
+    renderCalendarPage();
     renderNotificationStatus();
     renderSoundSelectors();
     renderAlarmsList();
@@ -1910,98 +2178,101 @@
   }
 
   /* ------------------------------------------------------------------------
-     Food Vision Scanner Handlers
+     AI Food Chat Handlers (Text + Camera / Photo Upload)
      ------------------------------------------------------------------------ */
-  async function handleFoodImageSelected(file) {
+  async function handleChatImageAttach(file) {
     if (!file) return;
     try {
       const prepared = await Vision.prepareImage(file);
-      currentPreparedImage = prepared;
-      currentPortionMultiplier = 1;
-      currentBaseMealResult = null;
-      els.visionResultCard.classList.add('hidden');
-
-      els.scannerPreviewImg.src = prepared.dataUrl;
-      els.scannerEmpty.classList.add('hidden');
-      els.scannerPreviewWrap.classList.remove('hidden');
-      els.scannerStage.classList.add('has-image');
-      els.clearPhotoBtn?.classList.remove('hidden');
-      els.changePhotoBtn?.classList.remove('hidden');
-      els.analyzeFoodBtn.disabled = false;
-
-      runFoodScan();
+      pendingChatImage = prepared;
+      if (els.chatAttachThumb) els.chatAttachThumb.src = prepared.thumbUrl || prepared.dataUrl;
+      if (els.chatAttachBar) els.chatAttachBar.classList.remove('hidden');
+      els.chatInput?.focus();
     } catch (err) {
       showToast(err.message || 'تعذر فتح الصورة');
     }
   }
 
-  function clearFoodPhoto() {
-    currentPreparedImage = null;
-    currentBaseMealResult = null;
-    currentPortionMultiplier = 1;
-
-    els.scannerPreviewImg.removeAttribute('src');
-    els.scannerPreviewWrap.classList.add('hidden');
-    els.scannerStage.classList.remove('has-image');
-    els.scannerEmpty.classList.remove('hidden');
-    els.clearPhotoBtn?.classList.add('hidden');
-    els.changePhotoBtn?.classList.add('hidden');
-    els.visionResultCard.classList.add('hidden');
-    els.scanLaser.classList.add('hidden');
-    els.scanStatusOverlay.classList.add('hidden');
-    els.foodHintInput.value = '';
-    els.foodCameraInput.value = '';
-    els.foodUploadInput.value = '';
-    els.analyzeFoodBtn.disabled = true;
+  function clearChatAttachment() {
+    pendingChatImage = null;
+    if (els.chatAttachBar) els.chatAttachBar.classList.add('hidden');
+    if (els.chatAttachThumb) els.chatAttachThumb.removeAttribute('src');
+    if (els.foodCameraInput) els.foodCameraInput.value = '';
+    if (els.foodUploadInput) els.foodUploadInput.value = '';
   }
 
-  async function runFoodScan() {
-    if (!currentPreparedImage) return;
+  async function sendNutritionChatMessage(overrideText = null) {
+    if (chatSending) return;
+    const text = (overrideText !== null ? overrideText : (els.chatInput?.value || '')).trim();
+    const attached = pendingChatImage;
+    if (!text && !attached) return;
 
-    els.scanLaser.classList.remove('hidden');
-    els.scanStatusOverlay.classList.remove('hidden');
-    els.analyzeFoodBtn.disabled = true;
+    if (els.chatInput && overrideText === null) els.chatInput.value = '';
+    clearChatAttachment();
+
+    const userMsg = {
+      id: uid('msg'),
+      role: 'user',
+      text: text || 'احسبلي سعرات الطبق في الصورة دي',
+      thumbUrl: attached ? attached.thumbUrl : '',
+      meal: null,
+      source: 'local',
+      createdAt: new Date().toISOString()
+    };
+
+    state.nutritionChat = [...(state.nutritionChat || []), userMsg].slice(-30);
+    chatSending = true;
+    if (els.chatSendBtn) els.chatSendBtn.disabled = true;
+    persist();
+    renderNutritionChat();
 
     const apiKey = (state.settings && state.settings.geminiApiKey) || '';
-    const hint = els.foodHintInput.value.trim();
 
     try {
-      let result;
+      let response;
       if (apiKey) {
-        result = await Vision.analyzeWithGemini(
-          currentPreparedImage.base64,
-          currentPreparedImage.mimeType,
-          apiKey,
-          hint
-        );
+        response = await Vision.chatWithGemini({
+          text: userMsg.text,
+          image: attached,
+          history: state.nutritionChat.slice(0, -1),
+          apiKey
+        });
       } else {
-        await new Promise((r) => setTimeout(r, 900));
-        result = Vision.analyzeLocally(currentPreparedImage.colorStats, hint);
+        await new Promise((r) => setTimeout(r, 550));
+        response = Vision.chatLocally({ text: userMsg.text, image: attached });
       }
 
-      currentBaseMealResult = result;
-      currentPortionMultiplier = 1;
-      renderVisionResult();
-
-      state.scannedMeals.unshift({
-        id: uid('scan'),
-        ...result,
+      const aiMsg = {
+        id: uid('msg'),
+        role: 'assistant',
+        text: response.reply,
+        thumbUrl: '',
+        meal: response.meal || null,
+        source: response.source || 'local',
         createdAt: new Date().toISOString()
-      });
-      state.scannedMeals = state.scannedMeals.slice(0, 10);
-      persist();
-      renderScannedHistory();
+      };
 
-      showToast(`تم حساب الوجبة: ${result.calories} سعرة • ${result.protein} جم بروتين`, { variant: 'emerald' });
+      state.nutritionChat = [...state.nutritionChat, aiMsg].slice(-30);
+      persist();
     } catch (err) {
-      showToast(`تعذر اتصال AI (${err.message}) — تم التبديل للتحليل المحلي`);
-      currentBaseMealResult = Vision.analyzeLocally(currentPreparedImage.colorStats, hint);
-      currentPortionMultiplier = 1;
-      renderVisionResult();
+      const fallback = Vision.chatLocally({ text: userMsg.text, image: attached });
+      state.nutritionChat = [
+        ...state.nutritionChat,
+        {
+          id: uid('msg'),
+          role: 'assistant',
+          text: `تعذر الاتصال بـ Gemini AI (${err.message}) — ده التقدير المحلي السريع:\n${fallback.reply}`,
+          thumbUrl: '',
+          meal: fallback.meal || null,
+          source: 'local',
+          createdAt: new Date().toISOString()
+        }
+      ].slice(-30);
+      persist();
     } finally {
-      els.scanLaser.classList.add('hidden');
-      els.scanStatusOverlay.classList.add('hidden');
-      els.analyzeFoodBtn.disabled = false;
+      chatSending = false;
+      if (els.chatSendBtn) els.chatSendBtn.disabled = false;
+      renderNutritionChat();
     }
   }
 
@@ -2100,6 +2371,7 @@
     els.viewDietBtn.classList.toggle('active', view === 'diet');
     els.viewCaloriesBtn.classList.toggle('active', view === 'calories');
     els.viewClockBtn.classList.toggle('active', view === 'clock');
+    els.viewCalendarBtn?.classList.toggle('active', view === 'calendar');
     els.settingsBtn.classList.toggle('active', view === 'settings');
 
     els.dayView.classList.toggle('hidden', view !== 'day');
@@ -2107,19 +2379,20 @@
     els.dietView.classList.toggle('hidden', view !== 'diet');
     els.caloriesView.classList.toggle('hidden', view !== 'calories');
     els.clockView.classList.toggle('hidden', view !== 'clock');
+    if (els.calendarView) els.calendarView.classList.toggle('hidden', view !== 'calendar');
     if (els.settingsView) els.settingsView.classList.toggle('hidden', view !== 'settings');
 
     if (view === 'week') renderWeekAccordion();
     if (view === 'day') renderAll(false);
     if (view === 'diet') renderDietPage();
-    if (view === 'calories') renderScannedHistory();
+    if (view === 'calories') renderNutritionChat();
+    if (view === 'calendar') renderCalendarPage();
     if (view === 'clock') {
       switchClockSubtab(activeClockTab);
       renderStopwatchUI();
     }
     if (view === 'settings') {
       renderMasterIdentity();
-      renderNotificationStatus();
       renderSoundSelectors();
     }
   }
@@ -2142,11 +2415,19 @@
     els.viewDietBtn.addEventListener('click', () => switchView('diet'));
     els.viewCaloriesBtn.addEventListener('click', () => switchView('calories'));
     els.viewClockBtn.addEventListener('click', () => switchView('clock'));
+    els.viewCalendarBtn?.addEventListener('click', () => {
+      switchView('calendar');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Clock Gear Icon -> Timezone Modal
+    els.clockTzGearBtn?.addEventListener('click', () => openModal(els.timezoneModal));
 
     // Timezone Switcher (Travel Freedom!)
-    els.clockTimezoneSelect.addEventListener('change', () => {
+    els.clockTimezoneSelect?.addEventListener('change', () => {
       state.settings.timezone = els.clockTimezoneSelect.value || 'auto';
       persist();
+      populateTimezoneSelect();
       selectedDayKey = getTodayKey(getActiveTz());
       expandedWeekDayKey = selectedDayKey;
       updateLiveClocks();
@@ -2469,97 +2750,229 @@
       showToast(`تمت الإضافة ليوم ${getDayInfo(dayKey).name} وتحديث صفحة اليوم تلقائياً ✓`, { variant: 'emerald' });
     });
 
-    // Food Calorie Scanner
-    if (!els.clearPhotoTopBtn && els.scannerPreviewWrap) {
-      const topClear = document.createElement('button');
-      topClear.type = 'button';
-      topClear.className = 'scanner-remove-btn';
-      topClear.id = 'clearPhotoTopBtn';
-      topClear.title = 'إزالة الصورة';
-      topClear.setAttribute('aria-label', 'إزالة الصورة');
-      topClear.innerHTML = '<i class="bi bi-x-lg"></i>';
-      els.scannerPreviewWrap.appendChild(topClear);
-      els.clearPhotoTopBtn = topClear;
-    }
-    if (!els.clearPhotoBtn && els.changePhotoBtn && els.changePhotoBtn.parentNode) {
-      const clearBtn = document.createElement('button');
-      clearBtn.type = 'button';
-      clearBtn.className = 'ghost-pill-btn hidden';
-      clearBtn.id = 'clearPhotoBtn';
-      clearBtn.innerHTML = '<i class="bi bi-trash3"></i><span>مسح الصورة</span>';
-      els.changePhotoBtn.parentNode.insertBefore(clearBtn, els.changePhotoBtn);
-      els.clearPhotoBtn = clearBtn;
-    }
-
+    // AI Food Chat Events
     els.openCameraBtn?.addEventListener('click', () => els.foodCameraInput?.click());
     els.openUploadBtn?.addEventListener('click', () => els.foodUploadInput?.click());
-    els.changePhotoBtn?.addEventListener('click', () => els.foodUploadInput?.click());
-    els.clearPhotoBtn?.addEventListener('click', clearFoodPhoto);
-    els.clearPhotoTopBtn?.addEventListener('click', clearFoodPhoto);
+    els.chatClearAttachBtn?.addEventListener('click', clearChatAttachment);
 
-    els.foodCameraInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) handleFoodImageSelected(e.target.files[0]);
+    els.foodCameraInput?.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleChatImageAttach(e.target.files[0]);
       e.target.value = '';
     });
 
-    els.foodUploadInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) handleFoodImageSelected(e.target.files[0]);
+    els.foodUploadInput?.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleChatImageAttach(e.target.files[0]);
       e.target.value = '';
     });
 
-    els.analyzeFoodBtn.addEventListener('click', runFoodScan);
-    els.openAiSettingsBtn.addEventListener('click', () => {
+    els.chatForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendNutritionChatMessage();
+    });
+
+    els.chatQuickPrompts?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-prompt]');
+      if (!chip) return;
+      sendNutritionChatMessage(chip.dataset.prompt);
+    });
+
+    els.chatMessages?.addEventListener('click', (e) => {
+      const addBtn = e.target.closest('[data-chat-add-meal]');
+      if (!addBtn) return;
+      const msg = (state.nutritionChat || []).find((m) => m.id === addBtn.dataset.chatAddMeal);
+      if (msg && msg.meal) addScannedMealToDiet(msg.meal);
+    });
+
+    els.clearChatBtn?.addEventListener('click', () => {
+      if (!(state.nutritionChat || []).length) return;
+      askConfirmDelete({
+        title: 'مسح المحادثة',
+        message: 'هل أنت متأكد من مسح سجل محادثة سعرات الأكل بالكامل؟',
+        confirmLabel: 'نعم، امسح المحادثة',
+        onConfirm: () => {
+          state.nutritionChat = [];
+          clearChatAttachment();
+          persist();
+          renderNutritionChat();
+          showToast('تم مسح المحادثة');
+        }
+      });
+    });
+
+    els.openAiSettingsBtn?.addEventListener('click', () => {
       switchView('settings');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setTimeout(() => els.geminiApiKeyInput?.focus(), 120);
     });
 
-    els.portionPills.addEventListener('click', (e) => {
-      const btn = e.target.closest('.portion-btn');
-      if (!btn) return;
-      currentPortionMultiplier = Number(btn.dataset.mult) || 1;
-      renderVisionResult();
+    // iPhone-Style Calendar & Annual Occasions Events
+    els.calTodayBtn?.addEventListener('click', () => {
+      const now = getNowParts();
+      calViewYear = now.year;
+      calViewMonth = now.month;
+      calSelectedDate = now.dateKey;
+      calIsYearView = false;
+      renderCalendarPage();
     });
 
-    els.quickMatchChips.addEventListener('click', (e) => {
-      const chip = e.target.closest('[data-catalog-id]');
-      if (!chip) return;
-      const found = Vision.MEAL_CATALOG.find((m) => m.id === chip.dataset.catalogId);
-      if (!found) return;
-      currentBaseMealResult = Vision.cloneCatalogMeal(found);
-      renderVisionResult();
+    els.calYearToggleBtn?.addEventListener('click', () => {
+      calIsYearView = !calIsYearView;
+      renderCalendarPage();
     });
 
-    els.addScannedMealToDietBtn.addEventListener('click', () => {
-      if (!currentBaseMealResult) return;
-      const scaled = Vision.scaleMealResult(currentBaseMealResult, currentPortionMultiplier);
-      addScannedMealToDiet(scaled);
+    els.calMonthTitleBtn?.addEventListener('click', () => {
+      calIsYearView = true;
+      renderCalendarPage();
     });
 
-    els.scannedHistoryList.addEventListener('click', (e) => {
-      const addBtn = e.target.closest('[data-scan-add]');
-      if (addBtn) {
-        const found = state.scannedMeals.find((m) => m.id === addBtn.dataset.scanAdd);
-        if (found) addScannedMealToDiet(found);
+    els.calPrevMonthBtn?.addEventListener('click', () => {
+      calViewMonth -= 1;
+      if (calViewMonth < 1) { calViewMonth = 12; calViewYear -= 1; }
+      renderCalendarPage();
+    });
+
+    els.calNextMonthBtn?.addEventListener('click', () => {
+      calViewMonth += 1;
+      if (calViewMonth > 12) { calViewMonth = 1; calViewYear += 1; }
+      renderCalendarPage();
+    });
+
+    els.calPrevYearBtn?.addEventListener('click', () => { calViewYear -= 1; renderCalendarPage(); });
+    els.calNextYearBtn?.addEventListener('click', () => { calViewYear += 1; renderCalendarPage(); });
+
+    els.calMonthGrid?.addEventListener('click', (e) => {
+      const cell = e.target.closest('[data-cal-date]');
+      if (!cell) return;
+      calSelectedDate = cell.dataset.calDate;
+      renderCalendarPage();
+    });
+
+    els.calYearGrid?.addEventListener('click', (e) => {
+      const mBtn = e.target.closest('[data-cal-jump-month]');
+      if (!mBtn) return;
+      calViewMonth = Number(mBtn.dataset.calJumpMonth) || 1;
+      calIsYearView = false;
+      renderCalendarPage();
+    });
+
+    els.calAddEventBtn?.addEventListener('click', () => openCalEventModal(null, calSelectedDate));
+    els.calAddForSelectedBtn?.addEventListener('click', () => openCalEventModal(null, calSelectedDate));
+
+    els.calEventForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = els.calEventIdInput.value.trim();
+      const title = els.calEventTitleInput.value.trim();
+      const date = els.calEventDateInput.value;
+      const time = els.calEventTimeInput.value || '';
+      const type = els.calEventTypeSelect.value || 'occasion';
+      const repeatYearly = els.calEventRepeatInput.checked;
+      const notes = els.calEventNotesInput.value.trim();
+      if (!title || !date) return;
+
+      if (id) {
+        const idx = state.calendarEvents.findIndex((ev) => ev.id === id);
+        if (idx !== -1) {
+          state.calendarEvents[idx] = { ...state.calendarEvents[idx], title, date, time, type, repeatYearly, notes };
+          showToast('تم تحديث المناسبة ✓', { variant: 'emerald' });
+        }
+      } else {
+        state.calendarEvents.push({ id: uid('cal'), title, date, time, type, repeatYearly, notes });
+        showToast('تمت إضافة المناسبة للتقويم ✓', { variant: 'emerald' });
+      }
+
+      calSelectedDate = date;
+      const [y, m] = date.split('-').map(Number);
+      calViewYear = y;
+      calViewMonth = m;
+      calIsYearView = false;
+      persist();
+      closeModal(els.calEventModal);
+      renderCalendarPage();
+    });
+
+    els.calDayEventsList?.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-cal-edit]');
+      if (editBtn) {
+        openCalEventModal(editBtn.dataset.calEdit);
         return;
       }
-      const delBtn = e.target.closest('[data-scan-del]');
+      const delBtn = e.target.closest('[data-cal-del]');
       if (delBtn) {
-        const scanId = delBtn.dataset.scanDel;
-        const found = state.scannedMeals.find((m) => m.id === scanId);
-        if (found) {
-          askConfirmDelete({
-            title: 'حذف من السجل',
-            message: `هل أنت متأكد من حذف «${found.title}» من سجل الوجبات المحلّلة؟`,
-            onConfirm: () => {
-              state.scannedMeals = state.scannedMeals.filter((m) => m.id !== scanId);
-              persist();
-              renderScannedHistory();
-              showToast('تم الحذف من السجل');
-            }
-          });
-        }
+        const evId = delBtn.dataset.calDel;
+        const target = state.calendarEvents.find((ev) => ev.id === evId);
+        if (!target) return;
+        askConfirmDelete({
+          title: 'حذف المناسبة',
+          message: `هل أنت متأكد من حذف «${target.title}» من التقويم؟`,
+          onConfirm: () => {
+            const idx = state.calendarEvents.findIndex((ev) => ev.id === evId);
+            if (idx === -1) return;
+            const [removed] = state.calendarEvents.splice(idx, 1);
+            persist();
+            renderCalendarPage();
+            showToast('تم حذف المناسبة', {
+              undoFn: () => {
+                state.calendarEvents.splice(idx, 0, removed);
+                persist();
+                renderCalendarPage();
+              }
+            });
+          }
+        });
       }
+    });
+
+    els.calUpcomingList?.addEventListener('click', (e) => {
+      const goBtn = e.target.closest('[data-cal-goto]');
+      if (!goBtn) return;
+      const dt = goBtn.dataset.calGoto;
+      const [y, m] = dt.split('-').map(Number);
+      calViewYear = y;
+      calViewMonth = m;
+      calSelectedDate = dt;
+      calIsYearView = false;
+      renderCalendarPage();
+    });
+
+    els.calSearchInput?.addEventListener('input', () => {
+      const q = els.calSearchInput.value.trim().toLowerCase();
+      if (!q) {
+        els.calSearchResults?.classList.add('hidden');
+        return;
+      }
+      const matches = (state.calendarEvents || []).filter((ev) =>
+        ev.title.toLowerCase().includes(q) || ev.date.includes(q) || (ev.notes || '').toLowerCase().includes(q)
+      );
+      els.calSearchResults?.classList.remove('hidden');
+      if (matches.length === 0) {
+        els.calSearchResults.innerHTML = '<p class="quick-empty" style="margin:0">مفيش مناسبات مطابقة للبحث.</p>';
+        return;
+      }
+      els.calSearchResults.innerHTML = `<ul class="cal-events-list">${matches.map((ev) => {
+        const meta = CAL_TYPE_META[ev.type] || CAL_TYPE_META.occasion;
+        return `
+          <li class="cal-event-row">
+            <button type="button" class="alarm-info-clickable" data-cal-goto="${ev.date}">
+              <strong>${meta.icon} ${escapeHtml(ev.title)}</strong>
+              <small style="display:block;color:var(--text-muted)">${formatGregDateAr(ev.date)}</small>
+            </button>
+          </li>
+        `;
+      }).join('')}</ul>`;
+    });
+
+    els.calSearchResults?.addEventListener('click', (e) => {
+      const goBtn = e.target.closest('[data-cal-goto]');
+      if (!goBtn) return;
+      const dt = goBtn.dataset.calGoto;
+      const [y, m] = dt.split('-').map(Number);
+      calViewYear = y;
+      calViewMonth = m;
+      calSelectedDate = dt;
+      calIsYearView = false;
+      els.calSearchInput.value = '';
+      els.calSearchResults.classList.add('hidden');
+      renderCalendarPage();
     });
 
     // Full-Page Settings View Navigation & Forms
@@ -2670,7 +3083,7 @@
       });
     });
 
-    [els.blockModal, els.mealModal].forEach((modal) => {
+    [els.blockModal, els.mealModal, els.timezoneModal, els.calEventModal].forEach((modal) => {
       modal?.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal);
       });
@@ -2694,7 +3107,7 @@
           dismissAlarmModal();
           return;
         }
-        [els.blockModal, els.mealModal].forEach((m) => {
+        [els.blockModal, els.mealModal, els.timezoneModal, els.calEventModal].forEach((m) => {
           if (m && !m.classList.contains('hidden')) closeModal(m);
         });
         return;

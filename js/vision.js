@@ -1,12 +1,13 @@
 /* ==========================================================================
-   BATCOMPUTER VISION — Food Calorie & Macro Analyzer
-   Supports Real Gemini Vision API (Free Key) + Offline Visual Fallback
+   BATCOMPUTER AI NUTRITIONIST — Conversational Food & Photo Calorie Engine
+   Supports Real Multimodal Gemini AI Chat (Text + Photo) + Smart Offline Coach
+   © 2026 Kareem Hesham
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  // Curated Egyptian & Gym Meals for Offline Visual Matching / Quick Tuning
+  // Curated Egyptian & Gym Meals for Photo Matching
   const MEAL_CATALOG = [
     {
       id: 'chicken_rice',
@@ -114,7 +115,37 @@
     }
   ];
 
-  /* Compress image to reasonable JPEG base64 for fast scanning & API calls */
+  // Offline Egyptian & Gym Food Nutrition Database (per 100g or per standard unit)
+  const FOOD_DB = [
+    { name: 'صدور فراخ مشوية', keys: ['صدور فراخ', 'فراخ مشوية', 'فراخ', 'دجاج', 'بانيه', 'chicken'], mode: 'gram', defaultAmt: 150, per100: { cal: 165, p: 31, c: 0, f: 3.6 } },
+    { name: 'لحمة مشوية / ستيك', keys: ['لحمة', 'لحم', 'ستيك', 'كفتة', 'كباب', 'beef', 'steak'], mode: 'gram', defaultAmt: 150, per100: { cal: 230, p: 26, c: 0, f: 14 } },
+    { name: 'سمك مشوي / بلطي', keys: ['سمك', 'بلطي', 'سلمون', 'fish', 'salmon'], mode: 'gram', defaultAmt: 200, per100: { cal: 145, p: 24, c: 0, f: 5 } },
+    { name: 'تونة مصفاة', keys: ['تونة', 'تونه', 'tuna'], mode: 'unit', unitLabel: 'علبة', defaultAmt: 1, perUnit: { cal: 190, p: 36, c: 0, f: 4 } },
+    { name: 'بيض', keys: ['بيضات', 'بيضتين', 'بيضة', 'بيضه', 'بيض', 'أومليت', 'اومليت', 'egg'], mode: 'unit', unitLabel: 'بيضة', defaultAmt: 3, perUnit: { cal: 75, p: 6.3, c: 0.6, f: 5 } },
+    { name: 'أرز مطبوخ', keys: ['أرز', 'ارز', 'رز', 'بسمتي', 'rice'], mode: 'gram', defaultAmt: 180, per100: { cal: 130, p: 2.7, c: 28, f: 0.3 } },
+    { name: 'مكرونة مطبوخة', keys: ['مكرونة', 'مكرونه', 'باستا', 'pasta'], mode: 'gram', defaultAmt: 200, per100: { cal: 158, p: 5.5, c: 31, f: 1.1 } },
+    { name: 'شوفان', keys: ['شوفان', 'oats', 'oat'], mode: 'gram', defaultAmt: 70, per100: { cal: 380, p: 13.5, c: 66, f: 6.5 } },
+    { name: 'بطاطس مسلوقة / مشوية', keys: ['بطاطس', 'بطاطا', 'potato'], mode: 'gram', defaultAmt: 200, per100: { cal: 90, p: 2, c: 20, f: 0.2 } },
+    { name: 'عيش بلدي', keys: ['عيش بلدي', 'رغيف', 'عيش', 'خبز', 'توست', 'bread'], mode: 'unit', unitLabel: 'رغيف', defaultAmt: 1, perUnit: { cal: 240, p: 8, c: 48, f: 1.5 } },
+    { name: 'جبنة قريش', keys: ['جبنة قريش', 'جبنه قريش', 'قريش', 'جبنة', 'جبنه', 'cottage'], mode: 'gram', defaultAmt: 120, per100: { cal: 98, p: 14, c: 3.4, f: 3.5 } },
+    { name: 'زبادي يوناني / بلدي', keys: ['زبادي', 'لبن رايب', 'yogurt'], mode: 'unit', unitLabel: 'علبة', defaultAmt: 1, perUnit: { cal: 130, p: 14, c: 8, f: 4 } },
+    { name: 'لبن / حليب', keys: ['لبن', 'حليب', 'milk'], mode: 'unit', unitLabel: 'كوب', defaultAmt: 1, perUnit: { cal: 135, p: 8, c: 12, f: 6 } },
+    { name: 'واي بروتين (سكوب)', keys: ['واي', 'بروتين شيك', 'سكوب', 'whey'], mode: 'unit', unitLabel: 'سكوب', defaultAmt: 1, perUnit: { cal: 120, p: 24, c: 3, f: 1.5 } },
+    { name: 'فول مدمس', keys: ['فول', 'foul'], mode: 'unit', unitLabel: 'طبق', defaultAmt: 1, perUnit: { cal: 260, p: 15, c: 38, f: 5 } },
+    { name: 'طعمية / فلافل', keys: ['طعمية', 'طعميه', 'فلافل', 'falafel'], mode: 'unit', unitLabel: 'قرص', defaultAmt: 3, perUnit: { cal: 95, p: 4, c: 9, f: 5 } },
+    { name: 'كشري مصري', keys: ['كشري', 'koshary'], mode: 'unit', unitLabel: 'طبق', defaultAmt: 1, perUnit: { cal: 680, p: 20, c: 118, f: 14 } },
+    { name: 'شاورما', keys: ['شاورما', 'شاورمه', 'shawarma'], mode: 'unit', unitLabel: 'ساندوتش', defaultAmt: 1, perUnit: { cal: 540, p: 32, c: 46, f: 24 } },
+    { name: 'برجر', keys: ['برجر', 'burger'], mode: 'unit', unitLabel: 'ساندوتش', defaultAmt: 1, perUnit: { cal: 590, p: 31, c: 44, f: 32 } },
+    { name: 'بيتزا', keys: ['بيتزا', 'pizza'], mode: 'unit', unitLabel: 'شريحة', defaultAmt: 2, perUnit: { cal: 285, p: 12, c: 35, f: 11 } },
+    { name: 'موز', keys: ['موزة', 'موزه', 'موز', 'banana'], mode: 'unit', unitLabel: 'حبة', defaultAmt: 1, perUnit: { cal: 105, p: 1.3, c: 27, f: 0.3 } },
+    { name: 'تفاح', keys: ['تفاحة', 'تفاحه', 'تفاح', 'apple'], mode: 'unit', unitLabel: 'حبة', defaultAmt: 1, perUnit: { cal: 95, p: 0.5, c: 25, f: 0.3 } },
+    { name: 'تمر', keys: ['تمر', 'بلح', 'dates'], mode: 'unit', unitLabel: 'حبة', defaultAmt: 3, perUnit: { cal: 25, p: 0.2, c: 6.5, f: 0 } },
+    { name: 'زبدة فول سوداني', keys: ['فول سوداني', 'سوداني', 'peanut'], mode: 'unit', unitLabel: 'معلقة', defaultAmt: 1, perUnit: { cal: 95, p: 4, c: 3, f: 8 } },
+    { name: 'سلطة خضراء', keys: ['سلطة', 'سلطه', 'خيار', 'خضار', 'salad'], mode: 'unit', unitLabel: 'طبق', defaultAmt: 1, perUnit: { cal: 65, p: 2, c: 11, f: 1.5 } },
+    { name: 'قهوة سادة / نسكافيه', keys: ['قهوة', 'قهوه', 'نسكافيه', 'إسبريسو', 'coffee'], mode: 'unit', unitLabel: 'كوب', defaultAmt: 1, perUnit: { cal: 15, p: 0.5, c: 2, f: 0 } }
+  ];
+
+  /* Compress image to JPEG base64 + lightweight chat thumbnail */
   function prepareImage(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -141,7 +172,16 @@
           const base64 = dataUrl.split(',')[1];
           const colorStats = extractColorStats(ctx, width, height);
 
-          resolve({ dataUrl, base64, mimeType: 'image/jpeg', width, height, colorStats });
+          // Small thumbnail (~240px) for lightweight localStorage chat history
+          const tMax = 240;
+          const tRatio = Math.min(1, tMax / Math.max(width, height));
+          const tCanvas = document.createElement('canvas');
+          tCanvas.width = Math.max(1, Math.round(width * tRatio));
+          tCanvas.height = Math.max(1, Math.round(height * tRatio));
+          tCanvas.getContext('2d').drawImage(canvas, 0, 0, tCanvas.width, tCanvas.height);
+          const thumbUrl = tCanvas.toDataURL('image/jpeg', 0.72);
+
+          resolve({ dataUrl, thumbUrl, base64, mimeType: 'image/jpeg', width, height, colorStats });
         };
         img.src = String(reader.result);
       };
@@ -149,14 +189,12 @@
     });
   }
 
-  /* Extract basic visual color/texture proportions from the dish center */
   function extractColorStats(ctx, width, height) {
     const sampleSize = 64;
     const tmp = document.createElement('canvas');
     tmp.width = sampleSize;
     tmp.height = sampleSize;
     const tctx = tmp.getContext('2d');
-    // Crop center 70% where the plate usually sits
     const sx = width * 0.15;
     const sy = height * 0.15;
     tctx.drawImage(ctx.canvas, sx, sy, width * 0.7, height * 0.7, 0, 0, sampleSize, sampleSize);
@@ -173,47 +211,60 @@
       const g = data[i + 1];
       const b = data[i + 2];
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-      if (lum < 72) {
-        dark++;
-      } else if (lum > 185 && Math.abs(r - g) < 28 && Math.abs(g - b) < 32) {
-        pale++;
-      } else if (g > r * 1.06 && g > b * 1.08) {
-        green++;
-      } else if (r > b * 1.15) {
-        warm++;
-      }
+      if (lum < 72) dark++;
+      else if (lum > 185 && Math.abs(r - g) < 28 && Math.abs(g - b) < 32) pale++;
+      else if (g > r * 1.06 && g > b * 1.08) green++;
+      else if (r > b * 1.15) warm++;
     }
 
-    return {
-      warm: warm / total,
-      green: green / total,
-      pale: pale / total,
-      dark: dark / total
-    };
+    return { warm: warm / total, green: green / total, pale: pale / total, dark: dark / total };
   }
 
-  /* Real AI Vision via Google Gemini API (Free key from Google AI Studio) */
-  async function analyzeWithGemini(base64, mimeType, apiKey, hintText) {
-    const prompt = [
-      'أنت خبير تغذية رياضية وماسح ذكي لوجبات الطعام.',
-      'انظر بدقة إلى صورة الطعام المرفقة وقدّر العناصر الظاهرة والكميات التقريبية بالجرام والسعرات والماكروز.',
-      hintText ? `ملاحظة إضافية من المستخدم: ${hintText}` : '',
-      'أرجع النتيجة بصيغة JSON صالحة فقط بدون أي نص خارج الـ JSON وبدون markdown كالتالي:',
+  /* ------------------------------------------------------------------------
+     1. Real Multimodal Gemini AI Chat (Text + Food Photos)
+     ------------------------------------------------------------------------ */
+  async function chatWithGemini({ text, image, history = [], apiKey }) {
+    const systemPrompt = [
+      'أنت مدرب تغذية رياضية وخبير سعرات ذكي تتحدث باللهجة المصرية الودودة والمختصرة.',
+      'تستطيع الدردشة في أي سؤال عن التغذية أو الجيم أو الدايت، وتحليل أي صورة طعام يرسلها المستخدم وحساب سعراتها وماكروزها.',
+      'أرجع دائماً JSON صالح فقط بدون أي نص خارج الـ JSON وبدون markdown:',
       '{',
-      '  "title": "اسم الوجبة بالعربي بشكل مختصر",',
-      '  "calories": 550,',
-      '  "protein": 42,',
-      '  "carbs": 48,',
-      '  "fat": 16,',
-      '  "items": [',
-      '    {"name": "اسم الصنف", "portion": "الكمية التقريبية", "calories": 300, "protein": 35}',
-      '  ],',
-      '  "note": "تقييم سريع ومفيد للوجبة من ناحية الجيم والدايت بجملة واحدة"',
-      '}'
-    ].filter(Boolean).join('\n');
+      '  "reply": "ردك الودود والمفيد للمستخدم باللهجة المصرية (جملتين إلى 4 جمل واضحة)",',
+      '  "meal": null OR {',
+      '    "title": "اسم الوجبة بالعربي بشكل مختصر",',
+      '    "calories": 550,',
+      '    "protein": 42,',
+      '    "carbs": 48,',
+      '    "fat": 16,',
+      '    "items": [{"name": "اسم الصنف", "portion": "الكمية", "calories": 300, "protein": 35}],',
+      '    "note": "نصيحة سريعة عن الوجبة للجيم والدايت"',
+      '  }',
+      '}',
+      'مهم: املأ كائن "meal" فقط إذا أرسل المستخدم صورة طعام أو طلب حساب سعرات/ماكروز أكلة محددة أو اقتراح وجبة محددة؛ وإلا اجعل "meal": null.'
+    ].join('\n');
 
-    const models = ['gemini-2.0-flash', 'gemini-2.5-flash'];
+    const contents = [];
+    // Include last 6 turns of text context
+    history.slice(-6).forEach((m) => {
+      if (!m.text) return;
+      contents.push({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.text }]
+      });
+    });
+
+    const userParts = [];
+    userParts.push({
+      text: text || 'احسبلي السعرات والبروتين والكارب والدهون في صورة الطبق دي بالتفصيل.'
+    });
+    if (image && image.base64) {
+      userParts.push({
+        inline_data: { mime_type: image.mimeType || 'image/jpeg', data: image.base64 }
+      });
+    }
+    contents.push({ role: 'user', parts: userParts });
+
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
     let lastError = null;
 
     for (const model of models) {
@@ -223,14 +274,10 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: mimeType, data: base64 } }
-              ]
-            }],
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents,
             generationConfig: {
-              temperature: 0.2,
+              temperature: 0.35,
               responseMimeType: 'application/json'
             }
           })
@@ -238,31 +285,38 @@
 
         const payload = await response.json();
         if (!response.ok) {
-          const msg = payload?.error?.message || `HTTP ${response.status}`;
-          throw new Error(msg);
+          throw new Error(payload?.error?.message || `HTTP ${response.status}`);
         }
 
         const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error('لم يتم استلام نتيجة من الذكاء الاصطناعي');
+        if (!rawText) throw new Error('لم يتم استلام رد من الذكاء الاصطناعي');
 
         const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
         const parsed = JSON.parse(cleaned);
 
+        const meal = parsed.meal && typeof parsed.meal === 'object' && parsed.meal.title
+          ? {
+              title: String(parsed.meal.title).slice(0, 120),
+              calories: Math.max(0, Math.round(Number(parsed.meal.calories) || 0)),
+              protein: Math.max(0, Math.round(Number(parsed.meal.protein) || 0)),
+              carbs: Math.max(0, Math.round(Number(parsed.meal.carbs) || 0)),
+              fat: Math.max(0, Math.round(Number(parsed.meal.fat) || 0)),
+              items: Array.isArray(parsed.meal.items)
+                ? parsed.meal.items.slice(0, 8).map((it) => ({
+                    name: String(it.name || 'صنف'),
+                    portion: String(it.portion || ''),
+                    calories: Math.max(0, Math.round(Number(it.calories) || 0)),
+                    protein: Math.max(0, Math.round(Number(it.protein) || 0))
+                  }))
+                : [],
+              note: String(parsed.meal.note || ''),
+              source: 'ai'
+            }
+          : null;
+
         return {
-          title: String(parsed.title || 'وجبة مصورة').slice(0, 120),
-          calories: Math.max(0, Math.round(Number(parsed.calories) || 0)),
-          protein: Math.max(0, Math.round(Number(parsed.protein) || 0)),
-          carbs: Math.max(0, Math.round(Number(parsed.carbs) || 0)),
-          fat: Math.max(0, Math.round(Number(parsed.fat) || 0)),
-          items: Array.isArray(parsed.items)
-            ? parsed.items.slice(0, 8).map((it) => ({
-                name: String(it.name || 'صنف'),
-                portion: String(it.portion || ''),
-                calories: Math.max(0, Math.round(Number(it.calories) || 0)),
-                protein: Math.max(0, Math.round(Number(it.protein) || 0))
-              }))
-            : [],
-          note: String(parsed.note || 'تقدير ذكي بناءً على شكل ومكونات الطبق في الصورة.'),
+          reply: String(parsed.reply || (meal ? `حسبتلك وجبة ${meal.title} بالتفصيل تحت:` : 'تحت أمرك يا ماستر!')).slice(0, 1800),
+          meal,
           source: 'ai'
         };
       } catch (err) {
@@ -270,34 +324,96 @@
       }
     }
 
-    throw lastError || new Error('تعذر الاتصال بمحرك الذكاء الاصطناعي');
+    throw lastError || new Error('تعذر الاتصال بـ Gemini AI');
   }
 
-  /* Offline Local Visual Heuristic Matcher (Works immediately with zero setup) */
-  function analyzeLocally(colorStats, hintText) {
-    const hint = String(hintText || '').toLowerCase();
+  /* ------------------------------------------------------------------------
+     2. Smart Offline Nutrition Coach & Arabic Multi-Item Parser
+     ------------------------------------------------------------------------ */
+  function normalizeArabicDigits(str) {
+    return String(str || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  }
 
-    // Keyword boost if user typed a short hint
-    const keywordMap = [
-      { id: 'eggs_oats', words: ['بيض', 'شوفان', 'فطار', 'جبن', 'فول', 'egg', 'oat'] },
-      { id: 'chicken_rice', words: ['فراخ', 'دجاج', 'صدور', 'رز', 'أرز', 'chicken', 'rice'] },
-      { id: 'meat_steak', words: ['لحم', 'لحمة', 'كفتة', 'ستيك', 'مشوي', 'steak', 'meat', 'beef'] },
-      { id: 'salad_bowl', words: ['سلطة', 'خضار', 'salad'] },
-      { id: 'tuna_potato', words: ['تونة', 'سمك', 'بطاطس', 'tuna', 'fish'] },
-      { id: 'pasta_chicken', words: ['مكرونة', 'باستا', 'pasta', 'كشري'] },
-      { id: 'fast_food', words: ['برجر', 'بيتزا', 'شاورما', 'ساندوتش', 'burger', 'pizza'] }
-    ];
+  function extractQuantityNear(text, key) {
+    const idx = text.indexOf(key);
+    if (idx === -1) return null;
+    const before = text.slice(Math.max(0, idx - 18), idx);
+    const after = text.slice(idx + key.length, Math.min(text.length, idx + key.length + 18));
 
-    if (hint) {
-      for (const entry of keywordMap) {
-        if (entry.words.some((w) => hint.includes(w))) {
-          const found = MEAL_CATALOG.find((m) => m.id === entry.id);
-          if (found) return cloneCatalogMeal(found);
-        }
+    const mBefore = before.match(/(\d+(?:\.\d+)?)\s*(?:جم|جرام|ج|g)?\s*$/i);
+    if (mBefore) return Number(mBefore[1]);
+
+    const mAfter = after.match(/^\s*(\d+(?:\.\d+)?)\s*(?:جم|جرام|ج|g)?/i);
+    if (mAfter) return Number(mAfter[1]);
+
+    if (/بيضتين|رغيفين|علبتين|موزتين|شريحتين/.test(key)) return 2;
+    return null;
+  }
+
+  function parseTextMealLocally(rawText) {
+    const text = normalizeArabicDigits(rawText).toLowerCase();
+    const matchedItems = [];
+    let totalCal = 0;
+    let totalP = 0;
+    let totalC = 0;
+    let totalF = 0;
+
+    for (const food of FOOD_DB) {
+      const hitKey = food.keys.find((k) => text.includes(k));
+      if (!hitKey) continue;
+
+      const qty = extractQuantityNear(text, hitKey);
+      let cal = 0;
+      let p = 0;
+      let c = 0;
+      let f = 0;
+      let portionLabel = '';
+
+      if (food.mode === 'gram') {
+        const grams = qty && qty >= 15 ? qty : (qty && qty < 15 ? qty * 100 : food.defaultAmt);
+        const factor = grams / 100;
+        cal = Math.round(food.per100.cal * factor);
+        p = Math.round(food.per100.p * factor);
+        c = Math.round(food.per100.c * factor);
+        f = Math.round(food.per100.f * factor);
+        portionLabel = `${Math.round(grams)} جم`;
+      } else {
+        const count = qty && qty > 0 && qty <= 25 ? qty : food.defaultAmt;
+        cal = Math.round(food.perUnit.cal * count);
+        p = Math.round(food.perUnit.p * count);
+        c = Math.round(food.perUnit.c * count);
+        f = Math.round(food.perUnit.f * count);
+        portionLabel = `${count} ${food.unitLabel}`;
       }
+
+      matchedItems.push({ name: food.name, portion: portionLabel, calories: cal, protein: p });
+      totalCal += cal;
+      totalP += p;
+      totalC += c;
+      totalF += f;
     }
 
-    // Visual profile distance matching
+    if (matchedItems.length === 0) return null;
+
+    const title = matchedItems.slice(0, 3).map((i) => i.name).join(' + ');
+    return {
+      title,
+      calories: totalCal,
+      protein: totalP,
+      carbs: totalC,
+      fat: totalF,
+      items: matchedItems,
+      note: totalP >= 35
+        ? 'وجبة ممتازة عالية البروتين لبناء العضلات والشبع لفترة طويلة.'
+        : 'تقدير محلي دقيق — يمكنك إضافة مصدر بروتين إضافي لو هدفك بناء عضل.',
+      source: 'local'
+    };
+  }
+
+  function analyzePhotoLocally(colorStats, hintText) {
+    const parsedFromHint = hintText ? parseTextMealLocally(hintText) : null;
+    if (parsedFromHint) return parsedFromHint;
+
     let best = MEAL_CATALOG[0];
     let bestDist = Infinity;
     MEAL_CATALOG.forEach((meal) => {
@@ -316,6 +432,73 @@
     return cloneCatalogMeal(best);
   }
 
+  function chatLocally({ text = '', image = null }) {
+    const clean = normalizeArabicDigits(text).trim();
+    const low = clean.toLowerCase();
+
+    // Case 1: User sent a photo (with or without text)
+    if (image) {
+      const meal = analyzePhotoLocally(image.colorStats, clean);
+      return {
+        reply: `فحصت صورة الطبق${clean ? ` مع ملاحظتك` : ''} — ده التقدير المبدئي للسعرات والبروتين (ولتحليل بصري فائق الدقة لأي طبق بالذكاء الاصطناعي تقدر تضيف مفتاح Gemini المجاني من الإعدادات):`,
+        meal,
+        source: 'local'
+      };
+    }
+
+    // Case 2: User asked for high-protein meal ideas / gym suggestions
+    if (/اقتراح|اقترح|عايز وجبة|وجبة فيها|افكار|أفكار|فطار|غداء|عشاء|بعد التمرين|قبل التمرين/.test(low) && !parseTextMealLocally(clean)) {
+      if (/فطار/.test(low)) {
+        const meal = cloneCatalogMeal(MEAL_CATALOG[1]);
+        return {
+          reply: 'أقوى فطار للجيم والتركيز: 3 بيضات + 70 جم شوفان باللبن + جبنة قريش. تقدر تضيفها لنظامك الغذائي بضغطة واحدة:',
+          meal,
+          source: 'local'
+        };
+      }
+      if (/بعد التمرين|50|بروتين/.test(low)) {
+        const meal = cloneCatalogMeal(MEAL_CATALOG[0]);
+        return {
+          reply: 'وجبة مثالية فيها فوق الـ 50 جم بروتين لبعد التمرين: 200 جم صدور فراخ مشوية + 180 جم رز بسمتي + سلطة:',
+          meal,
+          source: 'local'
+        };
+      }
+      const meal = cloneCatalogMeal(MEAL_CATALOG[4]);
+      return {
+        reply: 'وجبة خفيفة وسريعة ومليانة بروتين: علبة تونة مصفاة + بطاطس مشوية وسلطة خضراء:',
+        meal,
+        source: 'local'
+      };
+    }
+
+    // Case 3: Parse foods mentioned in user's message
+    const parsedMeal = parseTextMealLocally(clean);
+    if (parsedMeal) {
+      return {
+        reply: `حسبتلك إجمالي السعرات والماكروز للوجبة دي (${parsedMeal.calories} سعرة • ${parsedMeal.protein} جم بروتين):`,
+        meal: parsedMeal,
+        source: 'local'
+      };
+    }
+
+    // Case 4: General fitness / water / protein guidance
+    if (/بروتين|تنشيف|تضخيم|سعراتي|دايت|رجيم|مية|مياه/.test(low)) {
+      return {
+        reply: 'قاعدة سريعة للجيم يا ماستر: استهدف 1.6 إلى 2.2 جم بروتين لكل كيلو من وزنك، واشرب من 3 إلى 4 لتر مياه يومياً. اكتبلي أكلت إيه بالظبط (مثلاً: 200 جم فراخ + 150 جم رز) أو ابعت صورة طبقك وهحسبهالك فوراً!',
+        meal: null,
+        source: 'local'
+      };
+    }
+
+    // Fallback conversational response
+    return {
+      reply: 'أهلاً يا ماستر! اكتبلي مكونات وجبتك (مثلاً: «3 بيضات و 70 جم شوفان» أو «200 جم فراخ مشوية ورز») أو اضغط أيقونة الكاميرا تحت وصوّر طبقك وهحسبلك السعرات والبروتين على طول. ولو أضفت مفتاح Gemini AI المجاني في الإعدادات تقدر تدردش معايا بحرية كاملة في أي موضوع!',
+      meal: null,
+      source: 'local'
+    };
+  }
+
   function cloneCatalogMeal(meal) {
     return {
       catalogId: meal.id,
@@ -330,28 +513,11 @@
     };
   }
 
-  function scaleMealResult(baseMeal, multiplier) {
-    const factor = Number(multiplier) || 1;
-    return {
-      ...baseMeal,
-      calories: Math.round(baseMeal.calories * factor),
-      protein: Math.round(baseMeal.protein * factor),
-      carbs: Math.round(baseMeal.carbs * factor),
-      fat: Math.round(baseMeal.fat * factor),
-      items: (baseMeal.items || []).map((i) => ({
-        ...i,
-        calories: Math.round((i.calories || 0) * factor),
-        protein: Math.round((i.protein || 0) * factor)
-      }))
-    };
-  }
-
   global.BatVision = {
     MEAL_CATALOG,
     prepareImage,
-    analyzeWithGemini,
-    analyzeLocally,
-    cloneCatalogMeal,
-    scaleMealResult
+    chatWithGemini,
+    chatLocally,
+    cloneCatalogMeal
   };
 })(window);
