@@ -344,6 +344,12 @@
     importJsonInput: document.getElementById('importJsonInput'),
     clearAllDataBtn: document.getElementById('clearAllDataBtn'),
 
+    pwaInstallBanner: document.getElementById('pwaInstallBanner'),
+    pwaBannerCloseBtn: document.getElementById('pwaBannerCloseBtn'),
+    pwaIosSteps: document.getElementById('pwaIosSteps'),
+    pwaBannerInstallBtn: document.getElementById('pwaBannerInstallBtn'),
+    pwaBannerLaterBtn: document.getElementById('pwaBannerLaterBtn'),
+
     toastStack: document.getElementById('toastStack')
   };
 
@@ -3614,9 +3620,77 @@
   }
 
   /* ------------------------------------------------------------------------
-     PWA Registration & Native Install Prompt
+     PWA Registration & Native Install Prompt (Auto First-Visit Banner!)
      ------------------------------------------------------------------------ */
   let deferredInstallPrompt = null;
+  const PWA_DISMISS_KEY = 'kareem_pwa_prompt_dismissed_v1';
+
+  function isAppInstalledStandalone() {
+    return (
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function hidePwaBanner(rememberDismiss = false) {
+    if (els.pwaInstallBanner) els.pwaInstallBanner.classList.add('hidden');
+    if (rememberDismiss) {
+      try { localStorage.setItem(PWA_DISMISS_KEY, '1'); } catch (_) {}
+    }
+  }
+
+  function showPwaBannerIfEligible() {
+    if (!els.pwaInstallBanner) return;
+    if (isAppInstalledStandalone()) return;
+    try {
+      if (localStorage.getItem(PWA_DISMISS_KEY) === '1') return;
+    } catch (_) {}
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (els.pwaIosSteps) els.pwaIosSteps.classList.toggle('hidden', !isIos);
+    if (els.pwaBannerInstallBtn) {
+      if (isIos) {
+        const isEn = getCurLang() === 'en';
+        els.pwaBannerInstallBtn.innerHTML = `<i class="bi bi-check2"></i><span>${isEn ? 'Got it ✓' : 'فهمت، سأثبّته الآن ✓'}</span>`;
+      } else {
+        const isEn = getCurLang() === 'en';
+        els.pwaBannerInstallBtn.innerHTML = `<i class="bi bi-download"></i><span>${isEn ? 'Install App Now' : 'تثبيت التطبيق الآن'}</span>`;
+      }
+    }
+    els.pwaInstallBanner.classList.remove('hidden');
+  }
+
+  async function triggerPwaInstallAction() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try {
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') hidePwaBanner(true);
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isEn = getCurLang() === 'en';
+    if (isIos) {
+      hidePwaBanner(true);
+      showToast(
+        isEn
+          ? 'On iPhone: tap Share (⬆) in Safari → "Add to Home Screen"'
+          : 'للآيفون: اضغط زر المشاركة (⬆) في Safari ثم اختر «إضافة إلى الشاشة الرئيسية»',
+        { duration: 5500 }
+      );
+    } else {
+      hidePwaBanner(true);
+      showToast(
+        isEn
+          ? 'Tap the Install icon in your browser address bar or browser menu'
+          : 'لتثبيت التطبيق: اضغط أيقونة التثبيت في شريط العنوان أو قائمة المتصفح (⋮ ← تثبيت التطبيق)',
+        { duration: 5000 }
+      );
+    }
+  }
 
   function initPWA() {
     if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
@@ -3630,31 +3704,26 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      showPwaBannerIfEligible();
     });
 
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
-      showToast('تم تثبيت التطبيق على جهازك بنجاح ✓', { variant: 'emerald' });
+      hidePwaBanner(true);
+      showToast(getCurLang() === 'en' ? 'App installed successfully ✓' : 'تم تثبيت التطبيق على جهازك بنجاح ✓', { variant: 'emerald' });
     });
 
-    if (els.installPwaBtn) {
-      els.installPwaBtn.addEventListener('click', async () => {
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          try {
-            await deferredInstallPrompt.userChoice;
-          } catch (_) {}
-          deferredInstallPrompt = null;
-          return;
-        }
+    // Auto-show sleek install guide on first visit (for iPhone Safari & all browsers)
+    if (!isAppInstalledStandalone()) {
+      setTimeout(() => showPwaBannerIfEligible(), 1100);
+    }
 
-        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        if (isIos) {
-          showToast('للآيفون: اضغط زر المشاركة (⬆) في Safari ثم اختر «إضافة إلى الشاشة الرئيسية»', { duration: 5500 });
-        } else {
-          showToast('لتثبيت التطبيق: اضغط أيقونة التثبيت في شريط العنوان أو قائمة المتصفح (التطبيق يعمل على HTTPS / GitHub Pages)', { duration: 5000 });
-        }
-      });
+    els.pwaBannerCloseBtn?.addEventListener('click', () => hidePwaBanner(true));
+    els.pwaBannerLaterBtn?.addEventListener('click', () => hidePwaBanner(true));
+    els.pwaBannerInstallBtn?.addEventListener('click', triggerPwaInstallAction);
+
+    if (els.installPwaBtn) {
+      els.installPwaBtn.addEventListener('click', triggerPwaInstallAction);
     }
   }
 

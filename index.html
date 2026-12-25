@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=33" />
+  <link rel="stylesheet" href="css/style.css?v=34" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -1221,14 +1221,39 @@
     </div>
   </div>
 
+  <!-- First-Visit Smart PWA Install Prompt (Android, iPhone & Desktop) -->
+  <div class="glass-card pwa-install-banner hidden" id="pwaInstallBanner" role="dialog" aria-label="تثبيت التطبيق">
+    <button type="button" class="pwa-banner-close" id="pwaBannerCloseBtn" aria-label="إغلاق">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    <div class="pwa-banner-top">
+      <img src="./icons/icon-192.png" alt="Master Plan" class="pwa-banner-icon" />
+      <div class="pwa-banner-copy">
+        <strong data-i18n="pwa_banner_title">ثبّت التطبيق على جهازك</strong>
+        <p id="pwaBannerDesc" data-i18n="pwa_banner_desc">افتحه بضغطة واحدة من الشاشة الرئيسية بشاشة كاملة بدون شريط المتصفح.</p>
+      </div>
+    </div>
+    <div class="pwa-ios-steps hidden" id="pwaIosSteps">
+      <span><i class="bi bi-box-arrow-up"></i> <span data-i18n="pwa_ios_step1">1. اضغط زر المشاركة في Safari</span></span>
+      <span><i class="bi bi-plus-square"></i> <span data-i18n="pwa_ios_step2">2. اختر «إضافة إلى الشاشة الرئيسية»</span></span>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn-glow btn-sm" id="pwaBannerInstallBtn">
+        <i class="bi bi-download"></i>
+        <span data-i18n="pwa_banner_install">تثبيت التطبيق الآن</span>
+      </button>
+      <button type="button" class="ghost-pill-btn" id="pwaBannerLaterBtn" data-i18n="pwa_banner_later">لاحقاً</button>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=33"></script>
-  <script defer src="js/i18n.js?v=33"></script>
-  <script defer src="js/cloud.js?v=33"></script>
-  <script defer src="js/effects.js?v=33"></script>
-  <script defer src="js/vision.js?v=33"></script>
-  <script defer src="js/app.js?v=33"></script>
+  <script defer src="js/data.js?v=34"></script>
+  <script defer src="js/i18n.js?v=34"></script>
+  <script defer src="js/cloud.js?v=34"></script>
+  <script defer src="js/effects.js?v=34"></script>
+  <script defer src="js/vision.js?v=34"></script>
+  <script defer src="js/app.js?v=34"></script>
 </body>
 </html>

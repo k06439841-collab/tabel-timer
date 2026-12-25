@@ -5059,6 +5059,126 @@ body.lang-en .clock-tz-gear-btn { right: auto; left: 16px; }
 body.lang-en .toggle-switch::after { right: auto; left: 3px; }
 body.lang-en .toggle-switch.on::after { transform: translateX(20px); }
 
+/* ==========================================================================
+   First-Visit Smart PWA Install Prompt Banner
+   ========================================================================== */
+.pwa-install-banner {
+  position: fixed;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  z-index: 1450;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgba(14, 14, 19, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: pwaSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pwaSlideUp {
+  from { opacity: 0; transform: translate(-50%, 24px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.pwa-banner-close {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+body.lang-en .pwa-banner-close { left: auto; right: 10px; }
+
+.pwa-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-inline-end: 26px;
+}
+
+.pwa-banner-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.pwa-banner-copy strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 3px;
+}
+
+.pwa-banner-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.pwa-ios-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.pwa-ios-steps > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pwa-banner-actions .btn-glow {
+  flex: 1;
+}
+
+body[data-theme="light"] .pwa-install-banner {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(17, 18, 22, 0.14);
+  box-shadow: 0 20px 48px rgba(17, 18, 22, 0.18);
+}
+body[data-theme="light"] .pwa-banner-close {
+  background: rgba(17, 18, 22, 0.07);
+  color: #3f4450;
+}
+body[data-theme="light"] .pwa-ios-steps {
+  background: rgba(17, 18, 22, 0.04);
+  border-color: rgba(17, 18, 22, 0.1);
+  color: #111216;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
