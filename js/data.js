@@ -304,6 +304,7 @@
           date: typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) ? a.date : '',
           days: Array.isArray(a.days) ? [...new Set(a.days.filter((k) => validDayKeys.includes(k)))] : [],
           sound: validAlarmSounds.includes(a.sound) ? a.sound : 'default',
+          snoozeUntilTime: typeof a.snoozeUntilTime === 'string' && /^\d{2}:\d{2}$/.test(a.snoozeUntilTime) ? a.snoozeUntilTime : '',
           lastFiredKey: typeof a.lastFiredKey === 'string' ? a.lastFiredKey : ''
         }));
     }

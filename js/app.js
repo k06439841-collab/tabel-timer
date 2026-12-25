@@ -570,12 +570,27 @@
 
     (state.alarms || []).forEach((alarm) => {
       if (!alarm.enabled) return;
-      if (alarm.time !== currentHHMM || alarm.lastFiredKey === fireKey) return;
+      if (alarm.lastFiredKey === fireKey) return;
 
       const hasDate = Boolean(alarm.date);
       const hasDays = Array.isArray(alarm.days) && alarm.days.length > 0;
-      let shouldFire = false;
 
+      // 1. Check active Snooze on THIS SAME alarm first
+      if (alarm.snoozeUntilTime && alarm.snoozeUntilTime === currentHHMM) {
+        alarm.snoozeUntilTime = '';
+        alarm.lastFiredKey = fireKey;
+        if (hasDate || (!hasDays && !alarm.repeatDaily)) {
+          alarm.enabled = false;
+        }
+        alarmsMutated = true;
+        triggerAlarmAlert(alarm, true);
+        return;
+      }
+
+      // 2. Normal scheduled time check
+      if (alarm.time !== currentHHMM) return;
+
+      let shouldFire = false;
       if (hasDate) {
         shouldFire = alarm.date === dateKey;
       } else if (hasDays) {
@@ -585,12 +600,13 @@
       }
 
       if (shouldFire) {
+        alarm.snoozeUntilTime = '';
         alarm.lastFiredKey = fireKey;
         if (hasDate || (!hasDays && !alarm.repeatDaily)) {
           alarm.enabled = false;
         }
         alarmsMutated = true;
-        triggerAlarmAlert(alarm);
+        triggerAlarmAlert(alarm, false);
       }
     });
 
@@ -988,11 +1004,14 @@
     const activeTone = getToneLabel(state.settings.alarmSound || 'radar');
     els.alarmList.innerHTML = alarms.map((a) => {
       const schedLabel = formatAlarmScheduleMeta(a);
+      const snoozeTag = a.snoozeUntilTime
+        ? (isEn ? ` • 💤 Snoozed to ${formatTime12Ar(a.snoozeUntilTime)}` : ` • 💤 غفوة حتى ${formatTime12Ar(a.snoozeUntilTime)}`)
+        : '';
       return `
         <li class="glass-card alarm-row ${a.enabled ? '' : 'is-off'} ${editingAlarmId === a.id ? 'is-editing' : ''}">
           <button type="button" class="alarm-info-clickable" data-alarm-edit="${a.id}" title="${isEn ? 'Tap to edit' : 'اضغط للتعديل'}">
             <div class="alarm-time-big mono">${formatTime12Ar(a.time)}</div>
-            <div class="alarm-meta">${escapeHtml(a.label || (isEn ? 'Alarm' : 'منبه'))} • ${escapeHtml(schedLabel)} • 🎵 ${escapeHtml(activeTone)}</div>
+            <div class="alarm-meta">${escapeHtml(a.label || (isEn ? 'Alarm' : 'منبه'))} • ${escapeHtml(schedLabel)}${escapeHtml(snoozeTag)} • 🎵 ${escapeHtml(activeTone)}</div>
           </button>
           <div class="alarm-controls">
             <button type="button" class="toggle-switch ${a.enabled ? 'on' : ''}" data-alarm-toggle="${a.id}" aria-label="Toggle alarm"></button>
@@ -1006,11 +1025,14 @@
     syncWakeLock();
   }
 
-  function triggerAlarmAlert(alarm) {
+  function triggerAlarmAlert(alarm, isSnoozed = false) {
     activeRingingAlarm = alarm;
-    const timeStr = formatTime12Ar(alarm.time);
-    const label = alarm.label || 'حان وقت المنبه!';
-    els.alarmRingTag.textContent = 'المنبه';
+    const isEn = getCurLang() === 'en';
+    const { hour24, minute } = getNowParts();
+    const nowHHMM = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const timeStr = formatTime12Ar(isSnoozed ? nowHHMM : alarm.time);
+    const label = alarm.label || (isEn ? 'Alarm Time!' : 'حان وقت المنبه!');
+    els.alarmRingTag.textContent = isSnoozed ? (isEn ? 'Snoozed Alarm' : 'غفوة المنبه') : (isEn ? 'Alarm' : 'المنبه');
     els.alarmRingTitle.textContent = label;
     els.alarmRingSub.textContent = timeStr;
     if (els.alarmSnoozeBtn) els.alarmSnoozeBtn.classList.remove('hidden');
@@ -1018,7 +1040,7 @@
 
     const tone = resolveEffectiveTone(alarm.sound);
     Effects.startAlarmRing(tone, false);
-    sendDeviceNotification(`⏰ منبه — ${label}`, `الساعة الآن ${timeStr}`, `alarm-${alarm.id}`);
+    sendDeviceNotification(`⏰ ${isEn ? 'Alarm' : 'منبه'} — ${label}`, `${isEn ? 'Time now' : 'الساعة الآن'} ${timeStr}`, `alarm-${alarm.id}`);
   }
 
   function triggerTimerFinishedAlert() {
@@ -1040,20 +1062,29 @@
       dismissAlarmModal();
       return;
     }
-    const snoozeTime = addMinutesToTime(activeRingingAlarm.time, 5);
-    state.alarms.push({
-      id: uid('alm'),
-      time: snoozeTime,
-      label: `${activeRingingAlarm.label || 'منبه'} (غفوة)`,
-      enabled: true,
-      repeatDaily: false,
-      sound: activeRingingAlarm.sound || 'default',
-      lastFiredKey: ''
-    });
+    const isEn = getCurLang() === 'en';
+    const { hour24, minute } = getNowParts();
+    const nowHHMM = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const snoozeTime = addMinutesToTime(nowHHMM, 5);
+
+    // Snooze the EXACT SAME alarm in-place — never creates a duplicate alarm!
+    const target = (state.alarms || []).find((a) => a.id === activeRingingAlarm.id);
+    if (target) {
+      target.snoozeUntilTime = snoozeTime;
+      target.enabled = true;
+      target.lastFiredKey = '';
+    }
+
     persist();
     renderAlarmsList();
+    updateLiveClocks();
     dismissAlarmModal();
-    showToast(`تم تأجيل المنبه 5 دقائق إلى ${formatTime12Ar(snoozeTime)}`, { variant: 'emerald' });
+    showToast(
+      isEn
+        ? `Snoozed same alarm for 5 min until ${formatTime12Ar(snoozeTime)}`
+        : `تمت غفوة نفس المنبه 5 دقائق حتى ${formatTime12Ar(snoozeTime)}`,
+      { variant: 'emerald' }
+    );
   }
 
   function dismissAlarmModal() {
@@ -2855,6 +2886,7 @@
             days,
             repeatDaily,
             enabled: true,
+            snoozeUntilTime: '',
             lastFiredKey: ''
           };
           showToast(isEn ? `Alarm updated (${formatTime12Ar(time24)} • ${schedSummary}) ✓` : `تم تحديث المنبه (${formatTime12Ar(time24)} • ${schedSummary}) ✓`, { variant: 'emerald' });
@@ -2885,6 +2917,7 @@
         const alarm = state.alarms.find((a) => a.id === toggleBtn.dataset.alarmToggle);
         if (alarm) {
           alarm.enabled = !alarm.enabled;
+          alarm.snoozeUntilTime = '';
           alarm.lastFiredKey = '';
           persist();
           renderAlarmsList();
