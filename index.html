@@ -383,7 +383,7 @@
       </section>
 
       <!-- ================================================================
-           PAGE 5: CLOCK SUITE (World Timezone + Timer + Stopwatch)
+           PAGE 5: CLOCK SUITE (World Timezone + Alarms + Timer + Stopwatch)
            ================================================================ -->
       <section id="clockView" class="page-section hidden">
         <div class="glass-card clock-hero-card">
@@ -401,7 +401,11 @@
           </div>
 
           <div class="clock-subtabs" id="clockSubtabs" role="tablist">
-            <button type="button" class="clock-tab-btn active" data-clock-tab="timer">
+            <button type="button" class="clock-tab-btn active" data-clock-tab="alarms">
+              <i class="bi bi-alarm"></i>
+              <span>المنبهات</span>
+            </button>
+            <button type="button" class="clock-tab-btn" data-clock-tab="timer">
               <i class="bi bi-hourglass-split"></i>
               <span>المؤقت</span>
             </button>
@@ -412,17 +416,197 @@
           </div>
         </div>
 
-        <!-- SUB-TAB 1: COUNTDOWN TIMER -->
-        <div id="clockTabTimer" class="clock-panel">
-          <div class="glass-card timer-card">
-            <div class="timer-ring-box">
-              <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
-                <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
-                <circle class="timer-ring-fill" id="timerRingFill" cx="110" cy="110" r="96"></circle>
-              </svg>
-              <div class="timer-ring-center">
-                <div class="timer-display mono" id="timerDisplay" dir="ltr">05:00</div>
-                <span class="timer-label-display" id="timerLabelDisplay">مؤقت جاهز</span>
+        <!-- SUB-TAB 1: ALARMS (iPhone Wheel + OS Notifications + Custom Sounds) -->
+        <div id="clockTabAlarms" class="clock-panel">
+          <!-- Device Notification Permission Banner -->
+          <div class="glass-card notif-perm-card" id="alarmNotifCard">
+            <div class="notif-perm-info">
+              <span class="notif-perm-icon"><i class="bi bi-bell-fill"></i></span>
+              <div>
+                <div class="notif-perm-head">
+                  <strong>إشعارات الجهاز للمنبهات</strong>
+                  <span class="notif-status-pill" id="alarmNotifStatus">غير مفعّلة</span>
+                </div>
+                <p id="alarmNotifHint">اسمح للتطبيق بإرسال إشعارات للجهاز عشان المنبه ينبّهك حتى لو كنت في تطبيق تاني.</p>
+              </div>
+            </div>
+            <div class="notif-perm-actions">
+              <button type="button" class="btn-glow btn-sm" id="requestNotifBtn">
+                <i class="bi bi-bell"></i>
+                <span>تفعيل الإذن</span>
+              </button>
+              <button type="button" class="ghost-pill-btn hidden" id="testNotifBtn">
+                <i class="bi bi-send"></i>
+                <span>تجربة إشعار</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- iPhone 3-Wheel Alarm Creator / Editor -->
+          <form class="glass-card ios-alarm-card" id="alarmForm">
+            <input type="hidden" id="alarmEditIdInput" value="" />
+            <div class="ios-alarm-header">
+              <span class="ios-alarm-mode" id="alarmFormModeLabel">إضافة منبه جديد</span>
+              <button type="button" class="ghost-pill-btn hidden" id="alarmCancelEditBtn">إلغاء التعديل</button>
+            </div>
+
+            <div class="ios-picker-shell" dir="ltr">
+              <div class="ios-picker-highlight" aria-hidden="true"></div>
+
+              <div class="ios-wheel-col">
+                <button type="button" class="wheel-step-btn" data-wheel="hour" data-dir="-1" aria-label="ساعة أقل"><i class="bi bi-chevron-up"></i></button>
+                <div class="ios-wheel" id="wheelHour" role="listbox" aria-label="الساعة"></div>
+                <button type="button" class="wheel-step-btn" data-wheel="hour" data-dir="1" aria-label="ساعة أكثر"><i class="bi bi-chevron-down"></i></button>
+              </div>
+
+              <span class="ios-picker-colon">:</span>
+
+              <div class="ios-wheel-col">
+                <button type="button" class="wheel-step-btn" data-wheel="minute" data-dir="-1" aria-label="دقيقة أقل"><i class="bi bi-chevron-up"></i></button>
+                <div class="ios-wheel" id="wheelMinute" role="listbox" aria-label="الدقائق"></div>
+                <button type="button" class="wheel-step-btn" data-wheel="minute" data-dir="1" aria-label="دقيقة أكثر"><i class="bi bi-chevron-down"></i></button>
+              </div>
+
+              <div class="ios-wheel-col period-col">
+                <button type="button" class="wheel-step-btn" data-wheel="period" data-dir="-1" aria-label="صباحاً"><i class="bi bi-chevron-up"></i></button>
+                <div class="ios-wheel" id="wheelPeriod" role="listbox" aria-label="الفترة"></div>
+                <button type="button" class="wheel-step-btn" data-wheel="period" data-dir="1" aria-label="مساءً"><i class="bi bi-chevron-down"></i></button>
+              </div>
+            </div>
+
+            <div class="ios-alarm-details">
+              <div class="alarm-inputs-grid">
+                <input type="text" id="alarmLabelInput" class="glass-input" placeholder="عنوان المنبه (مثلاً: صحيان / تمرين / ميعاد مهم)" maxlength="60" />
+                <div class="alarm-sound-select-wrap">
+                  <select id="alarmSoundSelect" class="glass-input" aria-label="صوت المنبه"></select>
+                  <button type="button" class="nav-icon-btn" id="previewFormSoundBtn" title="تجربة الصوت" aria-label="تجربة الصوت">
+                    <i class="bi bi-volume-up"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="ios-alarm-bottom">
+                <label class="alarm-repeat-check">
+                  <input type="checkbox" id="alarmRepeatInput" checked />
+                  <span>تكرار يومياً</span>
+                </label>
+                <button type="submit" class="btn-glow btn-sm" id="alarmSaveBtn">
+                  <i class="bi bi-plus-lg"></i>
+                  <span>حفظ المنبه</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Custom Alarm Sound Picker (Built-in + From User Device) -->
+          <div class="glass-card sound-studio-card">
+            <div class="sound-studio-head">
+              <div>
+                <h3><i class="bi bi-music-note-beamed"></i> نغمة المنبهات والمؤقت</h3>
+                <p>اختر من أصوات التطبيق أو ارفع أي نغمة صوتية من جهازك (.mp3 / .m4a / .wav)</p>
+              </div>
+              <button type="button" class="ghost-pill-btn" id="previewDefaultToneBtn">
+                <i class="bi bi-play-fill"></i>
+                <span>تجربة</span>
+              </button>
+            </div>
+
+            <div class="sound-studio-controls">
+              <select id="defaultAlarmSoundSelect" class="glass-input" aria-label="النغمة الافتراضية"></select>
+              <label class="ghost-pill-btn upload-tone-label" for="customAlarmAudioInput">
+                <i class="bi bi-folder2-open"></i>
+                <span>صوت من جهازي</span>
+                <input type="file" id="customAlarmAudioInput" accept="audio/*" hidden />
+              </label>
+            </div>
+
+            <div class="custom-tone-pill hidden" id="customTonePill">
+              <span class="custom-tone-name"><i class="bi bi-file-earmark-music"></i> <span id="customToneNameText">—</span></span>
+              <button type="button" class="card-action-btn delete-btn" id="removeCustomToneBtn" title="حذف النغمة المخصصة" aria-label="حذف النغمة المخصصة">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </div>
+
+          <ul class="alarm-list" id="alarmList"></ul>
+        </div>
+
+        <!-- SUB-TAB 2: COUNTDOWN TIMER (With Visual Themes & Styles!) -->
+        <div id="clockTabTimer" class="clock-panel hidden">
+          <div class="glass-card timer-card timer-theme-obsidian timer-style-ring" id="timerCard">
+            <!-- Timer Style & Color Theme Bar -->
+            <div class="timer-appearance-bar">
+              <div class="timer-style-pills" id="timerStylePills" role="group" aria-label="شكل المؤقت">
+                <button type="button" class="style-chip active" data-timer-style="ring">دائري</button>
+                <button type="button" class="style-chip" data-timer-style="flip">رقمي Flip</button>
+                <button type="button" class="style-chip" data-timer-style="bars">شريط HUD</button>
+                <button type="button" class="style-chip" data-timer-style="minimal">نبض هادئ</button>
+              </div>
+
+              <div class="timer-theme-dots" id="timerThemeDots" role="group" aria-label="لون المؤقت">
+                <button type="button" class="theme-dot active" data-timer-theme="obsidian" title="بلاتيني" aria-label="بلاتيني"></button>
+                <button type="button" class="theme-dot" data-timer-theme="emerald" title="زمردي" aria-label="زمردي"></button>
+                <button type="button" class="theme-dot" data-timer-theme="amber" title="ذهبي" aria-label="ذهبي"></button>
+                <button type="button" class="theme-dot" data-timer-theme="crimson" title="أحمر ليلي" aria-label="أحمر ليلي"></button>
+                <button type="button" class="theme-dot" data-timer-theme="cyan" title="أزرق تكتيكي" aria-label="أزرق تكتيكي"></button>
+              </div>
+            </div>
+
+            <!-- Visual 1: Classic Ring -->
+            <div class="timer-visual timer-visual-ring">
+              <div class="timer-ring-box">
+                <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+                  <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
+                  <circle class="timer-ring-fill" id="timerRingFill" cx="110" cy="110" r="96"></circle>
+                </svg>
+                <div class="timer-ring-center">
+                  <div class="timer-display mono" id="timerDisplay" dir="ltr">05:00</div>
+                  <span class="timer-label-display" id="timerLabelDisplay">مؤقت جاهز</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual 2: Flip Clock Cards -->
+            <div class="timer-visual timer-visual-flip">
+              <div class="flip-clock-stage" dir="ltr">
+                <div class="flip-unit hidden" id="flipHoursWrap">
+                  <div class="flip-card mono" id="flipHours">00</div>
+                  <span class="flip-cap">ساعة</span>
+                </div>
+                <span class="flip-sep hidden" id="flipHoursSep">:</span>
+                <div class="flip-unit">
+                  <div class="flip-card mono" id="flipMins">05</div>
+                  <span class="flip-cap">دقيقة</span>
+                </div>
+                <span class="flip-sep">:</span>
+                <div class="flip-unit">
+                  <div class="flip-card mono" id="flipSecs">00</div>
+                  <span class="flip-cap">ثانية</span>
+                </div>
+              </div>
+              <div class="timer-linear-track flip-bar-track">
+                <div class="timer-linear-fill" id="timerFlipBarFill"></div>
+              </div>
+              <span class="timer-label-display" id="timerFlipLabel">مؤقت جاهز</span>
+            </div>
+
+            <!-- Visual 3: Linear HUD Bar -->
+            <div class="timer-visual timer-visual-bars">
+              <div class="hud-timer-box">
+                <span class="hud-timer-status" id="timerBarsLabel">مؤقت جاهز</span>
+                <div class="hud-timer-digits mono" id="timerBarsDisplay" dir="ltr">05:00</div>
+                <div class="hud-segments" id="timerHudSegments" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <!-- Visual 4: Minimal Breathing Orb -->
+            <div class="timer-visual timer-visual-minimal">
+              <div class="orb-timer-shell" id="timerOrbShell">
+                <div class="orb-halo" aria-hidden="true"></div>
+                <div class="orb-core">
+                  <div class="orb-digits mono" id="timerOrbDisplay" dir="ltr">05:00</div>
+                  <span class="timer-label-display" id="timerOrbLabel">مؤقت جاهز</span>
+                </div>
               </div>
             </div>
 
@@ -490,6 +674,188 @@
         </div>
       </section>
 
+      <!-- ================================================================
+           PAGE 6: FULL-PAGE STANDALONE SETTINGS VIEW (Organized & Spacious)
+           ================================================================ -->
+      <section id="settingsView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> لوحة التحكم والتخصيص</p>
+              <h1 class="hero-title">إعدادات النظام</h1>
+            </div>
+            <button type="button" class="ghost-pill-btn" id="settingsBackBtn">
+              <i class="bi bi-arrow-right"></i>
+              <span>رجوع للرئيسية</span>
+            </button>
+          </div>
+          <p class="section-lead">كل إعدادات حسابك، الإشعارات، نغمات المنبه، والنسخ الاحتياطي مقسمة بهدوء ووضوح.</p>
+        </div>
+
+        <div class="settings-page-grid">
+          <!-- Group 1: Personal Identity -->
+          <section class="glass-card settings-section-card">
+            <div class="settings-section-head">
+              <span class="settings-section-icon"><i class="bi bi-person-badge"></i></span>
+              <div>
+                <h2>الهوية الشخصية</h2>
+                <p>الاسم اللي بيظهر في الترحيب فوق (WELCOME MASTER ...)</p>
+              </div>
+            </div>
+
+            <form id="identityForm" class="settings-form-clean">
+              <div class="inline-save-row">
+                <input
+                  type="text"
+                  id="masterNameInput"
+                  class="glass-input"
+                  placeholder="اكتب اسمك هنا (مثلاً Kareem)"
+                  maxlength="40"
+                  required
+                />
+                <button type="submit" class="btn-glow btn-sm">حفظ</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Group 2: Alarms & Device Notifications -->
+          <section class="glass-card settings-section-card">
+            <div class="settings-section-head">
+              <span class="settings-section-icon"><i class="bi bi-bell"></i></span>
+              <div>
+                <h2>إشعارات الجهاز وصوت المنبه</h2>
+                <p>فعّل إذن الإشعارات وغير نغمة المنبه من أصوات التطبيق أو من جهازك</p>
+              </div>
+            </div>
+
+            <div class="settings-row-box">
+              <div class="settings-row-copy">
+                <div class="notif-perm-head">
+                  <strong>إذن إشعارات الجهاز</strong>
+                  <span class="notif-status-pill" id="settingsNotifStatus">غير مفعّلة</span>
+                </div>
+                <small id="settingsNotifHint">يسمح بظهور تنبيه المنبه والمؤقت كإشعار من النظام.</small>
+              </div>
+              <button type="button" class="btn-glow btn-sm" id="settingsRequestNotifBtn">تفعيل الإذن</button>
+            </div>
+
+            <div class="settings-row-box settings-row-stack">
+              <label class="settings-sub-label" for="settingsAlarmSoundSelect">النغمة الافتراضية للمنبهات والمؤقت</label>
+              <div class="sound-studio-controls">
+                <select id="settingsAlarmSoundSelect" class="glass-input"></select>
+                <button type="button" class="ghost-pill-btn" id="settingsPreviewToneBtn">
+                  <i class="bi bi-play-fill"></i>
+                  <span>تجربة</span>
+                </button>
+                <label class="ghost-pill-btn upload-tone-label" for="settingsCustomAudioInput">
+                  <i class="bi bi-folder2-open"></i>
+                  <span>نغمة من جهازي</span>
+                  <input type="file" id="settingsCustomAudioInput" accept="audio/*" hidden />
+                </label>
+              </div>
+              <div class="custom-tone-pill hidden" id="settingsCustomTonePill">
+                <span class="custom-tone-name"><i class="bi bi-file-earmark-music"></i> <span id="settingsCustomToneName">—</span></span>
+                <button type="button" class="card-action-btn delete-btn" id="settingsRemoveToneBtn" title="حذف النغمة المخصصة" aria-label="حذف النغمة المخصصة">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Group 3: AI & App Installation -->
+          <section class="glass-card settings-section-card">
+            <div class="settings-section-head">
+              <span class="settings-section-icon"><i class="bi bi-cpu"></i></span>
+              <div>
+                <h2>الذكاء الاصطناعي وتثبيت التطبيق</h2>
+                <p>تحليل صور الوجبات بالذكاء الاصطناعي وتثبيت التطبيق على موبايلك</p>
+              </div>
+            </div>
+
+            <form id="apiKeyForm" class="settings-form-clean">
+              <label class="settings-sub-label" for="geminiApiKeyInput">مفتاح Gemini AI لصورة الأكل (اختياري — مجاني)</label>
+              <div class="inline-save-row">
+                <input
+                  type="password"
+                  id="geminiApiKeyInput"
+                  class="glass-input mono"
+                  placeholder="AIza..."
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn-glow btn-sm">حفظ</button>
+              </div>
+              <small class="settings-hint">
+                احصل على مفتاحك المجاني من
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
+                (يُحفظ على جهازك فقط).
+              </small>
+            </form>
+
+            <button type="button" class="action-tile" id="installPwaBtn">
+              <span class="action-tile-icon"><i class="bi bi-phone"></i></span>
+              <span class="action-tile-copy">
+                <strong>تحميل التطبيق على جهازك</strong>
+                <small>تثبيته على الآيفون أو الأندرويد أو الكمبيوتر بغلاف باتمان</small>
+              </span>
+            </button>
+          </section>
+
+          <!-- Group 4: Backup & Auto-Reset -->
+          <section class="glass-card settings-section-card">
+            <div class="settings-section-head">
+              <span class="settings-section-icon"><i class="bi bi-hdd-stack"></i></span>
+              <div>
+                <h2>النسخ الاحتياطي والبيانات</h2>
+                <p>احفظ جدولك ونظامك الغذائي أو استرجع نسخة محفوظة سابقاً</p>
+              </div>
+            </div>
+
+            <div class="settings-tiles-grid">
+              <button type="button" class="action-tile" id="exportJsonBtn">
+                <span class="action-tile-icon"><i class="bi bi-download"></i></span>
+                <span class="action-tile-copy">
+                  <strong>تحميل نسخة احتياطية</strong>
+                  <small>حفظ جدولك ونظامك ومنبهاتك في ملف</small>
+                </span>
+              </button>
+
+              <label class="action-tile" for="importJsonInput">
+                <span class="action-tile-icon"><i class="bi bi-upload"></i></span>
+                <span class="action-tile-copy">
+                  <strong>استرجاع نسخة احتياطية</strong>
+                  <small>تحميل ملف محفوظ سابقاً</small>
+                </span>
+                <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
+              </label>
+            </div>
+
+            <p class="auto-reset-note">
+              <i class="bi bi-arrow-repeat"></i>
+              يتم تصفير علامات الأسبوع تلقائياً مع بداية كل أسبوع جديد (يوم السبت) وتصفير وجبات ومياه اليوم تلقائياً كل صباح.
+            </p>
+          </section>
+
+          <!-- Group 5: Separated Danger Zone -->
+          <section class="glass-card settings-section-card danger-section-card">
+            <div class="settings-section-head">
+              <span class="settings-section-icon danger-icon"><i class="bi bi-exclamation-triangle"></i></span>
+              <div>
+                <h2>مسح البيانات</h2>
+                <p>للبدء من صفحة بيضاء بالكامل (مع الاحتفاظ باسمك وإعداداتك)</p>
+              </div>
+            </div>
+
+            <button type="button" class="action-tile danger-tile" id="clearAllDataBtn">
+              <span class="action-tile-icon"><i class="bi bi-trash3"></i></span>
+              <span class="action-tile-copy">
+                <strong>مسح الكل والبدء من الصفر</strong>
+                <small>حذف المواعيد والوجبات والمنبهات الحالية</small>
+              </span>
+            </button>
+          </section>
+        </div>
+      </section>
+
     </div>
   </main>
 
@@ -518,6 +884,7 @@
       <h3 id="alarmRingTitle">انتهى الوقت!</h3>
       <p class="ringing-sub mono" id="alarmRingSub">--:--</p>
       <div class="ringing-actions">
+        <button type="button" class="ghost-pill-btn hidden" id="alarmSnoozeBtn">غفوة 5 دقائق</button>
         <button type="button" class="btn-glow" id="alarmDismissBtn">إيقاف التنبيه</button>
       </div>
     </div>
@@ -642,100 +1009,6 @@
           <button type="submit" class="btn-glow btn-sm">حفظ الوجبة</button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- MODAL: Settings (Ultra-Clean — Auto Weekly Reset, No Clutter!) -->
-  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="glass-card modal-box modal-sm">
-      <div class="modal-head">
-        <h3 id="settingsModalTitle">إعدادات النظام</h3>
-        <button class="nav-icon-btn" type="button" data-close-modal="settingsModal" aria-label="إغلاق">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </div>
-
-      <form id="identityForm" class="settings-card-block">
-        <label class="settings-block-label" for="masterNameInput">
-          <i class="bi bi-person-badge"></i>
-          اسمك الشخصي (يظهر كـ WELCOME MASTER ...)
-        </label>
-        <div class="inline-save-row">
-          <input
-            type="text"
-            id="masterNameInput"
-            class="glass-input"
-            placeholder="اكتب اسمك هنا (مثلاً Kareem)"
-            maxlength="40"
-            required
-          />
-          <button type="submit" class="btn-glow btn-sm">حفظ</button>
-        </div>
-      </form>
-
-      <form id="apiKeyForm" class="settings-card-block">
-        <label class="settings-block-label" for="geminiApiKeyInput">
-          <i class="bi bi-cpu"></i>
-          مفتاح Gemini AI لصورة الأكل (اختياري — مجاني)
-        </label>
-        <div class="inline-save-row">
-          <input
-            type="password"
-            id="geminiApiKeyInput"
-            class="glass-input mono"
-            placeholder="AIza..."
-            autocomplete="off"
-          />
-          <button type="submit" class="btn-glow btn-sm">حفظ</button>
-        </div>
-        <small class="settings-hint">
-          احصل على مفتاحك المجاني من
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
-          لتحليل أي صورة طعام بالذكاء الاصطناعي (يُحفظ على جهازك فقط).
-        </small>
-      </form>
-
-      <div class="settings-divider"></div>
-
-      <div class="settings-list">
-        <button type="button" class="action-tile" id="installPwaBtn">
-          <span class="action-tile-icon"><i class="bi bi-phone"></i></span>
-          <span class="action-tile-copy">
-            <strong>تحميل التطبيق</strong>
-            <small>تثبيته على الآيفون أو الأندرويد أو الكمبيوتر بغلاف باتمان</small>
-          </span>
-        </button>
-
-        <button type="button" class="action-tile" id="exportJsonBtn">
-          <span class="action-tile-icon"><i class="bi bi-download"></i></span>
-          <span class="action-tile-copy">
-            <strong>تحميل نسخة احتياطية</strong>
-            <small>حفظ جدولك ونظامك الغذائي بالكامل في ملف</small>
-          </span>
-        </button>
-
-        <label class="action-tile" for="importJsonInput">
-          <span class="action-tile-icon"><i class="bi bi-upload"></i></span>
-          <span class="action-tile-copy">
-            <strong>استرجاع نسخة احتياطية</strong>
-            <small>تحميل ملف محفوظ سابقاً</small>
-          </span>
-          <input type="file" id="importJsonInput" accept="application/json,.json" hidden />
-        </label>
-
-        <button type="button" class="action-tile danger-tile" id="clearAllDataBtn">
-          <span class="action-tile-icon"><i class="bi bi-trash3"></i></span>
-          <span class="action-tile-copy">
-            <strong>مسح الكل والبدء من الصفر</strong>
-            <small>حذف المواعيد والوجبات لبدء صفحة بيضاء</small>
-          </span>
-        </button>
-      </div>
-
-      <p class="auto-reset-note">
-        <i class="bi bi-arrow-repeat"></i>
-        يتم تصفير علامات الأسبوع تلقائياً مع بداية كل أسبوع جديد (يوم السبت) وتصفير وجبات اليوم تلقائياً كل صباح.
-      </p>
     </div>
   </div>
 

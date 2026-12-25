@@ -126,7 +126,7 @@
     });
     const nowParts = getNowPartsInTimezone('auto');
     return {
-      version: 6,
+      version: 7,
       meta: {
         lastWeekKey: nowParts.weekKey,
         lastDietDateKey: nowParts.dateKey
@@ -134,8 +134,13 @@
       settings: {
         masterName: 'Kareem',
         geminiApiKey: '',
-        timezone: 'auto'
+        timezone: 'auto',
+        timerStyle: 'ring',
+        timerTheme: 'obsidian',
+        alarmSound: 'radar',
+        customSoundName: ''
       },
+      alarms: [],
       diet: {
         water: 0,
         meals: []
@@ -221,6 +226,10 @@
       data.settings.masterName = existingSettings.masterName || 'Kareem';
       data.settings.geminiApiKey = existingSettings.geminiApiKey || '';
       data.settings.timezone = existingSettings.timezone || 'auto';
+      data.settings.timerStyle = existingSettings.timerStyle || 'ring';
+      data.settings.timerTheme = existingSettings.timerTheme || 'obsidian';
+      data.settings.alarmSound = existingSettings.alarmSound || 'radar';
+      data.settings.customSoundName = existingSettings.customSoundName || '';
     }
 
     data.diet = {
@@ -261,6 +270,31 @@
       base.settings.timezone = typeof raw.settings.timezone === 'string' && raw.settings.timezone
         ? raw.settings.timezone
         : 'auto';
+      const validStyles = ['ring', 'flip', 'bars', 'minimal'];
+      base.settings.timerStyle = validStyles.includes(raw.settings.timerStyle) ? raw.settings.timerStyle : 'ring';
+      const validThemes = ['obsidian', 'emerald', 'amber', 'crimson', 'cyan'];
+      base.settings.timerTheme = validThemes.includes(raw.settings.timerTheme) ? raw.settings.timerTheme : 'obsidian';
+      const validSounds = ['radar', 'classic', 'chime', 'batman', 'custom'];
+      base.settings.alarmSound = validSounds.includes(raw.settings.alarmSound) ? raw.settings.alarmSound : 'radar';
+      base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
+        ? raw.settings.customSoundName.slice(0, 120)
+        : '';
+    }
+
+    if (Array.isArray(raw.alarms)) {
+      const validAlarmSounds = ['default', 'radar', 'classic', 'chime', 'batman', 'custom'];
+      base.alarms = raw.alarms
+        .filter((a) => a && typeof a === 'object' && typeof a.time === 'string' && /^\d{2}:\d{2}$/.test(a.time))
+        .slice(0, 30)
+        .map((a) => ({
+          id: typeof a.id === 'string' && a.id ? a.id : uid('alm'),
+          time: a.time,
+          label: a.label ? String(a.label).slice(0, 80) : 'منبه',
+          enabled: a.enabled !== false,
+          repeatDaily: Boolean(a.repeatDaily),
+          sound: validAlarmSounds.includes(a.sound) ? a.sound : 'default',
+          lastFiredKey: typeof a.lastFiredKey === 'string' ? a.lastFiredKey : ''
+        }));
     }
 
     // Diet plan (if migrating from older version without diet, seed starter meals cleanly!)

@@ -1,7 +1,8 @@
 /* ==========================================================================
-   BATCOMPUTER PLANNER — Clean Visual Helpers & iPhone Radar Alarm
+   BATCOMPUTER PLANNER — Clean Visual Helpers & Multi-Tone Alarm Audio Engine
    - Zero welcome voice, zero bubbles, zero task-check sound
-   - Authentic iPhone "Radar" crisp 4-pulse alarm ringtone for Clock Suite
+   - Built-in selectable alarm tones (iPhone Radar, Classic Bell, Soft Chime, Dark Pulse)
+   - Custom user-uploaded audio ringtone saved locally in IndexedDB
    © 2026 Kareem Hesham
    ========================================================================== */
 
@@ -9,8 +10,23 @@
   'use strict';
 
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const BUILTIN_TONES = [
+    { id: 'radar', label: 'رادار الآيفون (Radar)' },
+    { id: 'classic', label: 'جرس كلاسيك (Classic)' },
+    { id: 'chime', label: 'نغمة هادية (Chime)' },
+    { id: 'batman', label: 'إنذار باتمان (Dark Pulse)' }
+  ];
+
+  const IDB_NAME = 'batplanner_audio_db';
+  const IDB_STORE = 'tones';
+  const CUSTOM_KEY = 'custom_alarm';
+
   let audioCtx = null;
   let alarmLoopTimer = null;
+  let customAudioEl = null;
+  let customObjectUrl = null;
+  let customBlobCache = null;
 
   function getAudioCtx() {
     if (!audioCtx) {
@@ -24,27 +40,97 @@
   }
 
   /* ------------------------------------------------------------------------
-     1. Classic iPhone "Radar" Style Alarm Ringtone (Clock Suite Only)
+     1. IndexedDB Storage for Custom User Audio Ringtone
      ------------------------------------------------------------------------ */
-  function playIphoneRadarBurst() {
+  function openAudioDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB not supported'));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveCustomAlarmAudio(file) {
+    if (!file) throw new Error('لم يتم اختيار ملف صوتي');
+    const blob = file instanceof Blob ? file : new Blob([file]);
+    const db = await openAudioDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put({ blob, name: file.name || 'نغمة مخصصة' }, CUSTOM_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    customBlobCache = blob;
+    if (customObjectUrl) {
+      URL.revokeObjectURL(customObjectUrl);
+      customObjectUrl = null;
+    }
+    return file.name || 'نغمة مخصصة';
+  }
+
+  async function loadCustomAlarmAudio() {
+    if (customBlobCache) return customBlobCache;
+    try {
+      const db = await openAudioDb();
+      const record = await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(CUSTOM_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+      if (record && record.blob) {
+        customBlobCache = record.blob;
+        return record.blob;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function deleteCustomAlarmAudio() {
+    stopAlarmRing();
+    customBlobCache = null;
+    if (customObjectUrl) {
+      URL.revokeObjectURL(customObjectUrl);
+      customObjectUrl = null;
+    }
+    try {
+      const db = await openAudioDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(CUSTOM_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (_) {}
+  }
+
+  /* ------------------------------------------------------------------------
+     2. Built-in Synthesized Alarm Bursts
+     ------------------------------------------------------------------------ */
+  function playRadarBurst() {
     const ctx = getAudioCtx();
     if (!ctx) return;
-
     try {
       const now = ctx.currentTime;
-      const beatOffsets = [0, 0.16, 0.32, 0.48];
-      beatOffsets.forEach((offset) => {
+      [0, 0.16, 0.32, 0.48].forEach((offset) => {
         const t = now + offset;
-
         const osc1 = ctx.createOscillator();
         const gain1 = ctx.createGain();
         osc1.type = 'sine';
         osc1.frequency.setValueAtTime(1760, t);
-
         gain1.gain.setValueAtTime(0.0001, t);
-        gain1.gain.linearRampToValueAtTime(0.16, t + 0.008);
+        gain1.gain.linearRampToValueAtTime(0.18, t + 0.008);
         gain1.gain.exponentialRampToValueAtTime(0.0001, t + 0.135);
-
         osc1.connect(gain1);
         gain1.connect(ctx.destination);
         osc1.start(t);
@@ -54,11 +140,9 @@
         const gain2 = ctx.createGain();
         osc2.type = 'triangle';
         osc2.frequency.setValueAtTime(2637, t);
-
         gain2.gain.setValueAtTime(0.0001, t);
-        gain2.gain.linearRampToValueAtTime(0.055, t + 0.006);
+        gain2.gain.linearRampToValueAtTime(0.06, t + 0.006);
         gain2.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
-
         osc2.connect(gain2);
         gain2.connect(ctx.destination);
         osc2.start(t);
@@ -67,21 +151,144 @@
     } catch (_) {}
   }
 
-  function startAlarmRing() {
+  function playClassicBurst() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      [0, 0.28, 0.56].forEach((offset, idx) => {
+        const t = now + offset;
+        const freq = idx === 1 ? 1046.5 : 880;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.2, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    } catch (_) {}
+  }
+
+  function playChimeBurst() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const t = now + i * 0.14;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.14, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.58);
+      });
+    } catch (_) {}
+  }
+
+  function playBatmanBurst() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      [0, 0.24].forEach((offset, i) => {
+        const t = now + offset;
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        sub.type = 'sine';
+        osc.frequency.setValueAtTime(i === 0 ? 220 : 196, t);
+        sub.frequency.setValueAtTime(i === 0 ? 110 : 98, t);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(720, t);
+
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+
+        osc.connect(filter);
+        sub.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(t);
+        sub.start(t);
+        osc.stop(t + 0.38);
+        sub.stop(t + 0.38);
+      });
+    } catch (_) {}
+  }
+
+  function playBuiltinBurst(toneId) {
+    if (toneId === 'classic') playClassicBurst();
+    else if (toneId === 'chime') playChimeBurst();
+    else if (toneId === 'batman') playBatmanBurst();
+    else playRadarBurst();
+  }
+
+  async function startAlarmRing(toneId = 'radar', isPreview = false) {
     stopAlarmRing();
-    playIphoneRadarBurst();
-    alarmLoopTimer = setInterval(playIphoneRadarBurst, 1050);
+
+    if (toneId === 'custom') {
+      const blob = await loadCustomAlarmAudio();
+      if (blob) {
+        try {
+          if (!customObjectUrl) customObjectUrl = URL.createObjectURL(blob);
+          customAudioEl = new Audio(customObjectUrl);
+          customAudioEl.loop = !isPreview;
+          customAudioEl.volume = 1;
+          await customAudioEl.play();
+          if (isPreview) {
+            alarmLoopTimer = setTimeout(() => stopAlarmRing(), 4500);
+          }
+          return;
+        } catch (_) {
+          // Fallback to radar if browser blocks or file cannot decode
+        }
+      }
+      toneId = 'radar';
+    }
+
+    const intervalMs = toneId === 'chime' ? 1400 : toneId === 'batman' ? 1200 : 1050;
+    playBuiltinBurst(toneId);
+    if (isPreview) {
+      alarmLoopTimer = setTimeout(() => stopAlarmRing(), 2400);
+    } else {
+      alarmLoopTimer = setInterval(() => playBuiltinBurst(toneId), intervalMs);
+    }
   }
 
   function stopAlarmRing() {
     if (alarmLoopTimer) {
       clearInterval(alarmLoopTimer);
+      clearTimeout(alarmLoopTimer);
       alarmLoopTimer = null;
+    }
+    if (customAudioEl) {
+      try {
+        customAudioEl.pause();
+        customAudioEl.currentTime = 0;
+      } catch (_) {}
+      customAudioEl = null;
     }
   }
 
   /* ------------------------------------------------------------------------
-     2. TextScramble & Soft Custom Cursor
+     3. TextScramble & Soft Custom Cursor
      ------------------------------------------------------------------------ */
   function scrambleText(el, finalText) {
     if (!el) return;
@@ -164,7 +371,11 @@
   }
 
   global.PlannerEffects = {
+    BUILTIN_TONES,
     initAllEffects,
+    saveCustomAlarmAudio,
+    loadCustomAlarmAudio,
+    deleteCustomAlarmAudio,
     startAlarmRing,
     stopAlarmRing,
     scrambleText

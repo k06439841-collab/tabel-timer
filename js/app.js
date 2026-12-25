@@ -30,9 +30,18 @@
   let state = loadData();
   let selectedDayKey = getTodayKey(state.settings.timezone);
   let expandedWeekDayKey = selectedDayKey;
-  let activeView = 'day'; // 'day' | 'week' | 'diet' | 'calories' | 'clock'
-  let activeClockTab = 'timer'; // 'timer' | 'stopwatch'
+  let activeView = 'day'; // 'day' | 'week' | 'diet' | 'calories' | 'clock' | 'settings'
+  let activeClockTab = 'alarms'; // 'alarms' | 'timer' | 'stopwatch'
   let lastJustCompletedId = null;
+
+  // Alarm Wheel & Ringing State
+  let wheelSelectedHour = 8; // 1..12
+  let wheelSelectedMinute = 0; // 0..59
+  let wheelSelectedPeriod = 'am'; // 'am' | 'pm'
+  let editingAlarmId = null;
+  let activeRingingAlarm = null;
+  let previewPlaying = false;
+  let wakeLockSentinel = null;
 
   // Vision scanner state
   let currentPreparedImage = null;
@@ -71,6 +80,8 @@
     dietView: document.getElementById('dietView'),
     caloriesView: document.getElementById('caloriesView'),
     clockView: document.getElementById('clockView'),
+    settingsView: document.getElementById('settingsView'),
+    settingsBackBtn: document.getElementById('settingsBackBtn'),
 
     // Day View
     liveDateText: document.getElementById('liveDateText'),
@@ -147,12 +158,55 @@
     clockHeroPeriod: document.getElementById('clockHeroPeriod'),
     clockTimezoneSelect: document.getElementById('clockTimezoneSelect'),
     clockSubtabs: document.getElementById('clockSubtabs'),
+    clockTabAlarms: document.getElementById('clockTabAlarms'),
     clockTabTimer: document.getElementById('clockTabTimer'),
     clockTabStopwatch: document.getElementById('clockTabStopwatch'),
 
+    // Alarms & Notification Permission & Sound Studio
+    alarmNotifStatus: document.getElementById('alarmNotifStatus'),
+    alarmNotifHint: document.getElementById('alarmNotifHint'),
+    requestNotifBtn: document.getElementById('requestNotifBtn'),
+    testNotifBtn: document.getElementById('testNotifBtn'),
+    alarmForm: document.getElementById('alarmForm'),
+    alarmEditIdInput: document.getElementById('alarmEditIdInput'),
+    alarmFormModeLabel: document.getElementById('alarmFormModeLabel'),
+    alarmCancelEditBtn: document.getElementById('alarmCancelEditBtn'),
+    wheelHour: document.getElementById('wheelHour'),
+    wheelMinute: document.getElementById('wheelMinute'),
+    wheelPeriod: document.getElementById('wheelPeriod'),
+    alarmLabelInput: document.getElementById('alarmLabelInput'),
+    alarmSoundSelect: document.getElementById('alarmSoundSelect'),
+    previewFormSoundBtn: document.getElementById('previewFormSoundBtn'),
+    alarmRepeatInput: document.getElementById('alarmRepeatInput'),
+    alarmSaveBtn: document.getElementById('alarmSaveBtn'),
+    defaultAlarmSoundSelect: document.getElementById('defaultAlarmSoundSelect'),
+    previewDefaultToneBtn: document.getElementById('previewDefaultToneBtn'),
+    customAlarmAudioInput: document.getElementById('customAlarmAudioInput'),
+    customTonePill: document.getElementById('customTonePill'),
+    customToneNameText: document.getElementById('customToneNameText'),
+    removeCustomToneBtn: document.getElementById('removeCustomToneBtn'),
+    alarmList: document.getElementById('alarmList'),
+
+    // Timer & Visual Themes
+    timerCard: document.getElementById('timerCard'),
+    timerStylePills: document.getElementById('timerStylePills'),
+    timerThemeDots: document.getElementById('timerThemeDots'),
     timerRingFill: document.getElementById('timerRingFill'),
     timerDisplay: document.getElementById('timerDisplay'),
     timerLabelDisplay: document.getElementById('timerLabelDisplay'),
+    flipHoursWrap: document.getElementById('flipHoursWrap'),
+    flipHoursSep: document.getElementById('flipHoursSep'),
+    flipHours: document.getElementById('flipHours'),
+    flipMins: document.getElementById('flipMins'),
+    flipSecs: document.getElementById('flipSecs'),
+    timerFlipBarFill: document.getElementById('timerFlipBarFill'),
+    timerFlipLabel: document.getElementById('timerFlipLabel'),
+    timerBarsLabel: document.getElementById('timerBarsLabel'),
+    timerBarsDisplay: document.getElementById('timerBarsDisplay'),
+    timerHudSegments: document.getElementById('timerHudSegments'),
+    timerOrbShell: document.getElementById('timerOrbShell'),
+    timerOrbDisplay: document.getElementById('timerOrbDisplay'),
+    timerOrbLabel: document.getElementById('timerOrbLabel'),
     timerPresets: document.getElementById('timerPresets'),
     timerHoursInput: document.getElementById('timerHoursInput'),
     timerMinsInput: document.getElementById('timerMinsInput'),
@@ -167,11 +221,12 @@
     swResetBtn: document.getElementById('swResetBtn'),
     swLapsList: document.getElementById('swLapsList'),
 
-    // Timer Finished Modal
+    // Alarm / Timer Ringing Modal
     alarmRingModal: document.getElementById('alarmRingModal'),
     alarmRingTag: document.getElementById('alarmRingTag'),
     alarmRingTitle: document.getElementById('alarmRingTitle'),
     alarmRingSub: document.getElementById('alarmRingSub'),
+    alarmSnoozeBtn: document.getElementById('alarmSnoozeBtn'),
     alarmDismissBtn: document.getElementById('alarmDismissBtn'),
 
     // Block Modal
@@ -197,10 +252,18 @@
     mealProteinInput: document.getElementById('mealProteinInput'),
     mealCaloriesInput: document.getElementById('mealCaloriesInput'),
 
-    // Settings Modal
-    settingsModal: document.getElementById('settingsModal'),
+    // Full-Page Settings Controls
     identityForm: document.getElementById('identityForm'),
     masterNameInput: document.getElementById('masterNameInput'),
+    settingsNotifStatus: document.getElementById('settingsNotifStatus'),
+    settingsNotifHint: document.getElementById('settingsNotifHint'),
+    settingsRequestNotifBtn: document.getElementById('settingsRequestNotifBtn'),
+    settingsAlarmSoundSelect: document.getElementById('settingsAlarmSoundSelect'),
+    settingsPreviewToneBtn: document.getElementById('settingsPreviewToneBtn'),
+    settingsCustomAudioInput: document.getElementById('settingsCustomAudioInput'),
+    settingsCustomTonePill: document.getElementById('settingsCustomTonePill'),
+    settingsCustomToneName: document.getElementById('settingsCustomToneName'),
+    settingsRemoveToneBtn: document.getElementById('settingsRemoveToneBtn'),
     apiKeyForm: document.getElementById('apiKeyForm'),
     geminiApiKeyInput: document.getElementById('geminiApiKeyInput'),
     installPwaBtn: document.getElementById('installPwaBtn'),
@@ -359,21 +422,42 @@
   }
 
   function updateLiveClocks() {
-    const { hour24, minute, second, dateStrAr } = getNowParts();
+    const { hour24, minute, second, dateKey, dateStrAr } = getNowParts();
     const periodAr = hour24 >= 12 ? 'م' : 'ص';
     const h12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
 
+    const hasActiveAlarm = (state.alarms || []).some((a) => a.enabled);
     const navDisplay = timerRunning
       ? formatTimerSeconds(timerRemainingSec)
       : `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${periodAr}`;
 
     els.navClockTime.textContent = navDisplay;
-    els.navTimerDot.classList.toggle('hidden', !timerRunning);
+    els.navTimerDot.classList.toggle('hidden', !timerRunning && !hasActiveAlarm);
 
     els.clockHeroDigits.textContent = `${String(h12).padStart(2, '0')}:${String(minute).padStart(2, '0')}:${String(second).padStart(2, '0')}`;
     els.clockHeroPeriod.textContent = periodAr === 'م' ? 'مساءً' : 'صباحاً';
     els.liveDateText.textContent = dateStrAr;
     els.clockHeroDate.textContent = dateStrAr;
+
+    // Check enabled Alarms against selected country timezone
+    const currentHHMM = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    const fireKey = `${dateKey}_${currentHHMM}`;
+    let alarmsMutated = false;
+
+    (state.alarms || []).forEach((alarm) => {
+      if (!alarm.enabled) return;
+      if (alarm.time === currentHHMM && alarm.lastFiredKey !== fireKey) {
+        alarm.lastFiredKey = fireKey;
+        if (!alarm.repeatDaily) alarm.enabled = false;
+        alarmsMutated = true;
+        triggerAlarmAlert(alarm);
+      }
+    });
+
+    if (alarmsMutated) {
+      persist();
+      renderAlarmsList();
+    }
 
     // Check automatic daily/weekly rollover live if midnight passes while app is open
     if (second === 0 && applyAutoRollover(state)) {
@@ -383,36 +467,532 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     Device Notifications Permission & Background Wake Lock
+     ------------------------------------------------------------------------ */
+  async function syncWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    const needLock = timerRunning || (state.alarms || []).some((a) => a.enabled);
+    try {
+      if (needLock && !wakeLockSentinel && document.visibilityState === 'visible') {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      } else if (!needLock && wakeLockSentinel) {
+        await wakeLockSentinel.release();
+        wakeLockSentinel = null;
+      }
+    } catch (_) {}
+  }
+
+  function renderNotificationStatus() {
+    const supported = 'Notification' in window;
+    const perm = supported ? Notification.permission : 'unsupported';
+
+    let badgeText = 'غير مفعّلة';
+    let badgeClass = '';
+    let hintText = 'اسمح للتطبيق بإرسال إشعارات للجهاز عشان المنبه ينبّهك حتى لو كنت في تطبيق تاني.';
+    let btnLabel = 'تفعيل الإذن';
+    let showTest = false;
+
+    if (!supported) {
+      badgeText = 'غير مدعومة';
+      badgeClass = 'denied';
+      hintText = 'على الآيفون: ثبّت التطبيق على الشاشة الرئيسية أولاً (من زر المشاركة) عشان إشعارات الجهاز تتفعل.';
+      btnLabel = 'غير متاح هنا';
+    } else if (perm === 'granted') {
+      badgeText = 'مفعّلة ✓';
+      badgeClass = 'granted';
+      hintText = 'إذن إشعارات الجهاز مفعّل — أي منبه أو مؤقت هيبعتلك إشعار من الجهاز مع النغمة اللي اخترتها.';
+      btnLabel = 'تجربة إشعار';
+      showTest = true;
+    } else if (perm === 'denied') {
+      badgeText = 'محظورة';
+      badgeClass = 'denied';
+      hintText = 'تم حظر الإشعارات — فعّلها من إعدادات المتصفح أو إعدادات الآيفون ← الإشعارات.';
+      btnLabel = 'محظورة من الجهاز';
+    }
+
+    [els.alarmNotifStatus, els.settingsNotifStatus].forEach((el) => {
+      if (!el) return;
+      el.textContent = badgeText;
+      el.className = `notif-status-pill ${badgeClass}`.trim();
+    });
+
+    if (els.alarmNotifHint) els.alarmNotifHint.textContent = hintText;
+    if (els.settingsNotifHint) els.settingsNotifHint.textContent = hintText;
+
+    if (els.requestNotifBtn) {
+      els.requestNotifBtn.classList.toggle('hidden', perm === 'granted');
+      els.requestNotifBtn.disabled = !supported || perm === 'denied';
+      const span = els.requestNotifBtn.querySelector('span');
+      if (span) span.textContent = btnLabel;
+    }
+    if (els.testNotifBtn) els.testNotifBtn.classList.toggle('hidden', !showTest);
+
+    if (els.settingsRequestNotifBtn) {
+      els.settingsRequestNotifBtn.disabled = !supported || perm === 'denied';
+      els.settingsRequestNotifBtn.textContent = btnLabel;
+    }
+  }
+
+  async function sendDeviceNotification(title, body, tag = 'batplanner-alert') {
+    if ('vibrate' in navigator) {
+      try { navigator.vibrate([300, 140, 300, 140, 420]); } catch (_) {}
+    }
+    if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+
+    const options = {
+      body,
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag,
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [300, 140, 300, 140, 420]
+    };
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return true;
+        }
+      }
+      new Notification(title, options);
+      return true;
+    } catch (_) {
+      try {
+        new Notification(title, options);
+        return true;
+      } catch (__) {
+        return false;
+      }
+    }
+  }
+
+  async function handleNotificationAction() {
+    if (!('Notification' in window)) {
+      showToast('على الآيفون: أضف التطبيق للشاشة الرئيسية أولاً لتفعيل إشعارات الجهاز', { duration: 4800 });
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      await sendDeviceNotification('WELCOME MASTER — اختبار المنبه', 'إشعارات الجهاز شغالة بنجاح وجاهزة للمنبهات ✓', 'batplanner-test');
+      showToast('تم إرسال إشعار تجريبي للجهاز ✓', { variant: 'emerald' });
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      showToast('الإشعارات محظورة — اسمح بيها من إعدادات المتصفح أو الجهاز', { duration: 4500 });
+      return;
+    }
+    try {
+      const result = await Notification.requestPermission();
+      renderNotificationStatus();
+      if (result === 'granted') {
+        await sendDeviceNotification('تم تفعيل المنبهات ✓', 'WELCOME MASTER — إشعارات المنبهات مفعّلة على جهازك الآن.', 'batplanner-welcome');
+        showToast('تم تفعيل إذن إشعارات الجهاز بنجاح ✓', { variant: 'emerald' });
+      } else {
+        showToast('لم يتم منح إذن الإشعارات');
+      }
+    } catch (_) {
+      showToast('تعذر طلب إذن الإشعارات من هذا المتصفح');
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Custom & Built-in Alarm Sound Manager
+     ------------------------------------------------------------------------ */
+  function getToneLabel(toneId) {
+    if (toneId === 'custom') {
+      return state.settings.customSoundName
+        ? `نغمتي: ${state.settings.customSoundName}`
+        : 'نغمة مخصصة من الجهاز';
+    }
+    const found = Effects.BUILTIN_TONES.find((t) => t.id === toneId);
+    return found ? found.label : 'رادار الآيفون (Radar)';
+  }
+
+  function resolveEffectiveTone(soundPref) {
+    const pref = soundPref && soundPref !== 'default' ? soundPref : (state.settings.alarmSound || 'radar');
+    if (pref === 'custom' && !state.settings.customSoundName) return 'radar';
+    return pref;
+  }
+
+  function renderSoundSelectors() {
+    const hasCustom = Boolean(state.settings.customSoundName);
+    const defaultTone = state.settings.alarmSound || 'radar';
+
+    const baseOptionsHtml = Effects.BUILTIN_TONES
+      .map((t) => `<option value="${t.id}">${escapeHtml(t.label)}</option>`)
+      .join('') + (hasCustom ? `<option value="custom">🎵 ${escapeHtml(state.settings.customSoundName)}</option>` : '');
+
+    if (els.defaultAlarmSoundSelect) {
+      els.defaultAlarmSoundSelect.innerHTML = baseOptionsHtml;
+      els.defaultAlarmSoundSelect.value = hasCustom || defaultTone !== 'custom' ? defaultTone : 'radar';
+    }
+    if (els.settingsAlarmSoundSelect) {
+      els.settingsAlarmSoundSelect.innerHTML = baseOptionsHtml;
+      els.settingsAlarmSoundSelect.value = hasCustom || defaultTone !== 'custom' ? defaultTone : 'radar';
+    }
+    if (els.alarmSoundSelect) {
+      const prev = els.alarmSoundSelect.value || 'default';
+      els.alarmSoundSelect.innerHTML = `<option value="default">الافتراضي (${escapeHtml(getToneLabel(defaultTone))})</option>` + baseOptionsHtml;
+      els.alarmSoundSelect.value = (prev === 'custom' && !hasCustom) ? 'default' : prev;
+    }
+
+    [els.customTonePill, els.settingsCustomTonePill].forEach((pill) => {
+      if (pill) pill.classList.toggle('hidden', !hasCustom);
+    });
+    if (els.customToneNameText) els.customToneNameText.textContent = state.settings.customSoundName || '—';
+    if (els.settingsCustomToneName) els.settingsCustomToneName.textContent = state.settings.customSoundName || '—';
+  }
+
+  async function handleCustomAudioUpload(file) {
+    if (!file) return;
+    if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(file.name)) {
+      showToast('اختر ملف صوتي صالح (MP3 / M4A / WAV)');
+      return;
+    }
+    try {
+      const savedName = await Effects.saveCustomAlarmAudio(file);
+      state.settings.customSoundName = savedName;
+      state.settings.alarmSound = 'custom';
+      persist();
+      renderSoundSelectors();
+      renderAlarmsList();
+      showToast(`تم حفظ نغمتك: ${savedName} ✓`, { variant: 'emerald' });
+    } catch (_) {
+      showToast('تعذر حفظ الملف الصوتي على الجهاز');
+    }
+  }
+
+  async function handleRemoveCustomAudio() {
+    await Effects.deleteCustomAlarmAudio();
+    state.settings.customSoundName = '';
+    if (state.settings.alarmSound === 'custom') state.settings.alarmSound = 'radar';
+    (state.alarms || []).forEach((a) => {
+      if (a.sound === 'custom') a.sound = 'default';
+    });
+    persist();
+    renderSoundSelectors();
+    renderAlarmsList();
+    showToast('تم إزالة النغمة المخصصة والعودة لنغمة التطبيق');
+  }
+
+  function toggleTonePreview(toneId) {
+    if (previewPlaying) {
+      Effects.stopAlarmRing();
+      previewPlaying = false;
+      updatePreviewButtons();
+      return;
+    }
+    previewPlaying = true;
+    updatePreviewButtons();
+    Effects.startAlarmRing(resolveEffectiveTone(toneId), true);
+    setTimeout(() => {
+      previewPlaying = false;
+      updatePreviewButtons();
+    }, 2600);
+  }
+
+  function updatePreviewButtons() {
+    [els.previewDefaultToneBtn, els.settingsPreviewToneBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.innerHTML = previewPlaying
+        ? '<i class="bi bi-stop-fill"></i><span>إيقاف</span>'
+        : '<i class="bi bi-play-fill"></i><span>تجربة</span>';
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     iPhone 3-Wheel Alarm Picker & Alarms CRUD
+     ------------------------------------------------------------------------ */
+  const WHEEL_ITEM_H = 44;
+
+  function buildIosWheels() {
+    if (!els.wheelHour || !els.wheelMinute || !els.wheelPeriod) return;
+
+    els.wheelHour.innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const val = i + 1;
+      return `<div class="ios-wheel-item" data-val="${val}">${String(val).padStart(2, '0')}</div>`;
+    }).join('');
+
+    els.wheelMinute.innerHTML = Array.from({ length: 60 }, (_, i) => {
+      return `<div class="ios-wheel-item" data-val="${i}">${String(i).padStart(2, '0')}</div>`;
+    }).join('');
+
+    els.wheelPeriod.innerHTML = [
+      { val: 'am', label: 'ص' },
+      { val: 'pm', label: 'م' }
+    ].map((p) => `<div class="ios-wheel-item" data-val="${p.val}">${p.label}</div>`).join('');
+
+    syncWheelSelection('hour', wheelSelectedHour, false);
+    syncWheelSelection('minute', wheelSelectedMinute, false);
+    syncWheelSelection('period', wheelSelectedPeriod, false);
+
+    bindSingleWheel(els.wheelHour, 'hour', Array.from({ length: 12 }, (_, i) => i + 1));
+    bindSingleWheel(els.wheelMinute, 'minute', Array.from({ length: 60 }, (_, i) => i));
+    bindSingleWheel(els.wheelPeriod, 'period', ['am', 'pm']);
+  }
+
+  function bindSingleWheel(wheelEl, type, values) {
+    let scrollTimer = null;
+    wheelEl.addEventListener('scroll', () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const idx = Math.max(0, Math.min(values.length - 1, Math.round(wheelEl.scrollTop / WHEEL_ITEM_H)));
+        setWheelValue(type, values[idx], false);
+      }, 70);
+    }, { passive: true });
+
+    wheelEl.addEventListener('click', (e) => {
+      const item = e.target.closest('.ios-wheel-item');
+      if (!item) return;
+      const raw = item.dataset.val;
+      const val = type === 'period' ? raw : Number(raw);
+      setWheelValue(type, val, true);
+    });
+  }
+
+  function setWheelValue(type, val, smooth = true) {
+    if (type === 'hour') wheelSelectedHour = val;
+    else if (type === 'minute') wheelSelectedMinute = val;
+    else if (type === 'period') wheelSelectedPeriod = val;
+    syncWheelSelection(type, val, smooth);
+  }
+
+  function syncWheelSelection(type, val, smooth = true) {
+    const wheelEl = type === 'hour' ? els.wheelHour : type === 'minute' ? els.wheelMinute : els.wheelPeriod;
+    if (!wheelEl) return;
+    const items = Array.from(wheelEl.querySelectorAll('.ios-wheel-item'));
+    const idx = items.findIndex((el) => String(el.dataset.val) === String(val));
+    items.forEach((el, i) => el.classList.toggle('selected', i === idx));
+    if (idx >= 0) {
+      wheelEl.scrollTo({ top: idx * WHEEL_ITEM_H, behavior: smooth ? 'smooth' : 'auto' });
+    }
+  }
+
+  function stepWheel(type, dir) {
+    if (type === 'hour') {
+      let next = wheelSelectedHour + dir;
+      if (next < 1) next = 12;
+      if (next > 12) next = 1;
+      setWheelValue('hour', next, true);
+    } else if (type === 'minute') {
+      const next = (wheelSelectedMinute + dir + 60) % 60;
+      setWheelValue('minute', next, true);
+    } else if (type === 'period') {
+      setWheelValue('period', wheelSelectedPeriod === 'am' ? 'pm' : 'am', true);
+    }
+  }
+
+  function getWheelTime24() {
+    let h = wheelSelectedHour % 12;
+    if (wheelSelectedPeriod === 'pm') h += 12;
+    return `${String(h).padStart(2, '0')}:${String(wheelSelectedMinute).padStart(2, '0')}`;
+  }
+
+  function setWheelFromTime24(hhmm) {
+    const [hRaw, mRaw] = String(hhmm || '08:00').split(':').map(Number);
+    const period = hRaw >= 12 ? 'pm' : 'am';
+    const h12 = hRaw % 12 === 0 ? 12 : hRaw % 12;
+    setWheelValue('hour', h12, true);
+    setWheelValue('minute', mRaw || 0, true);
+    setWheelValue('period', period, true);
+  }
+
+  function resetAlarmForm() {
+    editingAlarmId = null;
+    if (els.alarmEditIdInput) els.alarmEditIdInput.value = '';
+    if (els.alarmFormModeLabel) els.alarmFormModeLabel.textContent = 'إضافة منبه جديد';
+    if (els.alarmCancelEditBtn) els.alarmCancelEditBtn.classList.add('hidden');
+    if (els.alarmLabelInput) els.alarmLabelInput.value = '';
+    if (els.alarmSoundSelect) els.alarmSoundSelect.value = 'default';
+    if (els.alarmRepeatInput) els.alarmRepeatInput.checked = true;
+    if (els.alarmSaveBtn) els.alarmSaveBtn.innerHTML = '<i class="bi bi-plus-lg"></i><span>حفظ المنبه</span>';
+    renderAlarmsList();
+  }
+
+  function startEditAlarm(alarmId) {
+    const alarm = (state.alarms || []).find((a) => a.id === alarmId);
+    if (!alarm) return;
+    editingAlarmId = alarm.id;
+    els.alarmEditIdInput.value = alarm.id;
+    els.alarmFormModeLabel.textContent = `تعديل منبه ${formatTime12Ar(alarm.time)}`;
+    els.alarmCancelEditBtn.classList.remove('hidden');
+    els.alarmLabelInput.value = alarm.label || '';
+    els.alarmSoundSelect.value = alarm.sound || 'default';
+    els.alarmRepeatInput.checked = Boolean(alarm.repeatDaily);
+    els.alarmSaveBtn.innerHTML = '<i class="bi bi-check-lg"></i><span>تحديث المنبه</span>';
+    setWheelFromTime24(alarm.time);
+    renderAlarmsList();
+    els.alarmForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function renderAlarmsList() {
+    if (!els.alarmList) return;
+    const alarms = [...(state.alarms || [])].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+    if (alarms.length === 0) {
+      els.alarmList.innerHTML = '<li class="glass-card empty-state"><h3>مفيش منبهات مضافة لسه</h3><p>حرّك العجلة فوق واضغط «حفظ المنبه» — وفعّل إذن الإشعارات عشان ينبّهك في وقته.</p></li>';
+      syncWakeLock();
+      return;
+    }
+
+    els.alarmList.innerHTML = alarms.map((a) => {
+      const soundLabel = a.sound === 'default'
+        ? getToneLabel(state.settings.alarmSound || 'radar')
+        : getToneLabel(a.sound);
+      return `
+        <li class="glass-card alarm-row ${a.enabled ? '' : 'is-off'} ${editingAlarmId === a.id ? 'is-editing' : ''}">
+          <button type="button" class="alarm-info-clickable" data-alarm-edit="${a.id}" title="اضغط للتعديل">
+            <div class="alarm-time-big mono">${formatTime12Ar(a.time)}</div>
+            <div class="alarm-meta">${escapeHtml(a.label || 'منبه')} • ${a.repeatDaily ? 'يومياً' : 'مرة واحدة'} • 🎵 ${escapeHtml(soundLabel)}</div>
+          </button>
+          <div class="alarm-controls">
+            <button type="button" class="toggle-switch ${a.enabled ? 'on' : ''}" data-alarm-toggle="${a.id}" aria-label="تفعيل أو إيقاف المنبه"></button>
+            <button type="button" class="card-action-btn delete-btn" data-alarm-del="${a.id}" title="حذف" aria-label="حذف المنبه">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </li>
+      `;
+    }).join('');
+    syncWakeLock();
+  }
+
+  function triggerAlarmAlert(alarm) {
+    activeRingingAlarm = alarm;
+    const timeStr = formatTime12Ar(alarm.time);
+    const label = alarm.label || 'حان وقت المنبه!';
+    els.alarmRingTag.textContent = 'المنبه';
+    els.alarmRingTitle.textContent = label;
+    els.alarmRingSub.textContent = timeStr;
+    if (els.alarmSnoozeBtn) els.alarmSnoozeBtn.classList.remove('hidden');
+    openModal(els.alarmRingModal);
+
+    const tone = resolveEffectiveTone(alarm.sound);
+    Effects.startAlarmRing(tone, false);
+    sendDeviceNotification(`⏰ منبه — ${label}`, `الساعة الآن ${timeStr}`, `alarm-${alarm.id}`);
+  }
+
   function triggerTimerFinishedAlert() {
+    activeRingingAlarm = null;
     const label = els.timerNameInput.value.trim() || 'انتهى وقت المؤقت!';
     els.alarmRingTag.textContent = 'المؤقت';
     els.alarmRingTitle.textContent = label;
     els.alarmRingSub.textContent = '00:00';
+    if (els.alarmSnoozeBtn) els.alarmSnoozeBtn.classList.add('hidden');
     openModal(els.alarmRingModal);
-    Effects.startAlarmRing();
+
+    const tone = resolveEffectiveTone('default');
+    Effects.startAlarmRing(tone, false);
+    sendDeviceNotification(`⏳ انتهى المؤقت — ${label}`, 'انتهى الوقت المحدد للمؤقت الآن!', 'timer-finished');
+  }
+
+  function snoozeActiveAlarm() {
+    if (!activeRingingAlarm) {
+      dismissAlarmModal();
+      return;
+    }
+    const snoozeTime = addMinutesToTime(activeRingingAlarm.time, 5);
+    state.alarms.push({
+      id: uid('alm'),
+      time: snoozeTime,
+      label: `${activeRingingAlarm.label || 'منبه'} (غفوة)`,
+      enabled: true,
+      repeatDaily: false,
+      sound: activeRingingAlarm.sound || 'default',
+      lastFiredKey: ''
+    });
+    persist();
+    renderAlarmsList();
+    dismissAlarmModal();
+    showToast(`تم تأجيل المنبه 5 دقائق إلى ${formatTime12Ar(snoozeTime)}`, { variant: 'emerald' });
   }
 
   function dismissAlarmModal() {
+    activeRingingAlarm = null;
+    previewPlaying = false;
+    updatePreviewButtons();
     Effects.stopAlarmRing();
     closeModal(els.alarmRingModal);
   }
 
   /* ------------------------------------------------------------------------
-     Timer & Stopwatch Logic
+     Timer Themes, Visual Shapes & Stopwatch Logic
      ------------------------------------------------------------------------ */
+  function buildTimerHudSegments() {
+    if (!els.timerHudSegments) return;
+    els.timerHudSegments.innerHTML = Array.from({ length: 20 }, () => '<span class="hud-seg"></span>').join('');
+  }
+
+  function applyTimerAppearance() {
+    if (!els.timerCard) return;
+    const style = state.settings.timerStyle || 'ring';
+    const theme = state.settings.timerTheme || 'obsidian';
+
+    els.timerCard.className = `glass-card timer-card timer-theme-${theme} timer-style-${style}`;
+
+    if (els.timerStylePills) {
+      els.timerStylePills.querySelectorAll('[data-timer-style]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.timerStyle === style);
+      });
+    }
+    if (els.timerThemeDots) {
+      els.timerThemeDots.querySelectorAll('[data-timer-theme]').forEach((dot) => {
+        dot.classList.toggle('active', dot.dataset.timerTheme === theme);
+      });
+    }
+  }
+
   function renderTimerUI() {
     const circumference = 2 * Math.PI * 96;
     const ratio = timerTotalSec > 0 ? Math.max(0, Math.min(1, timerRemainingSec / timerTotalSec)) : 0;
-    els.timerRingFill.style.strokeDashoffset = (circumference * (1 - ratio)).toFixed(2);
-    els.timerRingFill.classList.toggle('running', timerRunning);
-    els.timerDisplay.textContent = formatTimerSeconds(timerRemainingSec);
-
+    const formatted = formatTimerSeconds(timerRemainingSec);
     const customName = els.timerNameInput.value.trim();
-    els.timerLabelDisplay.textContent = customName || (timerRunning ? 'المؤقت شغال...' : 'مؤقت جاهز');
+    const labelText = customName || (timerRunning ? 'المؤقت شغال...' : 'مؤقت جاهز');
+
+    // Style 1: Ring
+    if (els.timerRingFill) {
+      els.timerRingFill.style.strokeDashoffset = (circumference * (1 - ratio)).toFixed(2);
+      els.timerRingFill.classList.toggle('running', timerRunning);
+    }
+    if (els.timerDisplay) els.timerDisplay.textContent = formatted;
+    if (els.timerLabelDisplay) els.timerLabelDisplay.textContent = labelText;
+
+    // Style 2: Flip Clock
+    const totalCeil = Math.max(0, Math.ceil(timerRemainingSec));
+    const hrs = Math.floor(totalCeil / 3600);
+    const mins = Math.floor((totalCeil % 3600) / 60);
+    const secs = totalCeil % 60;
+    if (els.flipHoursWrap) els.flipHoursWrap.classList.toggle('hidden', hrs === 0);
+    if (els.flipHoursSep) els.flipHoursSep.classList.toggle('hidden', hrs === 0);
+    if (els.flipHours) els.flipHours.textContent = String(hrs).padStart(2, '0');
+    if (els.flipMins) els.flipMins.textContent = String(mins).padStart(2, '0');
+    if (els.flipSecs) els.flipSecs.textContent = String(secs).padStart(2, '0');
+    if (els.timerFlipBarFill) els.timerFlipBarFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+    if (els.timerFlipLabel) els.timerFlipLabel.textContent = labelText;
+
+    // Style 3: HUD Segmented Bars
+    if (els.timerBarsDisplay) els.timerBarsDisplay.textContent = formatted;
+    if (els.timerBarsLabel) els.timerBarsLabel.textContent = labelText;
+    if (els.timerHudSegments) {
+      const litCount = Math.round(ratio * 20);
+      els.timerHudSegments.querySelectorAll('.hud-seg').forEach((seg, i) => {
+        seg.classList.toggle('active', i < litCount);
+      });
+    }
+
+    // Style 4: Minimal Breathing Orb
+    if (els.timerOrbDisplay) els.timerOrbDisplay.textContent = formatted;
+    if (els.timerOrbLabel) els.timerOrbLabel.textContent = labelText;
+    if (els.timerOrbShell) els.timerOrbShell.classList.toggle('running', timerRunning);
 
     els.timerStartPauseBtn.innerHTML = timerRunning
       ? '<i class="bi bi-pause-fill"></i><span>إيقاف مؤقت</span>'
       : '<i class="bi bi-play-fill"></i><span>ابدأ</span>';
+
+    syncWakeLock();
   }
 
   function setTimerFromInputs() {
@@ -511,8 +1091,23 @@
     els.clockSubtabs.querySelectorAll('.clock-tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.clockTab === tab);
     });
+    if (els.clockTabAlarms) els.clockTabAlarms.classList.toggle('hidden', tab !== 'alarms');
     els.clockTabTimer.classList.toggle('hidden', tab !== 'timer');
     els.clockTabStopwatch.classList.toggle('hidden', tab !== 'stopwatch');
+    if (tab === 'alarms') {
+      renderNotificationStatus();
+      renderSoundSelectors();
+      renderAlarmsList();
+      setTimeout(() => {
+        syncWheelSelection('hour', wheelSelectedHour, false);
+        syncWheelSelection('minute', wheelSelectedMinute, false);
+        syncWheelSelection('period', wheelSelectedPeriod, false);
+      }, 20);
+    }
+    if (tab === 'timer') {
+      applyTimerAppearance();
+      renderTimerUI();
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -967,6 +1562,10 @@
     renderWeekAccordion();
     renderDietPage();
     renderScannedHistory();
+    renderNotificationStatus();
+    renderSoundSelectors();
+    renderAlarmsList();
+    applyTimerAppearance();
     renderTimerUI();
     renderStopwatchUI();
   }
@@ -1331,20 +1930,27 @@
     els.viewDietBtn.classList.toggle('active', view === 'diet');
     els.viewCaloriesBtn.classList.toggle('active', view === 'calories');
     els.viewClockBtn.classList.toggle('active', view === 'clock');
+    els.settingsBtn.classList.toggle('active', view === 'settings');
 
     els.dayView.classList.toggle('hidden', view !== 'day');
     els.weekView.classList.toggle('hidden', view !== 'week');
     els.dietView.classList.toggle('hidden', view !== 'diet');
     els.caloriesView.classList.toggle('hidden', view !== 'calories');
     els.clockView.classList.toggle('hidden', view !== 'clock');
+    if (els.settingsView) els.settingsView.classList.toggle('hidden', view !== 'settings');
 
     if (view === 'week') renderWeekAccordion();
     if (view === 'day') renderAll(false);
     if (view === 'diet') renderDietPage();
     if (view === 'calories') renderScannedHistory();
     if (view === 'clock') {
-      renderTimerUI();
+      switchClockSubtab(activeClockTab);
       renderStopwatchUI();
+    }
+    if (view === 'settings') {
+      renderMasterIdentity();
+      renderNotificationStatus();
+      renderSoundSelectors();
     }
   }
 
@@ -1384,6 +1990,151 @@
       const btn = e.target.closest('[data-clock-tab]');
       if (!btn) return;
       switchClockSubtab(btn.dataset.clockTab);
+    });
+
+    // Alarms: Notification Permission + iPhone Wheel + Custom Sounds
+    els.requestNotifBtn?.addEventListener('click', handleNotificationAction);
+    els.testNotifBtn?.addEventListener('click', handleNotificationAction);
+    els.settingsRequestNotifBtn?.addEventListener('click', handleNotificationAction);
+
+    document.querySelectorAll('.wheel-step-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stepWheel(btn.dataset.wheel, Number(btn.dataset.dir) || 1);
+      });
+    });
+
+    els.alarmCancelEditBtn?.addEventListener('click', resetAlarmForm);
+
+    els.alarmForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const time24 = getWheelTime24();
+      const label = els.alarmLabelInput.value.trim() || 'منبه';
+      const sound = els.alarmSoundSelect.value || 'default';
+      const repeatDaily = els.alarmRepeatInput.checked;
+
+      if (editingAlarmId) {
+        const idx = state.alarms.findIndex((a) => a.id === editingAlarmId);
+        if (idx !== -1) {
+          state.alarms[idx] = {
+            ...state.alarms[idx],
+            time: time24,
+            label,
+            sound,
+            repeatDaily,
+            enabled: true,
+            lastFiredKey: ''
+          };
+          showToast(`تم تحديث المنبه لـ ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
+        }
+      } else {
+        state.alarms.push({
+          id: uid('alm'),
+          time: time24,
+          label,
+          sound,
+          repeatDaily,
+          enabled: true,
+          lastFiredKey: ''
+        });
+        showToast(`تم ضبط منبه ${formatTime12Ar(time24)} ✓`, { variant: 'emerald' });
+      }
+
+      persist();
+      resetAlarmForm();
+      updateLiveClocks();
+    });
+
+    els.alarmList?.addEventListener('click', (e) => {
+      const toggleBtn = e.target.closest('[data-alarm-toggle]');
+      if (toggleBtn) {
+        const alarm = state.alarms.find((a) => a.id === toggleBtn.dataset.alarmToggle);
+        if (alarm) {
+          alarm.enabled = !alarm.enabled;
+          alarm.lastFiredKey = '';
+          persist();
+          renderAlarmsList();
+          updateLiveClocks();
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-alarm-del]');
+      if (delBtn) {
+        const idx = state.alarms.findIndex((a) => a.id === delBtn.dataset.alarmDel);
+        if (idx !== -1) {
+          const [removed] = state.alarms.splice(idx, 1);
+          if (editingAlarmId === removed.id) resetAlarmForm();
+          persist();
+          renderAlarmsList();
+          updateLiveClocks();
+          showToast('تم حذف المنبه', {
+            undoFn: () => {
+              state.alarms.splice(idx, 0, removed);
+              persist();
+              renderAlarmsList();
+              updateLiveClocks();
+            }
+          });
+        }
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-alarm-edit]');
+      if (editBtn) startEditAlarm(editBtn.dataset.alarmEdit);
+    });
+
+    // Sound Selectors & Custom Audio Upload (Synced between Alarms & Settings)
+    [els.defaultAlarmSoundSelect, els.settingsAlarmSoundSelect].forEach((sel) => {
+      sel?.addEventListener('change', () => {
+        state.settings.alarmSound = sel.value || 'radar';
+        persist();
+        renderSoundSelectors();
+        renderAlarmsList();
+        showToast(`تم تغيير النغمة إلى: ${getToneLabel(state.settings.alarmSound)}`, { variant: 'emerald' });
+      });
+    });
+
+    els.previewFormSoundBtn?.addEventListener('click', () => toggleTonePreview(els.alarmSoundSelect?.value || 'default'));
+    els.previewDefaultToneBtn?.addEventListener('click', () => toggleTonePreview(state.settings.alarmSound || 'radar'));
+    els.settingsPreviewToneBtn?.addEventListener('click', () => toggleTonePreview(state.settings.alarmSound || 'radar'));
+
+    [els.customAlarmAudioInput, els.settingsCustomAudioInput].forEach((inp) => {
+      inp?.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleCustomAudioUpload(file);
+        e.target.value = '';
+      });
+    });
+
+    els.removeCustomToneBtn?.addEventListener('click', handleRemoveCustomAudio);
+    els.settingsRemoveToneBtn?.addEventListener('click', handleRemoveCustomAudio);
+
+    els.alarmSnoozeBtn?.addEventListener('click', snoozeActiveAlarm);
+
+    // Timer Appearance (Visual Shapes & Color Themes)
+    els.timerStylePills?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-timer-style]');
+      if (!btn) return;
+      state.settings.timerStyle = btn.dataset.timerStyle;
+      persist();
+      applyTimerAppearance();
+      renderTimerUI();
+    });
+
+    els.timerThemeDots?.addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-timer-theme]');
+      if (!dot) return;
+      state.settings.timerTheme = dot.dataset.timerTheme;
+      persist();
+      applyTimerAppearance();
+      renderTimerUI();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncWakeLock();
+        updateLiveClocks();
+      }
     });
 
     // Timer & Stopwatch
@@ -1583,8 +2334,9 @@
 
     els.analyzeFoodBtn.addEventListener('click', runFoodScan);
     els.openAiSettingsBtn.addEventListener('click', () => {
-      openModal(els.settingsModal);
-      setTimeout(() => els.geminiApiKeyInput.focus(), 60);
+      switchView('settings');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => els.geminiApiKeyInput?.focus(), 120);
     });
 
     els.portionPills.addEventListener('click', (e) => {
@@ -1624,8 +2376,18 @@
       }
     });
 
-    // Settings
-    els.settingsBtn.addEventListener('click', () => openModal(els.settingsModal));
+    // Full-Page Settings View Navigation & Forms
+    els.settingsBtn.addEventListener('click', () => {
+      const next = activeView === 'settings' ? 'day' : 'settings';
+      switchView(next);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    els.settingsBackBtn?.addEventListener('click', () => {
+      switchView('day');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
     els.blockForm.addEventListener('submit', handleBlockFormSubmit);
 
     els.identityForm.addEventListener('submit', (e) => {
@@ -1636,7 +2398,6 @@
       persist();
       renderMasterIdentity();
       els.masterNameInput.blur();
-      closeModal(els.settingsModal);
       switchView('day');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast(`WELCOME MASTER ${val}`, { variant: 'emerald' });
@@ -1678,7 +2439,8 @@
           applyAutoRollover(state);
           persist();
           populateTimezoneSelect();
-          closeModal(els.settingsModal);
+          switchView('day');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           renderAll(true);
           updateLiveClocks();
           showToast('تم استرجاع النسخة الاحتياطية ✓', { variant: 'emerald' });
@@ -1691,11 +2453,13 @@
     });
 
     els.clearAllDataBtn.addEventListener('click', () => {
+      if (!window.confirm('هل أنت متأكد من مسح كل المواعيد والوجبات والمنبهات والبدء من الصفر؟')) return;
       const keepSettings = { ...state.settings };
       state = createEmptyWeek();
       state.settings = keepSettings;
       persist();
-      closeModal(els.settingsModal);
+      switchView('day');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       renderAll(true);
       showToast('تم مسح الكل — ابدأ من الصفر الآن');
     });
@@ -1707,8 +2471,8 @@
       });
     });
 
-    [els.blockModal, els.mealModal, els.settingsModal].forEach((modal) => {
-      modal.addEventListener('click', (e) => {
+    [els.blockModal, els.mealModal].forEach((modal) => {
+      modal?.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal);
       });
     });
@@ -1719,8 +2483,8 @@
           dismissAlarmModal();
           return;
         }
-        [els.blockModal, els.mealModal, els.settingsModal].forEach((m) => {
-          if (!m.classList.contains('hidden')) closeModal(m);
+        [els.blockModal, els.mealModal].forEach((m) => {
+          if (m && !m.classList.contains('hidden')) closeModal(m);
         });
         return;
       }
@@ -1763,12 +2527,10 @@
             await deferredInstallPrompt.userChoice;
           } catch (_) {}
           deferredInstallPrompt = null;
-          closeModal(els.settingsModal);
           return;
         }
 
         const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        closeModal(els.settingsModal);
         if (isIos) {
           showToast('للآيفون: اضغط زر المشاركة (⬆) في Safari ثم اختر «إضافة إلى الشاشة الرئيسية»', { duration: 5500 });
         } else {
@@ -1781,6 +2543,8 @@
   function init() {
     Effects.initAllEffects();
     populateTimezoneSelect();
+    buildIosWheels();
+    buildTimerHudSegments();
     bindEvents();
     initPWA();
     renderAll(true);

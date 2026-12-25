@@ -3,7 +3,7 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v15';
+const CACHE_NAME = 'kareem-batplanner-pwa-v16';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -77,6 +77,18 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => cached);
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
     })
   );
 });
