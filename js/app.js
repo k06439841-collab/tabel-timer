@@ -32,7 +32,7 @@
   const HERO_EMBLEMS = {
     batman: '<svg viewBox="0 0 726 252.17" fill="currentColor"><path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/></svg>',
     light: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 4l7.5 18.5L58 30l-18.5 7.5L32 56l-7.5-18.5L6 30l18.5-7.5L32 4z"/></svg>',
-    spiderman: '<svg viewBox="0 0 100 100" fill="currentColor"><circle cx="50" cy="34" r="10"/><ellipse cx="50" cy="60" rx="13" ry="18"/><path d="M40 38L16 18M40 46L10 42M41 56L12 68M43 66L22 90M60 38L84 18M60 46L90 42M59 56L88 68M57 66L78 90" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/></svg>',
+    spiderman: '<svg viewBox="0 0 200 290" fill="currentColor" aria-hidden="true"><path d="M94 52C90 58 89 65 89 72C86 76 85 83 89 89C83 98 81 114 84 134C87 156 93 176 96 189L100 185L104 189C107 176 113 156 116 134C119 114 117 98 111 89C115 83 114 76 111 72C111 65 110 58 106 52C105 58 103 62 100 62C97 62 95 58 94 52Z"/><path d="M90 73L66 56L72 6L55 58L88 80Z"/><path d="M110 73L134 56L128 6L145 58L112 80Z"/><path d="M88 79L44 76L51 20L32 82L87 86Z"/><path d="M112 79L156 76L149 20L168 82L113 86Z"/><path d="M87 86L20 120L60 250L34 128L88 94Z"/><path d="M113 86L180 120L140 250L166 128L112 94Z"/><path d="M89 94L42 150L82 282L56 154L91 102Z"/><path d="M111 94L158 150L118 282L144 154L109 102Z"/></svg>',
     ironman: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6"><circle cx="50" cy="50" r="38"/><polygon points="50,20 77,68 23,68" fill="currentColor" opacity="0.22"/><polygon points="50,26 72,65 28,65" stroke-width="5"/><circle cx="50" cy="53" r="8" fill="currentColor"/></svg>',
     emerald: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7"><circle cx="50" cy="50" r="24"/><path d="M22 20h56M22 80h56" stroke-linecap="round" stroke-width="9"/></svg>',
     royal: '<svg viewBox="0 0 100 100" fill="currentColor"><path d="M18 22l18 14 14-16 14 16 18-14-6 44L50 86 24 66z"/></svg>'
@@ -465,8 +465,16 @@
     }
   }
 
+  let activeToastTimer = null;
+
   function showToast(message, options = {}) {
-    const { variant = 'default', undoFn = null, duration = 3200 } = options;
+    const { variant = 'default', undoFn = null, duration = 2600 } = options;
+    if (activeToastTimer) {
+      clearTimeout(activeToastTimer);
+      activeToastTimer = null;
+    }
+    if (els.toastStack) els.toastStack.innerHTML = '';
+
     const toast = document.createElement('div');
     toast.className = `toast ${variant === 'emerald' ? 'toast-emerald' : ''}`;
     const icon = variant === 'emerald' ? 'bi-check-circle-fill' : 'bi-info-circle';
@@ -476,7 +484,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'toast-undo-btn';
-      btn.textContent = 'تراجع';
+      btn.textContent = getCurLang() === 'en' ? 'Undo' : 'تراجع';
       btn.addEventListener('click', () => {
         undoFn();
         toast.remove();
@@ -485,11 +493,12 @@
     }
 
     els.toastStack.appendChild(toast);
-    setTimeout(() => {
+    activeToastTimer = setTimeout(() => {
       toast.style.opacity = '0';
       toast.style.transform = 'translateY(8px)';
-      toast.style.transition = 'all 0.25s ease';
-      setTimeout(() => toast.remove(), 260);
+      toast.style.transition = 'all 0.22s ease';
+      setTimeout(() => toast.remove(), 240);
+      activeToastTimer = null;
     }, duration);
   }
 
@@ -1984,14 +1993,18 @@
       const isToday = key === todayKey;
       const isSel = key === calSelectedDate;
 
-      const hasBirthday = evs.some((e) => e.type === 'birthday');
-      const otherEvs = evs.filter((e) => e.type !== 'birthday');
-
       let markerHtml = '<span class="cal-dots-row"></span>';
-      if (hasBirthday || otherEvs.length) {
-        const cakePart = hasBirthday ? '<span class="cal-cake-icon" aria-label="عيد ميلاد">🎂</span>' : '';
-        const dotsPart = otherEvs.slice(0, hasBirthday ? 2 : 3).map((e) => `<span class="cal-dot type-${e.type}"></span>`).join('');
-        markerHtml = `<span class="cal-dots-row">${cakePart}${dotsPart}</span>`;
+      if (evs.length) {
+        const uniqueIcons = [];
+        evs.forEach((ev) => {
+          const meta = CAL_TYPE_META[ev.type] || CAL_TYPE_META.occasion;
+          if (!uniqueIcons.includes(meta.icon)) uniqueIcons.push(meta.icon);
+        });
+        const iconsHtml = uniqueIcons
+          .slice(0, 2)
+          .map((ic) => `<span class="cal-event-mini-icon">${ic}</span>`)
+          .join('');
+        markerHtml = `<span class="cal-dots-row">${iconsHtml}</span>`;
       }
 
       cells.push(`
@@ -2594,9 +2607,19 @@
     renderAll(false);
   }
 
+  function syncNavHeightVar() {
+    if (!els.navbar) return;
+    const h = Math.ceil(els.navbar.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--nav-h', `${h}px`);
+  }
+
   function switchView(view) {
     activeView = view;
-    document.body.classList.toggle('view-calories', view === 'calories');
+    const isCalChat = view === 'calories';
+    document.documentElement.classList.toggle('view-calories', isCalChat);
+    document.body.classList.toggle('view-calories', isCalChat);
+    syncNavHeightVar();
+    if (isCalChat) window.scrollTo(0, 0);
     els.viewDayBtn.classList.toggle('active', view === 'day');
     els.viewWeekBtn.classList.toggle('active', view === 'week');
     els.viewDietBtn.classList.toggle('active', view === 'diet');
@@ -2632,6 +2655,7 @@
      Event Bindings
      ------------------------------------------------------------------------ */
   function bindEvents() {
+    window.addEventListener('resize', syncNavHeightVar, { passive: true });
     window.addEventListener('scroll', () => {
       const y = window.scrollY;
       els.navbar.classList.toggle('scrolled', y > 20);
@@ -3500,6 +3524,7 @@
       activeChatId = state.chatThreads[0].id;
     }
     renderAll(true);
+    syncNavHeightVar();
     updateLiveClocks();
     setInterval(updateLiveClocks, 1000);
     initCloudSync();
