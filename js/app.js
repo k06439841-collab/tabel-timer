@@ -1031,6 +1031,7 @@
   function setTimerFullscreen(active) {
     timerFullscreen = Boolean(active);
     if (!els.timerStageShell) return;
+    document.body.classList.toggle('timer-focus-active', timerFullscreen);
     els.timerStageShell.classList.toggle('is-fullscreen', timerFullscreen);
     els.timerFocusExitBtn?.classList.toggle('hidden', !timerFullscreen);
     els.timerFocusControls?.classList.toggle('hidden', !timerFullscreen);

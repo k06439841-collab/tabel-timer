@@ -3,7 +3,7 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v17';
+const CACHE_NAME = 'kareem-batplanner-pwa-v18';
 const CORE_ASSETS = [
   './',
   './index.html',
