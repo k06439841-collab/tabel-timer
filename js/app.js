@@ -187,26 +187,36 @@
     removeCustomToneBtn: document.getElementById('removeCustomToneBtn'),
     alarmList: document.getElementById('alarmList'),
 
-    // Timer & Visual Themes
+    // Timer & Curated Themes
     timerCard: document.getElementById('timerCard'),
     timerStylePills: document.getElementById('timerStylePills'),
-    timerThemeDots: document.getElementById('timerThemeDots'),
+    timerFocusBtn: document.getElementById('timerFocusBtn'),
+    timerStageShell: document.getElementById('timerStageShell'),
+    timerFocusExitBtn: document.getElementById('timerFocusExitBtn'),
+    timerFocusControls: document.getElementById('timerFocusControls'),
+    timerFocusToggleBtn: document.getElementById('timerFocusToggleBtn'),
+    timerFocusResetBtn: document.getElementById('timerFocusResetBtn'),
+
+    batmanTimerFrame: document.getElementById('batmanTimerFrame'),
+    batmanRingFill: document.getElementById('batmanRingFill'),
+    batmanTimerDisplay: document.getElementById('batmanTimerDisplay'),
+    batmanTimerDate: document.getElementById('batmanTimerDate'),
+    batmanTimerStatus: document.getElementById('batmanTimerStatus'),
+
+    pixelTimerStage: document.getElementById('pixelTimerStage'),
+    pixelTomatoSvg: document.getElementById('pixelTomatoSvg'),
+    pixelDigitsSvg: document.getElementById('pixelDigitsSvg'),
+    pixelDatePill: document.getElementById('pixelDatePill'),
+    pixelTimerStatus: document.getElementById('pixelTimerStatus'),
+
+    flipHoursBadge: document.getElementById('flipHoursBadge'),
+    flipMins: document.getElementById('flipMins'),
+    flipSecs: document.getElementById('flipSecs'),
+    timerFlipLabel: document.getElementById('timerFlipLabel'),
+
     timerRingFill: document.getElementById('timerRingFill'),
     timerDisplay: document.getElementById('timerDisplay'),
     timerLabelDisplay: document.getElementById('timerLabelDisplay'),
-    flipHoursWrap: document.getElementById('flipHoursWrap'),
-    flipHoursSep: document.getElementById('flipHoursSep'),
-    flipHours: document.getElementById('flipHours'),
-    flipMins: document.getElementById('flipMins'),
-    flipSecs: document.getElementById('flipSecs'),
-    timerFlipBarFill: document.getElementById('timerFlipBarFill'),
-    timerFlipLabel: document.getElementById('timerFlipLabel'),
-    timerBarsLabel: document.getElementById('timerBarsLabel'),
-    timerBarsDisplay: document.getElementById('timerBarsDisplay'),
-    timerHudSegments: document.getElementById('timerHudSegments'),
-    timerOrbShell: document.getElementById('timerOrbShell'),
-    timerOrbDisplay: document.getElementById('timerOrbDisplay'),
-    timerOrbLabel: document.getElementById('timerOrbLabel'),
     timerPresets: document.getElementById('timerPresets'),
     timerHoursInput: document.getElementById('timerHoursInput'),
     timerMinsInput: document.getElementById('timerMinsInput'),
@@ -214,6 +224,13 @@
     timerNameInput: document.getElementById('timerNameInput'),
     timerStartPauseBtn: document.getElementById('timerStartPauseBtn'),
     timerResetBtn: document.getElementById('timerResetBtn'),
+
+    // Confirm Delete Modal
+    confirmDeleteModal: document.getElementById('confirmDeleteModal'),
+    confirmDeleteTitle: document.getElementById('confirmDeleteTitle'),
+    confirmDeleteMsg: document.getElementById('confirmDeleteMsg'),
+    confirmDeleteCancelBtn: document.getElementById('confirmDeleteCancelBtn'),
+    confirmDeleteOkBtn: document.getElementById('confirmDeleteOkBtn'),
 
     stopwatchDisplay: document.getElementById('stopwatchDisplay'),
     swStartPauseBtn: document.getElementById('swStartPauseBtn'),
@@ -919,78 +936,174 @@
   }
 
   /* ------------------------------------------------------------------------
-     Timer Themes, Visual Shapes & Stopwatch Logic
+     Timer Curated Themes (Batman, Pixel Tomato, Vertical Flip, Ring)
      ------------------------------------------------------------------------ */
-  function buildTimerHudSegments() {
-    if (!els.timerHudSegments) return;
-    els.timerHudSegments.innerHTML = Array.from({ length: 20 }, () => '<span class="hud-seg"></span>').join('');
+  const PIXEL_FONT_5X7 = {
+    '0': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+    '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    '2': ['01110', '10001', '00001', '00110', '01000', '10000', '11111'],
+    '3': ['01110', '10001', '00001', '00110', '00001', '10001', '01110'],
+    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+    '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+    '6': ['01110', '10000', '11110', '10001', '10001', '10001', '01110'],
+    '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+    '9': ['01110', '10001', '10001', '01111', '00001', '10001', '01110']
+  };
+
+  // 12x11 Pixel-Art Tomato Map (g=green stem, r=deep crimson, h=specular grey pixel)
+  const PIXEL_TOMATO_MAP = [
+    '.....gg.....',
+    '...gggggg...',
+    '..rrgggggr..',
+    '.rrrrrrrrrr.',
+    '.rrhrhrrrrr.',
+    'rrhrrrrrrrrr',
+    'rrrrrrrrrrrr',
+    'rrrrrrrrrrrr',
+    '.rrrrrrrrrr.',
+    '..rrrrrrrr..',
+    '...rrrrrr...'
+  ];
+
+  let timerFullscreen = false;
+  let lastPixelKey = '';
+
+  function buildPixelTomatoSvg() {
+    if (!els.pixelTomatoSvg) return;
+    const cell = 10;
+    const rects = [];
+    PIXEL_TOMATO_MAP.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch === '.') continue;
+        let fill = '#621b18';
+        if (ch === 'g') fill = '#13331c';
+        else if (ch === 'h') fill = '#6c7078';
+        rects.push(`<rect x="${x * cell + 0.6}" y="${y * cell + 0.6}" width="${cell - 1.2}" height="${cell - 1.2}" rx="0.8" fill="${fill}" />`);
+      }
+    });
+    els.pixelTomatoSvg.innerHTML = rects.join('');
+  }
+
+  function renderPixelDigitsSvg(topStr, botStr, blinkOff = false) {
+    if (!els.pixelDigitsSvg) return;
+    const key = `${topStr}_${botStr}_${blinkOff ? 1 : 0}`;
+    if (key === lastPixelKey) return;
+    lastPixelKey = key;
+
+    const p = 10; // pixel pitch
+    const rects = [];
+
+    function drawDigit(ch, ox, oy) {
+      const grid = PIXEL_FONT_5X7[ch] || PIXEL_FONT_5X7['0'];
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (grid[r][c] === '1') {
+            rects.push(`<rect x="${ox + c * p + 0.7}" y="${oy + r * p + 0.7}" width="${p - 1.4}" height="${p - 1.4}" rx="0.9" fill="#ececef" />`);
+          }
+        }
+      }
+    }
+
+    // Top 2 digits (Minutes)
+    drawDigit(topStr[0], 10, 4);
+    drawDigit(topStr[1], 70, 4);
+
+    // Center 2 horizontal pixel dots (like reference screenshot #1)
+    const dotOpacity = blinkOff ? '0.28' : '1';
+    rects.push(`<rect x="44" y="83" width="8.6" height="8.6" rx="0.9" fill="#ececef" opacity="${dotOpacity}" />`);
+    rects.push(`<rect x="78" y="83" width="8.6" height="8.6" rx="0.9" fill="#ececef" opacity="${dotOpacity}" />`);
+
+    // Bottom 2 digits (Seconds)
+    drawDigit(botStr[0], 10, 102);
+    drawDigit(botStr[1], 70, 102);
+
+    els.pixelDigitsSvg.innerHTML = rects.join('');
+  }
+
+  function getCompactEngDatePill() {
+    const { month, day, jsDay } = getNowParts();
+    const names = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    return `${names[jsDay] || 'FRI'} ${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
+  }
+
+  function setTimerFullscreen(active) {
+    timerFullscreen = Boolean(active);
+    if (!els.timerStageShell) return;
+    els.timerStageShell.classList.toggle('is-fullscreen', timerFullscreen);
+    els.timerFocusExitBtn?.classList.toggle('hidden', !timerFullscreen);
+    els.timerFocusControls?.classList.toggle('hidden', !timerFullscreen);
+    document.body.style.overflow = timerFullscreen ? 'hidden' : '';
   }
 
   function applyTimerAppearance() {
     if (!els.timerCard) return;
-    const style = state.settings.timerStyle || 'ring';
-    const theme = state.settings.timerTheme || 'obsidian';
-
-    els.timerCard.className = `glass-card timer-card timer-theme-${theme} timer-style-${style}`;
+    const style = state.settings.timerStyle || 'batman';
+    els.timerCard.className = `glass-card timer-card timer-style-${style}`;
 
     if (els.timerStylePills) {
       els.timerStylePills.querySelectorAll('[data-timer-style]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.timerStyle === style);
       });
     }
-    if (els.timerThemeDots) {
-      els.timerThemeDots.querySelectorAll('[data-timer-theme]').forEach((dot) => {
-        dot.classList.toggle('active', dot.dataset.timerTheme === theme);
-      });
-    }
   }
 
   function renderTimerUI() {
-    const circumference = 2 * Math.PI * 96;
+    const ringCirc = 2 * Math.PI * 96;
+    const batCirc = 2 * Math.PI * 102;
     const ratio = timerTotalSec > 0 ? Math.max(0, Math.min(1, timerRemainingSec / timerTotalSec)) : 0;
     const formatted = formatTimerSeconds(timerRemainingSec);
     const customName = els.timerNameInput.value.trim();
-    const labelText = customName || (timerRunning ? 'المؤقت شغال...' : 'مؤقت جاهز');
+    const statusText = customName || (timerRunning ? 'جاري التركيز...' : (timerRemainingSec < timerTotalSec ? 'تم الإيقاف مؤقتاً' : 'مؤقت جاهز'));
+    const datePill = getCompactEngDatePill();
 
-    // Style 1: Ring
+    const totalCeil = Math.max(0, Math.ceil(timerRemainingSec));
+    const hrs = Math.floor(totalCeil / 3600);
+    const minsTotal = Math.floor(totalCeil / 60);
+    const mins = Math.floor((totalCeil % 3600) / 60);
+    const secs = totalCeil % 60;
+
+    // Visual 1: Dark Knight Batman Signature Theme
+    if (els.batmanRingFill) {
+      els.batmanRingFill.style.strokeDashoffset = (batCirc * (1 - ratio)).toFixed(2);
+    }
+    if (els.batmanTimerFrame) els.batmanTimerFrame.classList.toggle('running', timerRunning);
+    if (els.batmanTimerDisplay) els.batmanTimerDisplay.textContent = formatted;
+    if (els.batmanTimerDate) els.batmanTimerDate.textContent = datePill;
+    if (els.batmanTimerStatus) els.batmanTimerStatus.textContent = statusText;
+
+    // Visual 2: Pixel Tomato Dot-Matrix Theme
+    const pixTop = String(Math.min(99, minsTotal)).padStart(2, '0');
+    const pixBot = String(secs).padStart(2, '0');
+    const blinkOff = timerRunning && (Math.floor(Date.now() / 500) % 2 === 1);
+    renderPixelDigitsSvg(pixTop, pixBot, blinkOff);
+    if (els.pixelTimerStage) els.pixelTimerStage.classList.toggle('running', timerRunning);
+    if (els.pixelDatePill) els.pixelDatePill.textContent = datePill;
+    if (els.pixelTimerStatus) els.pixelTimerStatus.textContent = statusText;
+
+    // Visual 3: Vertical Stacked Matte Flip Clock
+    if (els.flipHoursBadge) {
+      els.flipHoursBadge.classList.toggle('hidden', hrs === 0);
+      els.flipHoursBadge.textContent = `${String(hrs).padStart(2, '0')} ساعة`;
+    }
+    if (els.flipMins) els.flipMins.textContent = String(mins).padStart(2, '0');
+    if (els.flipSecs) els.flipSecs.textContent = String(secs).padStart(2, '0');
+    if (els.timerFlipLabel) els.timerFlipLabel.textContent = statusText;
+
+    // Visual 4: Classic Monochrome Ring
     if (els.timerRingFill) {
-      els.timerRingFill.style.strokeDashoffset = (circumference * (1 - ratio)).toFixed(2);
+      els.timerRingFill.style.strokeDashoffset = (ringCirc * (1 - ratio)).toFixed(2);
       els.timerRingFill.classList.toggle('running', timerRunning);
     }
     if (els.timerDisplay) els.timerDisplay.textContent = formatted;
-    if (els.timerLabelDisplay) els.timerLabelDisplay.textContent = labelText;
+    if (els.timerLabelDisplay) els.timerLabelDisplay.textContent = statusText;
 
-    // Style 2: Flip Clock
-    const totalCeil = Math.max(0, Math.ceil(timerRemainingSec));
-    const hrs = Math.floor(totalCeil / 3600);
-    const mins = Math.floor((totalCeil % 3600) / 60);
-    const secs = totalCeil % 60;
-    if (els.flipHoursWrap) els.flipHoursWrap.classList.toggle('hidden', hrs === 0);
-    if (els.flipHoursSep) els.flipHoursSep.classList.toggle('hidden', hrs === 0);
-    if (els.flipHours) els.flipHours.textContent = String(hrs).padStart(2, '0');
-    if (els.flipMins) els.flipMins.textContent = String(mins).padStart(2, '0');
-    if (els.flipSecs) els.flipSecs.textContent = String(secs).padStart(2, '0');
-    if (els.timerFlipBarFill) els.timerFlipBarFill.style.width = `${(ratio * 100).toFixed(1)}%`;
-    if (els.timerFlipLabel) els.timerFlipLabel.textContent = labelText;
-
-    // Style 3: HUD Segmented Bars
-    if (els.timerBarsDisplay) els.timerBarsDisplay.textContent = formatted;
-    if (els.timerBarsLabel) els.timerBarsLabel.textContent = labelText;
-    if (els.timerHudSegments) {
-      const litCount = Math.round(ratio * 20);
-      els.timerHudSegments.querySelectorAll('.hud-seg').forEach((seg, i) => {
-        seg.classList.toggle('active', i < litCount);
-      });
-    }
-
-    // Style 4: Minimal Breathing Orb
-    if (els.timerOrbDisplay) els.timerOrbDisplay.textContent = formatted;
-    if (els.timerOrbLabel) els.timerOrbLabel.textContent = labelText;
-    if (els.timerOrbShell) els.timerOrbShell.classList.toggle('running', timerRunning);
-
-    els.timerStartPauseBtn.innerHTML = timerRunning
+    const btnHtml = timerRunning
       ? '<i class="bi bi-pause-fill"></i><span>إيقاف مؤقت</span>'
       : '<i class="bi bi-play-fill"></i><span>ابدأ</span>';
+    if (els.timerStartPauseBtn) els.timerStartPauseBtn.innerHTML = btnHtml;
+    if (els.timerFocusToggleBtn) els.timerFocusToggleBtn.innerHTML = btnHtml;
 
     syncWakeLock();
   }
@@ -1592,22 +1705,50 @@
     renderAll(false);
   }
 
+  let pendingConfirmAction = null;
+
+  function askConfirmDelete({ title = 'تأكيد الحذف', message = 'هل أنت متأكد من حذف هذا العنصر؟', confirmLabel = 'نعم، احذف', onConfirm }) {
+    if (!els.confirmDeleteModal) {
+      if (window.confirm(message)) onConfirm?.();
+      return;
+    }
+    els.confirmDeleteTitle.textContent = title;
+    els.confirmDeleteMsg.textContent = message;
+    els.confirmDeleteOkBtn.textContent = confirmLabel;
+    pendingConfirmAction = onConfirm;
+    openModal(els.confirmDeleteModal);
+  }
+
+  function closeConfirmDelete() {
+    pendingConfirmAction = null;
+    if (els.confirmDeleteModal) closeModal(els.confirmDeleteModal);
+  }
+
   function deleteBlock(dayKey, blockId) {
     const blocks = state.days[dayKey].blocks;
     const idx = blocks.findIndex((b) => b.id === blockId);
     if (idx === -1) return;
+    const target = blocks[idx];
 
-    const [removed] = blocks.splice(idx, 1);
-    persist();
-    renderAll(false);
-
-    showToast('تم حذف الموعد', {
-      undoFn: () => {
-        state.days[dayKey].blocks.splice(idx, 0, removed);
+    askConfirmDelete({
+      title: 'حذف المهمة',
+      message: `هل أنت متأكد من حذف «${target.title}» من جدول يوم ${getDayInfo(dayKey).name}؟`,
+      onConfirm: () => {
+        const currentIdx = state.days[dayKey].blocks.findIndex((b) => b.id === blockId);
+        if (currentIdx === -1) return;
+        const [removed] = state.days[dayKey].blocks.splice(currentIdx, 1);
         persist();
         renderAll(false);
-      },
-      duration: 4000
+
+        showToast('تم حذف الموعد', {
+          undoFn: () => {
+            state.days[dayKey].blocks.splice(currentIdx, 0, removed);
+            persist();
+            renderAll(false);
+          },
+          duration: 4000
+        });
+      }
     });
   }
 
@@ -1631,9 +1772,27 @@
     const tasks = state.days[selectedDayKey].quickTasks;
     const idx = tasks.findIndex((t) => t.id === qid);
     if (idx === -1) return;
-    tasks.splice(idx, 1);
-    persist();
-    renderAll(false);
+    const target = tasks[idx];
+
+    askConfirmDelete({
+      title: 'حذف المهمة',
+      message: `هل أنت متأكد من حذف «${target.text}»؟`,
+      onConfirm: () => {
+        const currentIdx = state.days[selectedDayKey].quickTasks.findIndex((t) => t.id === qid);
+        if (currentIdx === -1) return;
+        const [removed] = state.days[selectedDayKey].quickTasks.splice(currentIdx, 1);
+        persist();
+        renderAll(false);
+        showToast('تم حذف المهمة', {
+          undoFn: () => {
+            state.days[selectedDayKey].quickTasks.splice(currentIdx, 0, removed);
+            persist();
+            renderAll(false);
+          },
+          duration: 4000
+        });
+      }
+    });
   }
 
   /* Diet Meal Actions */
@@ -1648,17 +1807,27 @@
   function deleteDietMeal(mealId) {
     const idx = state.diet.meals.findIndex((m) => m.id === mealId);
     if (idx === -1) return;
-    const [removed] = state.diet.meals.splice(idx, 1);
-    persist();
-    renderDietPage();
+    const target = state.diet.meals[idx];
 
-    showToast('تم حذف الوجبة من النظام الغذائي', {
-      undoFn: () => {
-        state.diet.meals.splice(idx, 0, removed);
+    askConfirmDelete({
+      title: 'حذف الوجبة',
+      message: `هل أنت متأكد من حذف «${target.title}» من النظام الغذائي؟`,
+      onConfirm: () => {
+        const currentIdx = state.diet.meals.findIndex((m) => m.id === mealId);
+        if (currentIdx === -1) return;
+        const [removed] = state.diet.meals.splice(currentIdx, 1);
         persist();
         renderDietPage();
-      },
-      duration: 4000
+
+        showToast('تم حذف الوجبة من النظام الغذائي', {
+          undoFn: () => {
+            state.diet.meals.splice(currentIdx, 0, removed);
+            persist();
+            renderDietPage();
+          },
+          duration: 4000
+        });
+      }
     });
   }
 
@@ -2060,19 +2229,28 @@
 
       const delBtn = e.target.closest('[data-alarm-del]');
       if (delBtn) {
-        const idx = state.alarms.findIndex((a) => a.id === delBtn.dataset.alarmDel);
-        if (idx !== -1) {
-          const [removed] = state.alarms.splice(idx, 1);
-          if (editingAlarmId === removed.id) resetAlarmForm();
-          persist();
-          renderAlarmsList();
-          updateLiveClocks();
-          showToast('تم حذف المنبه', {
-            undoFn: () => {
-              state.alarms.splice(idx, 0, removed);
+        const alarmId = delBtn.dataset.alarmDel;
+        const target = state.alarms.find((a) => a.id === alarmId);
+        if (target) {
+          askConfirmDelete({
+            title: 'حذف المنبه',
+            message: `هل أنت متأكد من حذف منبه ${formatTime12Ar(target.time)} (${target.label || 'منبه'})؟`,
+            onConfirm: () => {
+              const idx = state.alarms.findIndex((a) => a.id === alarmId);
+              if (idx === -1) return;
+              const [removed] = state.alarms.splice(idx, 1);
+              if (editingAlarmId === removed.id) resetAlarmForm();
               persist();
               renderAlarmsList();
               updateLiveClocks();
+              showToast('تم حذف المنبه', {
+                undoFn: () => {
+                  state.alarms.splice(idx, 0, removed);
+                  persist();
+                  renderAlarmsList();
+                  updateLiveClocks();
+                }
+              });
             }
           });
         }
@@ -2111,7 +2289,7 @@
 
     els.alarmSnoozeBtn?.addEventListener('click', snoozeActiveAlarm);
 
-    // Timer Appearance (Visual Shapes & Color Themes)
+    // Timer Curated Themes & Fullscreen Focus Mode
     els.timerStylePills?.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-timer-style]');
       if (!btn) return;
@@ -2121,14 +2299,10 @@
       renderTimerUI();
     });
 
-    els.timerThemeDots?.addEventListener('click', (e) => {
-      const dot = e.target.closest('[data-timer-theme]');
-      if (!dot) return;
-      state.settings.timerTheme = dot.dataset.timerTheme;
-      persist();
-      applyTimerAppearance();
-      renderTimerUI();
-    });
+    els.timerFocusBtn?.addEventListener('click', () => setTimerFullscreen(true));
+    els.timerFocusExitBtn?.addEventListener('click', () => setTimerFullscreen(false));
+    els.timerFocusToggleBtn?.addEventListener('click', toggleTimer);
+    els.timerFocusResetBtn?.addEventListener('click', resetTimer);
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
@@ -2370,9 +2544,20 @@
       }
       const delBtn = e.target.closest('[data-scan-del]');
       if (delBtn) {
-        state.scannedMeals = state.scannedMeals.filter((m) => m.id !== delBtn.dataset.scanDel);
-        persist();
-        renderScannedHistory();
+        const scanId = delBtn.dataset.scanDel;
+        const found = state.scannedMeals.find((m) => m.id === scanId);
+        if (found) {
+          askConfirmDelete({
+            title: 'حذف من السجل',
+            message: `هل أنت متأكد من حذف «${found.title}» من سجل الوجبات المحلّلة؟`,
+            onConfirm: () => {
+              state.scannedMeals = state.scannedMeals.filter((m) => m.id !== scanId);
+              persist();
+              renderScannedHistory();
+              showToast('تم الحذف من السجل');
+            }
+          });
+        }
       }
     });
 
@@ -2453,15 +2638,28 @@
     });
 
     els.clearAllDataBtn.addEventListener('click', () => {
-      if (!window.confirm('هل أنت متأكد من مسح كل المواعيد والوجبات والمنبهات والبدء من الصفر؟')) return;
-      const keepSettings = { ...state.settings };
-      state = createEmptyWeek();
-      state.settings = keepSettings;
-      persist();
-      switchView('day');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      renderAll(true);
-      showToast('تم مسح الكل — ابدأ من الصفر الآن');
+      askConfirmDelete({
+        title: 'مسح جميع البيانات',
+        message: 'هل أنت متأكد من مسح كل المواعيد والوجبات والمنبهات والبدء من الصفر؟ (سيتم الاحتفاظ باسمك وإعداداتك)',
+        confirmLabel: 'نعم، امسح الكل',
+        onConfirm: () => {
+          const keepSettings = { ...state.settings };
+          state = createEmptyWeek();
+          state.settings = keepSettings;
+          persist();
+          switchView('day');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          renderAll(true);
+          showToast('تم مسح الكل — ابدأ من الصفر الآن');
+        }
+      });
+    });
+
+    els.confirmDeleteCancelBtn?.addEventListener('click', closeConfirmDelete);
+    els.confirmDeleteOkBtn?.addEventListener('click', () => {
+      const fn = pendingConfirmAction;
+      closeConfirmDelete();
+      if (typeof fn === 'function') fn();
     });
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
@@ -2477,8 +2675,20 @@
       });
     });
 
+    els.confirmDeleteModal?.addEventListener('click', (e) => {
+      if (e.target === els.confirmDeleteModal) closeConfirmDelete();
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (timerFullscreen) {
+          setTimerFullscreen(false);
+          return;
+        }
+        if (els.confirmDeleteModal && !els.confirmDeleteModal.classList.contains('hidden')) {
+          closeConfirmDelete();
+          return;
+        }
         if (!els.alarmRingModal.classList.contains('hidden')) {
           dismissAlarmModal();
           return;
@@ -2544,7 +2754,7 @@
     Effects.initAllEffects();
     populateTimezoneSelect();
     buildIosWheels();
-    buildTimerHudSegments();
+    buildPixelTomatoSvg();
     bindEvents();
     initPWA();
     renderAll(true);

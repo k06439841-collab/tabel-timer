@@ -531,82 +531,96 @@
           <ul class="alarm-list" id="alarmList"></ul>
         </div>
 
-        <!-- SUB-TAB 2: COUNTDOWN TIMER (With Visual Themes & Styles!) -->
+        <!-- SUB-TAB 2: COUNTDOWN TIMER (Curated Themes: Batman, Pixel Tomato, Vertical Flip, Ring) -->
         <div id="clockTabTimer" class="clock-panel hidden">
-          <div class="glass-card timer-card timer-theme-obsidian timer-style-ring" id="timerCard">
-            <!-- Timer Style & Color Theme Bar -->
+          <div class="glass-card timer-card timer-style-batman" id="timerCard">
+            <!-- Curated Timer Styles Bar (No Color Dots!) -->
             <div class="timer-appearance-bar">
-              <div class="timer-style-pills" id="timerStylePills" role="group" aria-label="شكل المؤقت">
-                <button type="button" class="style-chip active" data-timer-style="ring">دائري</button>
-                <button type="button" class="style-chip" data-timer-style="flip">رقمي Flip</button>
-                <button type="button" class="style-chip" data-timer-style="bars">شريط HUD</button>
-                <button type="button" class="style-chip" data-timer-style="minimal">نبض هادئ</button>
+              <div class="timer-style-pills" id="timerStylePills" role="group" aria-label="ثيم المؤقت">
+                <button type="button" class="style-chip active" data-timer-style="batman">باتمان</button>
+                <button type="button" class="style-chip" data-timer-style="pixel">بيكسل</button>
+                <button type="button" class="style-chip" data-timer-style="flip">Flip عمودي</button>
+                <button type="button" class="style-chip" data-timer-style="ring">دائري</button>
               </div>
 
-              <div class="timer-theme-dots" id="timerThemeDots" role="group" aria-label="لون المؤقت">
-                <button type="button" class="theme-dot active" data-timer-theme="obsidian" title="بلاتيني" aria-label="بلاتيني"></button>
-                <button type="button" class="theme-dot" data-timer-theme="emerald" title="زمردي" aria-label="زمردي"></button>
-                <button type="button" class="theme-dot" data-timer-theme="amber" title="ذهبي" aria-label="ذهبي"></button>
-                <button type="button" class="theme-dot" data-timer-theme="crimson" title="أحمر ليلي" aria-label="أحمر ليلي"></button>
-                <button type="button" class="theme-dot" data-timer-theme="cyan" title="أزرق تكتيكي" aria-label="أزرق تكتيكي"></button>
-              </div>
+              <button type="button" class="ghost-pill-btn timer-focus-btn" id="timerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
+                <i class="bi bi-arrows-fullscreen"></i>
+                <span>ملء الشاشة</span>
+              </button>
             </div>
 
-            <!-- Visual 1: Classic Ring -->
-            <div class="timer-visual timer-visual-ring">
-              <div class="timer-ring-box">
-                <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
-                  <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
-                  <circle class="timer-ring-fill" id="timerRingFill" cx="110" cy="110" r="96"></circle>
-                </svg>
-                <div class="timer-ring-center">
-                  <div class="timer-display mono" id="timerDisplay" dir="ltr">05:00</div>
-                  <span class="timer-label-display" id="timerLabelDisplay">مؤقت جاهز</span>
-                </div>
-              </div>
-            </div>
+            <!-- Focus / Fullscreen Stage -->
+            <div class="timer-stage-shell" id="timerStageShell">
+              <button type="button" class="timer-focus-exit hidden" id="timerFocusExitBtn" title="إغلاق ملء الشاشة" aria-label="إغلاق ملء الشاشة">
+                <i class="bi bi-chevron-down"></i>
+              </button>
 
-            <!-- Visual 2: Flip Clock Cards -->
-            <div class="timer-visual timer-visual-flip">
-              <div class="flip-clock-stage" dir="ltr">
-                <div class="flip-unit hidden" id="flipHoursWrap">
-                  <div class="flip-card mono" id="flipHours">00</div>
-                  <span class="flip-cap">ساعة</span>
+              <!-- Visual 1: Dark Knight Batman Signature Theme -->
+              <div class="timer-visual timer-visual-batman">
+                <div class="batman-timer-frame" id="batmanTimerFrame">
+                  <svg class="batman-ring-svg" viewBox="0 0 260 260" aria-hidden="true">
+                    <circle class="batman-ring-outer" cx="130" cy="130" r="122"></circle>
+                    <circle class="batman-ring-ticks" cx="130" cy="130" r="113"></circle>
+                    <circle class="batman-ring-track" cx="130" cy="130" r="102"></circle>
+                    <circle class="batman-ring-fill" id="batmanRingFill" cx="130" cy="130" r="102"></circle>
+                  </svg>
+                  <div class="batman-timer-inner">
+                    <div class="batman-timer-emblem" aria-hidden="true">
+                      <svg viewBox="0 0 726 252.17" fill="currentColor">
+                        <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
+                      </svg>
+                    </div>
+                    <div class="batman-timer-digits mono" id="batmanTimerDisplay" dir="ltr">05:00</div>
+                    <div class="batman-timer-date mono" id="batmanTimerDate" dir="ltr">FRI 12/25</div>
+                  </div>
                 </div>
-                <span class="flip-sep hidden" id="flipHoursSep">:</span>
-                <div class="flip-unit">
-                  <div class="flip-card mono" id="flipMins">05</div>
-                  <span class="flip-cap">دقيقة</span>
-                </div>
-                <span class="flip-sep">:</span>
-                <div class="flip-unit">
-                  <div class="flip-card mono" id="flipSecs">00</div>
-                  <span class="flip-cap">ثانية</span>
-                </div>
+                <span class="timer-stage-status" id="batmanTimerStatus">مؤقت جاهز</span>
               </div>
-              <div class="timer-linear-track flip-bar-track">
-                <div class="timer-linear-fill" id="timerFlipBarFill"></div>
-              </div>
-              <span class="timer-label-display" id="timerFlipLabel">مؤقت جاهز</span>
-            </div>
 
-            <!-- Visual 3: Linear HUD Bar -->
-            <div class="timer-visual timer-visual-bars">
-              <div class="hud-timer-box">
-                <span class="hud-timer-status" id="timerBarsLabel">مؤقت جاهز</span>
-                <div class="hud-timer-digits mono" id="timerBarsDisplay" dir="ltr">05:00</div>
-                <div class="hud-segments" id="timerHudSegments" aria-hidden="true"></div>
-              </div>
-            </div>
-
-            <!-- Visual 4: Minimal Breathing Orb -->
-            <div class="timer-visual timer-visual-minimal">
-              <div class="orb-timer-shell" id="timerOrbShell">
-                <div class="orb-halo" aria-hidden="true"></div>
-                <div class="orb-core">
-                  <div class="orb-digits mono" id="timerOrbDisplay" dir="ltr">05:00</div>
-                  <span class="timer-label-display" id="timerOrbLabel">مؤقت جاهز</span>
+              <!-- Visual 2: Pixel Tomato Dot-Matrix Theme (Inspired by Reference #1) -->
+              <div class="timer-visual timer-visual-pixel">
+                <div class="pixel-timer-stage" id="pixelTimerStage">
+                  <svg class="pixel-tomato-svg" id="pixelTomatoSvg" viewBox="0 0 120 110" aria-hidden="true"></svg>
+                  <svg class="pixel-digits-svg" id="pixelDigitsSvg" viewBox="0 0 130 176" aria-label="الوقت المتبقي"></svg>
+                  <div class="pixel-date-pill mono" id="pixelDatePill" dir="ltr">FRI 12/25</div>
+                  <span class="timer-stage-status" id="pixelTimerStatus">تم الإيقاف مؤقتاً</span>
                 </div>
+              </div>
+
+              <!-- Visual 3: Vertical Stacked Matte Flip Clock (Inspired by Reference #2) -->
+              <div class="timer-visual timer-visual-flip">
+                <div class="vflip-stage" dir="ltr">
+                  <div class="vflip-hours-badge hidden mono" id="flipHoursBadge">00 س</div>
+                  <div class="vflip-card mono" id="flipMins">05</div>
+                  <div class="vflip-card mono" id="flipSecs">00</div>
+                </div>
+                <span class="timer-stage-status" id="timerFlipLabel">تم الإيقاف مؤقتاً</span>
+              </div>
+
+              <!-- Visual 4: Classic Minimal Monochrome Ring -->
+              <div class="timer-visual timer-visual-ring">
+                <div class="timer-ring-box">
+                  <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+                    <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
+                    <circle class="timer-ring-fill" id="timerRingFill" cx="110" cy="110" r="96"></circle>
+                  </svg>
+                  <div class="timer-ring-center">
+                    <div class="timer-display mono" id="timerDisplay" dir="ltr">05:00</div>
+                    <span class="timer-label-display" id="timerLabelDisplay">مؤقت جاهز</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Subtle Focus Controls (Visible inside Fullscreen Focus Mode) -->
+              <div class="timer-focus-controls hidden" id="timerFocusControls">
+                <button type="button" class="btn-glow btn-sm" id="timerFocusToggleBtn">
+                  <i class="bi bi-play-fill"></i>
+                  <span>ابدأ</span>
+                </button>
+                <button type="button" class="ghost-pill-btn" id="timerFocusResetBtn">
+                  <i class="bi bi-arrow-counterclockwise"></i>
+                  <span>إعادة</span>
+                </button>
               </div>
             </div>
 
@@ -1009,6 +1023,21 @@
           <button type="submit" class="btn-glow btn-sm">حفظ الوجبة</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation (Prevents Accidental Deletions!) -->
+  <div class="modal-backdrop hidden" id="confirmDeleteModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
+    <div class="glass-card modal-box modal-sm confirm-delete-box">
+      <div class="confirm-delete-icon" aria-hidden="true">
+        <i class="bi bi-trash3"></i>
+      </div>
+      <h3 id="confirmDeleteTitle">تأكيد الحذف</h3>
+      <p class="confirm-delete-msg" id="confirmDeleteMsg">هل أنت متأكد من حذف هذا العنصر؟</p>
+      <div class="confirm-delete-actions">
+        <button type="button" class="ghost-pill-btn" id="confirmDeleteCancelBtn">إلغاء</button>
+        <button type="button" class="btn-danger-pill" id="confirmDeleteOkBtn">نعم، احذف</button>
+      </div>
     </div>
   </div>
 

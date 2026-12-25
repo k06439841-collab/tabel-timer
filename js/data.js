@@ -135,8 +135,7 @@
         masterName: 'Kareem',
         geminiApiKey: '',
         timezone: 'auto',
-        timerStyle: 'ring',
-        timerTheme: 'obsidian',
+        timerStyle: 'batman',
         alarmSound: 'radar',
         customSoundName: ''
       },
@@ -226,8 +225,7 @@
       data.settings.masterName = existingSettings.masterName || 'Kareem';
       data.settings.geminiApiKey = existingSettings.geminiApiKey || '';
       data.settings.timezone = existingSettings.timezone || 'auto';
-      data.settings.timerStyle = existingSettings.timerStyle || 'ring';
-      data.settings.timerTheme = existingSettings.timerTheme || 'obsidian';
+      data.settings.timerStyle = existingSettings.timerStyle || 'batman';
       data.settings.alarmSound = existingSettings.alarmSound || 'radar';
       data.settings.customSoundName = existingSettings.customSoundName || '';
     }
@@ -270,10 +268,8 @@
       base.settings.timezone = typeof raw.settings.timezone === 'string' && raw.settings.timezone
         ? raw.settings.timezone
         : 'auto';
-      const validStyles = ['ring', 'flip', 'bars', 'minimal'];
-      base.settings.timerStyle = validStyles.includes(raw.settings.timerStyle) ? raw.settings.timerStyle : 'ring';
-      const validThemes = ['obsidian', 'emerald', 'amber', 'crimson', 'cyan'];
-      base.settings.timerTheme = validThemes.includes(raw.settings.timerTheme) ? raw.settings.timerTheme : 'obsidian';
+      const validStyles = ['batman', 'pixel', 'flip', 'ring'];
+      base.settings.timerStyle = validStyles.includes(raw.settings.timerStyle) ? raw.settings.timerStyle : 'batman';
       const validSounds = ['radar', 'classic', 'chime', 'batman', 'custom'];
       base.settings.alarmSound = validSounds.includes(raw.settings.alarmSound) ? raw.settings.alarmSound : 'radar';
       base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
