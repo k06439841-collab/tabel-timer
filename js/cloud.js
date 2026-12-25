@@ -174,7 +174,7 @@
         text: text || '',
         imageBase64: image && image.base64 ? image.base64 : '',
         mimeType: image && image.mimeType ? image.mimeType : 'image/jpeg',
-        history: (history || []).slice(-6).map((m) => ({ role: m.role, text: m.text || '' }))
+        history: (history || []).slice(-10).map((m) => ({ role: m.role, text: m.text || '' }))
       })
     });
 

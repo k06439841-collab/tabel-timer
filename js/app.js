@@ -1871,7 +1871,7 @@
         <div class="chat-bubble ${m.role}">
           <div class="chat-bubble-head">
             <i class="bi ${m.role === 'user' ? 'bi-person' : 'bi-stars'}"></i>
-            <span>${m.role === 'user' ? (isEn ? 'You' : 'أنت') : (m.source === 'ai' ? 'Gemini AI' : (isEn ? 'Calorie AI' : 'مساعد السعرات'))}</span>
+            <span>${m.role === 'user' ? (isEn ? 'You' : 'أنت') : (m.source === 'ai' ? 'Gemini AI' : (isEn ? 'AI Assistant' : 'المساعد الذكي'))}</span>
           </div>
           ${m.thumbUrl ? `<img class="chat-bubble-img" src="${m.thumbUrl}" alt="صورة الوجبة" />` : ''}
           ${m.text ? `<p class="chat-bubble-text">${escapeHtml(m.text)}</p>` : ''}
