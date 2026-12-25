@@ -2856,8 +2856,10 @@ body.view-calories .main-wrap > .container {
   transition: all 0.18s ease;
 }
 
-.ios-cal-day:hover:not(.empty) {
-  background: rgba(255, 255, 255, 0.06);
+@media (hover: hover) {
+  .ios-cal-day:hover:not(.empty):not(.is-selected) {
+    background: rgba(255, 255, 255, 0.08);
+  }
 }
 
 .ios-cal-day.empty {
@@ -2866,12 +2868,14 @@ body.view-calories .main-wrap > .container {
 }
 
 .ios-cal-day.is-today {
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.36);
   color: #ffffff;
   font-weight: 800;
 }
 
-.ios-cal-day.is-selected {
+.ios-cal-day.is-selected,
+.ios-cal-day.is-selected:hover,
+.ios-cal-day.is-today.is-selected {
   background: #ececef;
   color: #09090b;
   border-color: #ececef;
@@ -4299,8 +4303,9 @@ kbd {
   transform: translateY(-1px);
 }
 
-/* Proportional Emblem Sizing for Vertical Superhero Logos */
+/* Proportional Emblem Sizing for Superhero Logos */
 body[data-theme="spiderman"] .bat-emblem { width: 26px; height: 34px; }
+body[data-theme="wonderwoman"] .bat-emblem { width: 44px; height: 22px; }
 body[data-theme="ironman"] .bat-emblem,
 body[data-theme="emerald"] .bat-emblem,
 body[data-theme="royal"] .bat-emblem,
@@ -4308,6 +4313,7 @@ body[data-theme="light"] .bat-emblem { width: 26px; height: 26px; }
 
 @media (max-width: 540px) {
   body[data-theme="spiderman"] .bat-emblem { width: 20px; height: 26px; }
+  body[data-theme="wonderwoman"] .bat-emblem { width: 32px; height: 16px; }
   body[data-theme="ironman"] .bat-emblem,
   body[data-theme="emerald"] .bat-emblem,
   body[data-theme="royal"] .bat-emblem,
@@ -4380,10 +4386,11 @@ body[data-theme="light"] .bat-emblem { width: 26px; height: 26px; }
 
 .emblem-batman    { background: #09090d; color: #f4f4f6; border-color: rgba(255, 255, 255, 0.18); padding: 10px 7px; }
 .emblem-light     { background: #ffffff; color: #111216; border-color: rgba(17, 18, 22, 0.18); }
-.emblem-spiderman { background: #0a1433; color: #ef233c; border-color: rgba(239, 35, 60, 0.38); padding: 6px 10px; }
-.emblem-ironman   { background: #260a0e; color: #fbbf24; border-color: rgba(251, 191, 36, 0.38); padding: 7px 9px; }
-.emblem-emerald   { background: #052216; color: #34d399; border-color: rgba(52, 211, 153, 0.38); }
-.emblem-royal     { background: #1a0b33; color: #c084fc; border-color: rgba(192, 132, 252, 0.38); padding: 7px 9px; }
+.emblem-spiderman   { background: #0a1433; color: #ef233c; border-color: rgba(239, 35, 60, 0.38); padding: 6px 10px; }
+.emblem-ironman     { background: #260a0e; color: #fbbf24; border-color: rgba(251, 191, 36, 0.38); padding: 7px 9px; }
+.emblem-wonderwoman { background: #280a1d; color: #fbbf24; border-color: rgba(244, 114, 182, 0.42); padding: 11px 6px; }
+.emblem-emerald     { background: #052216; color: #34d399; border-color: rgba(52, 211, 153, 0.38); }
+.emblem-royal       { background: #1a0b33; color: #c084fc; border-color: rgba(192, 132, 252, 0.38); padding: 7px 9px; }
 
 /* ==========================================================================
    FULL APP THEMES — 6 Truly Distinct Worlds (Surfaces, Borders, Navbar & Glow!)
@@ -4434,7 +4441,7 @@ body[data-theme="spiderman"] .nav-icon-btn.active {
   color: #ffffff;
   border-color: #ef233c;
 }
-body[data-theme="spiderman"] .bat-emblem { color: #f8fafc; filter: drop-shadow(0 0 10px rgba(239, 35, 60, 0.75)); }
+body[data-theme="spiderman"] .bat-emblem { color: #ef233c; filter: drop-shadow(0 0 10px rgba(239, 35, 60, 0.65)); }
 body[data-theme="spiderman"] .hero-bar-fill,
 body[data-theme="spiderman"] .top-progress-bar { background: linear-gradient(90deg, #ef233c, #38bdf8); }
 body[data-theme="spiderman"] .chat-bubble.user { background: rgba(239, 35, 60, 0.22); border-color: rgba(239, 35, 60, 0.42); }
@@ -4493,6 +4500,59 @@ body[data-theme="ironman"] .top-progress-bar { background: linear-gradient(90deg
 body[data-theme="ironman"] .chat-bubble.user { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.36); }
 body[data-theme="ironman"] .cursor-dot { background: #22d3ee; }
 body[data-theme="ironman"] .cursor-ring { border-color: rgba(251, 191, 36, 0.48); }
+
+/* 2B. WONDER WOMAN (Royal Rose-Burgundy + Gleaming Tiara Gold + Crimson Rose) */
+body[data-theme="wonderwoman"] {
+  --theme-accent: #f472b6;
+  --text-main: #fff5fb;
+  --text-soft: #f2d4e6;
+  --text-muted: #c493b2;
+  background-color: #160713;
+}
+body[data-theme="wonderwoman"] .bg {
+  background:
+    radial-gradient(ellipse 75% 54% at 80% 0%, rgba(244, 114, 182, 0.22), transparent 62%),
+    radial-gradient(ellipse 68% 50% at 15% 95%, rgba(251, 191, 36, 0.16), transparent 65%),
+    linear-gradient(180deg, #21091c 0%, #120510 100%);
+}
+body[data-theme="wonderwoman"] .cinematic-nav {
+  background: rgba(33, 9, 28, 0.86);
+  border-bottom-color: rgba(251, 191, 36, 0.28);
+}
+body[data-theme="wonderwoman"] .glass-card {
+  background: linear-gradient(160deg, rgba(46, 15, 39, 0.86), rgba(24, 8, 21, 0.92));
+  border-color: rgba(244, 114, 182, 0.28);
+  box-shadow: 0 12px 32px rgba(20, 4, 16, 0.6);
+}
+body[data-theme="wonderwoman"] .nav-views,
+body[data-theme="wonderwoman"] .clock-subtabs,
+body[data-theme="wonderwoman"] .settings-row-box,
+body[data-theme="wonderwoman"] .action-tile,
+body[data-theme="wonderwoman"] .ios-picker-shell,
+body[data-theme="wonderwoman"] .chat-composer {
+  background: rgba(48, 16, 40, 0.72);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+body[data-theme="wonderwoman"] .nav-pill.active,
+body[data-theme="wonderwoman"] .day-pill.active,
+body[data-theme="wonderwoman"] .style-chip.active,
+body[data-theme="wonderwoman"] .clock-tab-btn.active,
+body[data-theme="wonderwoman"] .ios-cal-day.is-selected,
+body[data-theme="wonderwoman"] .ios-cal-day.is-today.is-selected,
+body[data-theme="wonderwoman"] .btn-glow,
+body[data-theme="wonderwoman"] .chat-send-btn,
+body[data-theme="wonderwoman"] .nav-clock-btn.active,
+body[data-theme="wonderwoman"] .nav-icon-btn.active {
+  background: linear-gradient(135deg, #ec4899, #f59e0b);
+  color: #ffffff;
+  border-color: #f472b6;
+}
+body[data-theme="wonderwoman"] .bat-emblem { color: #fbbf24; filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.7)); }
+body[data-theme="wonderwoman"] .hero-bar-fill,
+body[data-theme="wonderwoman"] .top-progress-bar { background: linear-gradient(90deg, #ec4899, #fbbf24); }
+body[data-theme="wonderwoman"] .chat-bubble.user { background: rgba(236, 72, 153, 0.22); border-color: rgba(244, 114, 182, 0.42); }
+body[data-theme="wonderwoman"] .cursor-dot { background: #fbbf24; }
+body[data-theme="wonderwoman"] .cursor-ring { border-color: rgba(244, 114, 182, 0.5); }
 
 /* 3. EMERALD FOCUS (Deep Forest Pine + Crisp Mint Emerald) */
 body[data-theme="emerald"] {

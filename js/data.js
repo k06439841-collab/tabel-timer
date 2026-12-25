@@ -284,7 +284,7 @@
       base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
         ? raw.settings.customSoundName.slice(0, 120)
         : '';
-      const validThemes = ['batman', 'light', 'spiderman', 'ironman', 'emerald', 'royal'];
+      const validThemes = ['batman', 'light', 'spiderman', 'ironman', 'wonderwoman', 'emerald', 'royal'];
       base.settings.appTheme = validThemes.includes(raw.settings.appTheme) ? raw.settings.appTheme : 'batman';
       base.settings.language = raw.settings.language === 'en' ? 'en' : 'ar';
     }
