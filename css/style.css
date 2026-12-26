@@ -2825,6 +2825,16 @@ body.view-calories .main-wrap > .container {
 
 .chat-send-btn:hover { transform: scale(1.04); }
 .chat-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.chat-send-btn.is-stopping {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
+  animation: stopBtnPulse 1.2s ease-in-out infinite;
+}
+@keyframes stopBtnPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
 
 /* ==========================================================================
    PAGE 6: IPHONE-STYLE CALENDAR & ANNUAL OCCASIONS

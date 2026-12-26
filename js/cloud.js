@@ -166,10 +166,11 @@
     return aiConfigured;
   }
 
-  async function chatWithCloudAi({ text, image, history = [] }) {
+  async function chatWithCloudAi({ text, image, history = [], signal = undefined }) {
     const res = await fetch(AI_ENDPOINT, {
       method: 'POST',
       headers: buildHeaders(false),
+      signal,
       body: JSON.stringify({
         text: text || '',
         imageBase64: image && image.base64 ? image.base64 : '',

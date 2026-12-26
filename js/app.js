@@ -59,6 +59,7 @@
   // AI Food Chat pending attachment & sending state
   let pendingChatImage = null;
   let chatSending = false;
+  let chatAbortController = null;
 
   // Alarm Wheel & Ringing State
   let wheelSelectedHour = 8; // 1..12
@@ -1489,8 +1490,8 @@
     if (els.visionModeBadge) els.visionModeBadge.classList.toggle('ai-active', hasCloudAi);
     if (els.visionModeLabel) {
       els.visionModeLabel.textContent = hasCloudAi
-        ? (isEn ? 'Cloud Gemini AI ✓' : 'ذكاء اصطناعي سحابي AI ✓')
-        : (isEn ? 'Smart Local Mode' : 'تحليل محلي ذكي');
+        ? 'Plan AI ✓'
+        : (isEn ? 'Plan AI (Local)' : 'Plan AI (محلي)');
     }
   }
 
@@ -1863,6 +1864,12 @@
 
   function startNewChat() {
     const isEn = getCurLang() === 'en';
+    if (chatSending && chatAbortController) {
+      try { chatAbortController.abort(); } catch (_) {}
+      chatAbortController = null;
+      chatSending = false;
+      updateChatSendButtonState();
+    }
     activeChatId = null;
     if (els.chatInput) els.chatInput.value = '';
     clearChatAttachment();
@@ -1978,7 +1985,7 @@
         <div class="chat-bubble ${m.role}">
           <div class="chat-bubble-head">
             <i class="bi ${m.role === 'user' ? 'bi-person' : 'bi-stars'}"></i>
-            <span>${m.role === 'user' ? (isEn ? 'You' : 'أنت') : (m.source === 'ai' ? 'Gemini AI' : (isEn ? 'AI Assistant' : 'المساعد الذكي'))}</span>
+            <span>${m.role === 'user' ? (isEn ? 'You' : 'أنت') : 'Plan AI'}</span>
           </div>
           ${m.thumbUrl ? `<img class="chat-bubble-img" src="${m.thumbUrl}" alt="صورة الوجبة" />` : ''}
           ${m.text ? `<p class="chat-bubble-text">${escapeHtml(m.text)}</p>` : ''}
@@ -1989,7 +1996,7 @@
 
     const typingHtml = chatSending ? `
       <div class="chat-bubble assistant">
-        <div class="chat-bubble-head"><i class="bi bi-stars"></i><span>${isEn ? 'Analyzing...' : 'جاري التحليل وحساب السعرات...'}</span></div>
+        <div class="chat-bubble-head"><i class="bi bi-stars"></i><span>${isEn ? 'Plan AI — Thinking...' : 'Plan AI — جاري التفكير...'}</span></div>
         <div class="chat-typing-dots"><span></span><span></span><span></span></div>
       </div>
     ` : '';
@@ -2545,6 +2552,37 @@
     if (els.foodUploadInput) els.foodUploadInput.value = '';
   }
 
+  function updateChatSendButtonState() {
+    if (!els.chatSendBtn) return;
+    const isEn = getCurLang() === 'en';
+    els.chatSendBtn.classList.toggle('is-stopping', chatSending);
+    els.chatSendBtn.disabled = false;
+    if (chatSending) {
+      els.chatSendBtn.type = 'button';
+      els.chatSendBtn.title = isEn ? 'Stop thinking' : 'إيقاف التفكير';
+      els.chatSendBtn.setAttribute('aria-label', isEn ? 'Stop thinking' : 'إيقاف التفكير');
+      els.chatSendBtn.innerHTML = '<i class="bi bi-stop-fill"></i>';
+    } else {
+      els.chatSendBtn.type = 'submit';
+      els.chatSendBtn.title = isEn ? 'Send' : 'إرسال';
+      els.chatSendBtn.setAttribute('aria-label', isEn ? 'Send' : 'إرسال');
+      els.chatSendBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+    }
+  }
+
+  function stopNutritionChatGeneration() {
+    if (!chatSending) return;
+    const isEn = getCurLang() === 'en';
+    if (chatAbortController) {
+      try { chatAbortController.abort(); } catch (_) {}
+      chatAbortController = null;
+    }
+    chatSending = false;
+    updateChatSendButtonState();
+    renderNutritionChat();
+    showToast(isEn ? 'Stopped thinking' : 'تم إيقاف التفكير');
+  }
+
   async function sendNutritionChatMessage(overrideText = null) {
     if (chatSending) return;
     const text = (overrideText !== null ? overrideText : (els.chatInput?.value || '')).trim();
@@ -2557,7 +2595,7 @@
     const userMsg = {
       id: uid('msg'),
       role: 'user',
-      text: text || (getCurLang() === 'en' ? 'Estimate calories for this dish photo' : 'احسبلي سعرات الطبق في الصورة دي'),
+      text: text || (getCurLang() === 'en' ? 'Analyze this photo' : 'حلل الصورة دي واحسبلي السعرات لو فيها أكل'),
       thumbUrl: attached ? attached.thumbUrl : '',
       meal: null,
       source: 'local',
@@ -2582,8 +2620,10 @@
     thread.updatedAt = new Date().toISOString();
     state.nutritionChat = thread.messages;
 
+    chatAbortController = new AbortController();
+    const myController = chatAbortController;
     chatSending = true;
-    if (els.chatSendBtn) els.chatSendBtn.disabled = true;
+    updateChatSendButtonState();
     persist();
     renderNutritionChat();
 
@@ -2594,18 +2634,26 @@
           response = await Cloud.chatWithCloudAi({
             text: userMsg.text,
             image: attached,
-            history: thread.messages.slice(0, -1)
+            history: thread.messages.slice(0, -1),
+            signal: myController.signal
           });
+          if (myController.signal.aborted) return;
           renderMasterIdentity();
-        } catch (_) {
+        } catch (err) {
+          if (myController.signal.aborted || err?.name === 'AbortError') return;
           response = null;
         }
       }
 
+      if (myController.signal.aborted) return;
+
       if (!response) {
         await new Promise((r) => setTimeout(r, 420));
+        if (myController.signal.aborted) return;
         response = Vision.chatLocally({ text: userMsg.text, image: attached });
       }
+
+      if (myController.signal.aborted) return;
 
       const aiMsg = {
         id: uid('msg'),
@@ -2621,7 +2669,8 @@
       thread.updatedAt = new Date().toISOString();
       state.nutritionChat = thread.messages;
       persist();
-    } catch (_) {
+    } catch (err) {
+      if (myController.signal.aborted || err?.name === 'AbortError') return;
       const fallback = Vision.chatLocally({ text: userMsg.text, image: attached });
       thread.messages = [
         ...thread.messages,
@@ -2638,9 +2687,12 @@
       state.nutritionChat = thread.messages;
       persist();
     } finally {
-      chatSending = false;
-      if (els.chatSendBtn) els.chatSendBtn.disabled = false;
-      renderNutritionChat();
+      if (chatAbortController === myController) {
+        chatAbortController = null;
+        chatSending = false;
+        updateChatSendButtonState();
+        renderNutritionChat();
+      }
     }
   }
 
@@ -3192,7 +3244,18 @@
 
     els.chatForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      sendNutritionChatMessage();
+      if (chatSending) {
+        stopNutritionChatGeneration();
+      } else {
+        sendNutritionChatMessage();
+      }
+    });
+
+    els.chatSendBtn?.addEventListener('click', (e) => {
+      if (chatSending) {
+        e.preventDefault();
+        stopNutritionChatGeneration();
+      }
     });
 
     els.chatQuickPrompts?.addEventListener('click', (e) => {
