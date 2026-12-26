@@ -143,6 +143,8 @@
       },
       alarms: [],
       calendarEvents: [],
+      goals: [],
+      consistencyLog: {},
       chatThreads: [],
       nutritionChat: [],
       diet: {
@@ -325,6 +327,35 @@
         }));
     }
 
+    if (Array.isArray(raw.goals)) {
+      base.goals = raw.goals
+        .filter((g) => g && typeof g === 'object' && g.title)
+        .slice(0, 80)
+        .map((g) => ({
+          id: typeof g.id === 'string' && g.id ? g.id : uid('goal'),
+          scope: g.scope === 'yearly' ? 'yearly' : 'monthly',
+          title: String(g.title).slice(0, 120),
+          notes: g.notes ? String(g.notes).slice(0, 320) : '',
+          progress: Math.max(0, Math.min(100, Math.round(Number(g.progress) || 0))),
+          deadline: typeof g.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.deadline) ? g.deadline : '',
+          createdAt: g.createdAt || new Date().toISOString()
+        }));
+    }
+
+    if (raw.consistencyLog && typeof raw.consistencyLog === 'object') {
+      const entries = Object.entries(raw.consistencyLog)
+        .filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object')
+        .sort(([a], [b]) => b.localeCompare(a))
+        .slice(0, 120);
+      entries.forEach(([k, v]) => {
+        base.consistencyLog[k] = {
+          pct: Math.max(0, Math.min(100, Math.round(Number(v.pct) || 0))),
+          done: Math.max(0, Math.round(Number(v.done) || 0)),
+          total: Math.max(0, Math.round(Number(v.total) || 0))
+        };
+      });
+    }
+
     if (Array.isArray(raw.nutritionChat)) {
       base.nutritionChat = raw.nutritionChat
         .filter((m) => m && typeof m === 'object' && (m.role === 'user' || m.role === 'assistant'))
@@ -375,6 +406,9 @@
                 note: m.meal.note ? String(m.meal.note).slice(0, 260) : '',
                 source: m.meal.source === 'ai' ? 'ai' : 'local'
               } : null,
+              scheduleItems: Array.isArray(m.scheduleItems) && m.scheduleItems.length ? m.scheduleItems.slice(0, 8) : null,
+              goal: m.goal && typeof m.goal === 'object' && m.goal.title ? m.goal : null,
+              calendarEvent: m.calendarEvent && typeof m.calendarEvent === 'object' && m.calendarEvent.title ? m.calendarEvent : null,
               source: m.source === 'ai' ? 'ai' : 'local',
               createdAt: m.createdAt || new Date().toISOString()
             }))

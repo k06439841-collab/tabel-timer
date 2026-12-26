@@ -166,20 +166,33 @@
     return aiConfigured;
   }
 
-  async function chatWithCloudAi({ text, image, history = [], signal = undefined }) {
+  async function chatWithCloudAi({ text, image, history = [], signal = undefined, todayDate = '' }) {
     const res = await fetch(AI_ENDPOINT, {
       method: 'POST',
-      headers: buildHeaders(false),
+      headers: buildHeaders(true),
       signal,
       body: JSON.stringify({
         text: text || '',
         imageBase64: image && image.base64 ? image.base64 : '',
         mimeType: image && image.mimeType ? image.mimeType : 'image/jpeg',
+        todayDate: todayDate || new Date().toISOString().slice(0, 10),
         history: (history || []).slice(-10).map((m) => ({ role: m.role, text: m.text || '' }))
       })
     });
 
     const data = await res.json();
+    if (res.status === 429 && data?.rateLimited) {
+      aiConfigured = true;
+      return {
+        reply: data.error || 'وصلت للحد اليومي للرسائل — جرب تاني بكرة!',
+        meal: null,
+        scheduleItems: null,
+        goal: null,
+        calendarEvent: null,
+        rateLimited: true,
+        source: 'ai'
+      };
+    }
     if (!res.ok) {
       const err = new Error(data?.error || `HTTP ${res.status}`);
       err.notConfigured = data?.configured === false;

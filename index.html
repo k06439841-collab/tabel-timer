@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=35" />
+  <link rel="stylesheet" href="css/style.css?v=36" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -57,8 +57,9 @@
       <nav class="nav-views" aria-label="الأقسام الرئيسية">
         <button class="nav-pill active" id="viewDayBtn" type="button" data-view="day" data-i18n="nav_day">اليوم</button>
         <button class="nav-pill" id="viewWeekBtn" type="button" data-view="week" data-i18n="nav_week">الأسبوع</button>
-        <button class="nav-pill" id="viewDietBtn" type="button" data-view="diet" data-i18n="nav_diet">النظام الغذائي</button>
-        <button class="nav-pill" id="viewCaloriesBtn" type="button" data-view="calories" data-i18n="nav_calories">المساعد الذكي</button>
+        <button class="nav-pill" id="viewGoalsBtn" type="button" data-view="goals" data-i18n="nav_goals">الأهداف</button>
+        <button class="nav-pill" id="viewDietBtn" type="button" data-view="diet" data-i18n="nav_diet">النظام</button>
+        <button class="nav-pill" id="viewCaloriesBtn" type="button" data-view="calories" data-i18n="nav_calories">Plan AI</button>
       </nav>
 
       <div class="nav-actions">
@@ -178,6 +179,71 @@
         </div>
 
         <div class="week-accordion" id="weekAccordion"></div>
+      </section>
+
+      <!-- ================================================================
+           PAGE 2B: MONTHLY & YEARLY GOALS + CONSISTENCY EVALUATION (الأهداف)
+           ================================================================ -->
+      <section id="goalsView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="goals_badge">خارطة أهدافك وتقييم الاستمرارية</span></p>
+              <h1 class="hero-title" data-i18n="goals_title">الأهداف والاستمرارية</h1>
+            </div>
+            <div class="consistency-grade-wrap">
+              <span class="consistency-grade-badge" id="consistencyGradeBadge">S</span>
+              <span class="hero-count" id="consistencyGradeLabel">التقييم العام</span>
+            </div>
+          </div>
+          <p class="section-lead" data-i18n="goals_lead">حدد أهدافك الشهرية والسنوية وتابع تقييم استمراريتك وسلسلة التزامك اليومية لحظة بلحظة.</p>
+        </div>
+
+        <!-- Consistency & Streak Evaluation Card -->
+        <div class="glass-card consistency-card">
+          <div class="consistency-metrics-grid">
+            <div class="consistency-metric">
+              <span class="summary-label" data-i18n="goals_streak_lbl">سلسلة الالتزام</span>
+              <strong class="summary-val streak-val" id="goalsStreakVal">🔥 0 يوم</strong>
+            </div>
+            <div class="consistency-metric">
+              <span class="summary-label" data-i18n="goals_score_lbl">تقييم الاستمرارية</span>
+              <strong class="summary-val emerald-text mono" id="goalsConsistencyPct">0%</strong>
+            </div>
+            <div class="consistency-metric">
+              <span class="summary-label" data-i18n="goals_completed_lbl">الأهداف المكتملة</span>
+              <strong class="summary-val mono" id="goalsDoneCountVal">0 / 0</strong>
+            </div>
+          </div>
+
+          <div class="consistency-bar-wrap">
+            <div class="hero-bar-track">
+              <div class="hero-bar-fill" id="goalsConsistencyBar"></div>
+            </div>
+            <p class="consistency-feedback-text" id="consistencyFeedbackText">—</p>
+          </div>
+
+          <div class="activity-7d-section">
+            <span class="activity-7d-label" data-i18n="goals_7d_title">نشاط آخر 7 أيام</span>
+            <div class="activity-7d-strip" id="activity7dStrip"></div>
+          </div>
+        </div>
+
+        <!-- Goals Scope Filter & Add Button -->
+        <div class="day-clean-bar goals-toolbar">
+          <div class="timer-style-pills" id="goalsFilterPills" role="group" aria-label="تصفية الأهداف">
+            <button type="button" class="style-chip active" data-goal-filter="all" data-i18n="goals_filter_all">الكل</button>
+            <button type="button" class="style-chip" data-goal-filter="monthly" data-i18n="goals_filter_monthly">أهداف الشهر</button>
+            <button type="button" class="style-chip" data-goal-filter="yearly" data-i18n="goals_filter_yearly">أهداف السنة</button>
+          </div>
+          <button type="button" class="btn-glow btn-sm" id="addGoalBtn">
+            <i class="bi bi-plus-lg"></i>
+            <span data-i18n="goals_add_btn">هدف جديد</span>
+          </button>
+        </div>
+
+        <!-- Monthly & Yearly Goals List -->
+        <div class="goals-list" id="goalsList"></div>
       </section>
 
       <!-- ================================================================
@@ -306,6 +372,9 @@
               </button>
               <button type="button" class="chat-media-btn" id="openUploadBtn" title="إرفاق صورة من الجهاز" aria-label="إرفاق صورة من الجهاز">
                 <i class="bi bi-image"></i>
+              </button>
+              <button type="button" class="chat-media-btn" id="chatVoiceBtn" title="تحدث بالصوت" aria-label="تحدث بالصوت">
+                <i class="bi bi-mic"></i>
               </button>
               <input
                 type="text"
@@ -1206,6 +1275,64 @@
     </div>
   </div>
 
+  <!-- MODAL: Add / Edit Monthly or Yearly Goal -->
+  <div class="modal-backdrop hidden" id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="goalModalTitle" data-i18n="goal_modal_title">إضافة هدف جديد</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="goalModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form id="goalForm" class="modal-form">
+        <input type="hidden" id="goalIdInput" />
+
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="goalScopeSelect" data-i18n="goal_scope_lbl">نوع الهدف</label>
+            <select id="goalScopeSelect" class="glass-input">
+              <option value="monthly" data-i18n="goal_scope_monthly">هدف شهري</option>
+              <option value="yearly" data-i18n="goal_scope_yearly">هدف سنوي</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="goalDeadlineInput" data-i18n="goal_deadline_lbl">تاريخ مستهدف (اختياري)</label>
+            <input type="date" id="goalDeadlineInput" class="glass-input mono" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="goalTitleInput" data-i18n="goal_title_lbl">عنوان الهدف</label>
+          <input
+            type="text"
+            id="goalTitleInput"
+            class="glass-input"
+            data-i18n-ph="goal_title_ph"
+            placeholder="مثلاً: أخلص كورس البرمجة / أنزل 5 كيلو / أقرأ 12 كتاب"
+            maxlength="120"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="goalProgressInput"><span data-i18n="goal_progress_lbl">نسبة الإنجاز الحالية (%)</span>: <strong class="mono" id="goalProgressNum">0%</strong></label>
+          <input type="range" id="goalProgressInput" class="goal-range-slider" min="0" max="100" step="5" value="0" />
+        </div>
+
+        <div class="form-field">
+          <label for="goalNotesInput" data-i18n="goal_notes_lbl">خطوات أو ملاحظات (اختياري)</label>
+          <textarea id="goalNotesInput" class="glass-input" rows="2" maxlength="320" placeholder="اكتب الخطوات اللي هتوصلك للهدف..."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="goalModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm" data-i18n="goal_save_btn">حفظ الهدف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Delete Confirmation (Prevents Accidental Deletions!) -->
   <div class="modal-backdrop hidden" id="confirmDeleteModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
     <div class="glass-card modal-box modal-sm confirm-delete-box">
@@ -1249,11 +1376,11 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=35"></script>
-  <script defer src="js/i18n.js?v=35"></script>
-  <script defer src="js/cloud.js?v=35"></script>
-  <script defer src="js/effects.js?v=35"></script>
-  <script defer src="js/vision.js?v=35"></script>
-  <script defer src="js/app.js?v=35"></script>
+  <script defer src="js/data.js?v=36"></script>
+  <script defer src="js/i18n.js?v=36"></script>
+  <script defer src="js/cloud.js?v=36"></script>
+  <script defer src="js/effects.js?v=36"></script>
+  <script defer src="js/vision.js?v=36"></script>
+  <script defer src="js/app.js?v=36"></script>
 </body>
 </html>

@@ -56,10 +56,13 @@
   let calSelectedDate = initNow.dateKey; // YYYY-MM-DD
   let calIsYearView = false;
 
-  // AI Food Chat pending attachment & sending state
+  // AI Food Chat pending attachment, voice & sending state
   let pendingChatImage = null;
   let chatSending = false;
   let chatAbortController = null;
+  let speechRecognition = null;
+  let isVoiceListening = false;
+  let activeGoalFilter = 'all'; // 'all' | 'monthly' | 'yearly'
 
   // Alarm Wheel & Ringing State
   let wheelSelectedHour = 8; // 1..12
@@ -103,10 +106,12 @@
 
     viewDayBtn: document.getElementById('viewDayBtn'),
     viewWeekBtn: document.getElementById('viewWeekBtn'),
+    viewGoalsBtn: document.getElementById('viewGoalsBtn'),
     viewDietBtn: document.getElementById('viewDietBtn'),
     viewCaloriesBtn: document.getElementById('viewCaloriesBtn'),
     dayView: document.getElementById('dayView'),
     weekView: document.getElementById('weekView'),
+    goalsView: document.getElementById('goalsView'),
     dietView: document.getElementById('dietView'),
     caloriesView: document.getElementById('caloriesView'),
     clockView: document.getElementById('clockView'),
@@ -134,6 +139,29 @@
     weekOverallPct: document.getElementById('weekOverallPct'),
     weekAccordion: document.getElementById('weekAccordion'),
 
+    // Goals & Consistency View
+    consistencyGradeBadge: document.getElementById('consistencyGradeBadge'),
+    consistencyGradeLabel: document.getElementById('consistencyGradeLabel'),
+    goalsStreakVal: document.getElementById('goalsStreakVal'),
+    goalsConsistencyPct: document.getElementById('goalsConsistencyPct'),
+    goalsDoneCountVal: document.getElementById('goalsDoneCountVal'),
+    goalsConsistencyBar: document.getElementById('goalsConsistencyBar'),
+    consistencyFeedbackText: document.getElementById('consistencyFeedbackText'),
+    activity7dStrip: document.getElementById('activity7dStrip'),
+    goalsFilterPills: document.getElementById('goalsFilterPills'),
+    addGoalBtn: document.getElementById('addGoalBtn'),
+    goalsList: document.getElementById('goalsList'),
+    goalModal: document.getElementById('goalModal'),
+    goalModalTitle: document.getElementById('goalModalTitle'),
+    goalForm: document.getElementById('goalForm'),
+    goalIdInput: document.getElementById('goalIdInput'),
+    goalScopeSelect: document.getElementById('goalScopeSelect'),
+    goalDeadlineInput: document.getElementById('goalDeadlineInput'),
+    goalTitleInput: document.getElementById('goalTitleInput'),
+    goalProgressInput: document.getElementById('goalProgressInput'),
+    goalProgressNum: document.getElementById('goalProgressNum'),
+    goalNotesInput: document.getElementById('goalNotesInput'),
+
     // Diet Plan View
     dietPercent: document.getElementById('dietPercent'),
     dietDoneCount: document.getElementById('dietDoneCount'),
@@ -160,6 +188,7 @@
     foodUploadInput: document.getElementById('foodUploadInput'),
     openCameraBtn: document.getElementById('openCameraBtn'),
     openUploadBtn: document.getElementById('openUploadBtn'),
+    chatVoiceBtn: document.getElementById('chatVoiceBtn'),
     chatMessages: document.getElementById('chatMessages'),
     chatQuickPrompts: document.getElementById('chatQuickPrompts'),
     chatAttachBar: document.getElementById('chatAttachBar'),
@@ -469,8 +498,25 @@
     return nowMins >= startMins || nowMins < endMins;
   }
 
+  function recordTodayConsistency() {
+    if (!state || !state.days) return;
+    if (!state.consistencyLog || typeof state.consistencyLog !== 'object') state.consistencyLog = {};
+    const nowParts = getNowParts();
+    const todayKey = getTodayKey(getActiveTz());
+    const stats = getDayStats(todayKey);
+    const meals = (state.diet && state.diet.meals) || [];
+    const mealsDone = meals.filter((m) => m.done).length;
+    const total = stats.totalItems + meals.length;
+    const done = stats.doneItems + mealsDone;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+    state.consistencyLog[nowParts.dateKey] = { pct, done, total };
+  }
+
   function persist(skipCloud = false) {
-    if (!skipCloud) localMutationSeq += 1;
+    if (!skipCloud) {
+      localMutationSeq += 1;
+      recordTodayConsistency();
+    }
     saveData(state);
     if (!skipCloud && Cloud) {
       Cloud.schedulePush(state);
@@ -1981,6 +2027,41 @@
         </div>
       ` : '';
 
+      const schedCardHtml = Array.isArray(m.scheduleItems) && m.scheduleItems.length ? `
+        <div class="chat-action-card">
+          <h4><i class="bi bi-calendar-check"></i><span>${isEn ? 'Suggested Schedule Blocks' : 'مواعيد مقترحة لجدولك'}</span></h4>
+          <ul class="chat-meal-items">
+            ${m.scheduleItems.map((it) => `<li><span>${escapeHtml(it.title)}${it.day ? ` (${escapeHtml(getDayInfo(it.day).name)})` : ''}</span><span class="mono">${formatTime12Ar(it.start)} — ${formatTime12Ar(it.end)}</span></li>`).join('')}
+          </ul>
+          <button type="button" class="btn-glow btn-sm" data-chat-add-schedule="${m.id}">
+            <i class="bi bi-plus-circle"></i>
+            <span>${isEn ? 'Add to Schedule' : 'إضافة للجدول'}</span>
+          </button>
+        </div>
+      ` : '';
+
+      const goalCardHtml = m.goal && m.goal.title ? `
+        <div class="chat-action-card">
+          <h4><i class="bi bi-bullseye"></i><span>${escapeHtml(m.goal.title)}</span></h4>
+          <p class="chat-bubble-text" style="font-size:12.5px;color:var(--text-muted)">${m.goal.scope === 'yearly' ? (isEn ? 'Yearly Goal' : 'هدف سنوي') : (isEn ? 'Monthly Goal' : 'هدف شهري')}${m.goal.notes ? ` • ${escapeHtml(m.goal.notes)}` : ''}</p>
+          <button type="button" class="btn-glow btn-sm" data-chat-add-goal="${m.id}">
+            <i class="bi bi-plus-circle"></i>
+            <span>${isEn ? 'Add to Goals' : 'إضافة لصفحة الأهداف'}</span>
+          </button>
+        </div>
+      ` : '';
+
+      const calCardHtml = m.calendarEvent && m.calendarEvent.title ? `
+        <div class="chat-action-card">
+          <h4><i class="bi bi-calendar-event"></i><span>${escapeHtml(m.calendarEvent.title)}</span></h4>
+          <p class="chat-bubble-text" style="font-size:12.5px;color:var(--text-muted)">${formatGregDateAr(m.calendarEvent.date)}${m.calendarEvent.repeatYearly ? (isEn ? ' • Repeats yearly' : ' • يتكرر كل سنة') : ''}</p>
+          <button type="button" class="btn-glow btn-sm" data-chat-add-cal="${m.id}">
+            <i class="bi bi-plus-circle"></i>
+            <span>${isEn ? 'Add to Calendar' : 'إضافة للتقويم'}</span>
+          </button>
+        </div>
+      ` : '';
+
       return `
         <div class="chat-bubble ${m.role}">
           <div class="chat-bubble-head">
@@ -1990,6 +2071,9 @@
           ${m.thumbUrl ? `<img class="chat-bubble-img" src="${m.thumbUrl}" alt="صورة الوجبة" />` : ''}
           ${m.text ? `<p class="chat-bubble-text">${escapeHtml(m.text)}</p>` : ''}
           ${mealCardHtml}
+          ${schedCardHtml}
+          ${goalCardHtml}
+          ${calCardHtml}
         </div>
       `;
     }).join('');
@@ -2269,6 +2353,297 @@
     setTimeout(() => els.calEventTitleInput?.focus(), 50);
   }
 
+  /* ------------------------------------------------------------------------
+     Monthly & Yearly Goals + Live Consistency & Streak Engine
+     ------------------------------------------------------------------------ */
+  function dateKeyOffset(baseDateKey, deltaDays) {
+    const [y, m, d] = baseDateKey.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  function computeConsistencyMetrics() {
+    recordTodayConsistency();
+    const log = state.consistencyLog || {};
+    const nowParts = getNowParts();
+    const todayDateKey = nowParts.dateKey;
+
+    // 1. Last 7 days activity strip & average
+    const last7 = [];
+    let activeDays7 = 0;
+    let pctSum7 = 0;
+    for (let i = 6; i >= 0; i--) {
+      const dk = dateKeyOffset(todayDateKey, -i);
+      const entry = log[dk];
+      const pct = entry ? entry.pct : 0;
+      const done = entry ? entry.done : 0;
+      if (pct >= 50 || done >= 2) activeDays7 += 1;
+      pctSum7 += pct;
+      const [yy, mm, dd] = dk.split('-').map(Number);
+      const jsDay = new Date(yy, mm - 1, dd).getDay(); // 0=Sun..6=Sat
+      const dayIdx = (jsDay + 1) % 7; // Sat=0..Fri=6
+      const shortLbl = (I18n && I18n.DICT[getCurLang()].daysShort[dayIdx]) || WEEK_DAYS[dayIdx].short;
+      last7.push({ dateKey: dk, label: shortLbl, pct, done, isToday: i === 0 });
+    }
+
+    // 2. Consecutive Streak (walking backward from today or yesterday)
+    let streak = 0;
+    const todayEntry = log[todayDateKey];
+    const startOffset = (todayEntry && (todayEntry.pct >= 40 || todayEntry.done >= 1)) ? 0 : 1;
+    for (let i = startOffset; i < 120; i++) {
+      const dk = dateKeyOffset(todayDateKey, -i);
+      const e = log[dk];
+      if (e && (e.pct >= 40 || e.done >= 1)) streak += 1;
+      else break;
+    }
+
+    // 3. Weekly schedule overall % + Goals average progress %
+    let weekDone = 0;
+    let weekTotal = 0;
+    WEEK_DAYS.forEach((d) => {
+      const s = getDayStats(d.key);
+      weekDone += s.doneItems;
+      weekTotal += s.totalItems;
+    });
+    const weekPct = weekTotal > 0 ? Math.round((weekDone / weekTotal) * 100) : 0;
+
+    const goals = state.goals || [];
+    const goalsDone = goals.filter((g) => g.progress >= 100).length;
+    const goalsAvg = goals.length > 0
+      ? Math.round(goals.reduce((acc, g) => acc + (Number(g.progress) || 0), 0) / goals.length)
+      : weekPct;
+
+    const avg7 = Math.round(pctSum7 / 7);
+    const consistencyPct = Math.max(0, Math.min(100, Math.round(weekPct * 0.45 + goalsAvg * 0.35 + Math.max(avg7, (activeDays7 / 7) * 100) * 0.2)));
+
+    const isEn = getCurLang() === 'en';
+    let grade = 'C';
+    let gradeLabel = isEn ? 'Getting Started' : 'بداية الطريق';
+    let feedback = isEn
+      ? 'Check off your daily blocks and update goal progress to build an unstoppable streak!'
+      : 'ابدأ علّم على مواعيدك اليومية وحدّث تقدم أهدافك عشان تبني سلسلة التزام قوية!';
+
+    if (consistencyPct >= 85) {
+      grade = 'S';
+      gradeLabel = isEn ? 'Legendary Master' : 'مستوى أسطوري';
+      feedback = isEn
+        ? 'Unstoppable discipline! Your daily execution and goal momentum are elite.'
+        : 'التزام أسطوري يا ماستر! استمراريتك في جدولك وأهدافك في أعلى مستوى — كمّل على نفس الإيقاع!';
+    } else if (consistencyPct >= 65) {
+      grade = 'A';
+      gradeLabel = isEn ? 'Strong Consistency' : 'استمرارية ممتازة';
+      feedback = isEn
+        ? 'Strong rhythm! Keep closing your daily blocks to push into Grade S.'
+        : 'أداء ممتاز وثبات واضح! خطوة بسيطة وتدخل المستوى الأسطوري S.';
+    } else if (consistencyPct >= 40) {
+      grade = 'B';
+      gradeLabel = isEn ? 'Solid Progress' : 'تقدم جيد جداً';
+      feedback = isEn
+        ? 'Good momentum — finish 1–2 more blocks today and move a goal +10% forward.'
+        : 'تقدم جميل! قفّل مهمة أو اتنين النهاردة وحرّك أحد أهدافك +10% عشان التقييم يعلى فوراً.';
+    }
+
+    return { streak, consistencyPct, grade, gradeLabel, feedback, last7, goalsDone, goalsTotal: goals.length };
+  }
+
+  function renderGoalsPage() {
+    if (!els.goalsList) return;
+    const isEn = getCurLang() === 'en';
+    const m = computeConsistencyMetrics();
+
+    if (els.consistencyGradeBadge) els.consistencyGradeBadge.textContent = m.grade;
+    if (els.consistencyGradeLabel) els.consistencyGradeLabel.textContent = m.gradeLabel;
+    if (els.goalsStreakVal) {
+      els.goalsStreakVal.textContent = isEn
+        ? `🔥 ${m.streak} ${m.streak === 1 ? 'day' : 'days'}`
+        : `🔥 ${m.streak} ${m.streak === 1 ? 'يوم' : 'أيام'}`;
+    }
+    if (els.goalsConsistencyPct) els.goalsConsistencyPct.textContent = `${m.consistencyPct}%`;
+    if (els.goalsDoneCountVal) els.goalsDoneCountVal.textContent = `${m.goalsDone} / ${m.goalsTotal}`;
+    if (els.goalsConsistencyBar) {
+      els.goalsConsistencyBar.style.width = `${m.consistencyPct}%`;
+      els.goalsConsistencyBar.classList.toggle('is-complete', m.consistencyPct >= 80);
+    }
+    if (els.consistencyFeedbackText) els.consistencyFeedbackText.textContent = m.feedback;
+
+    if (els.activity7dStrip) {
+      els.activity7dStrip.innerHTML = m.last7.map((d) => {
+        const cls = d.pct >= 60 ? 'is-good' : (d.pct > 0 || d.done > 0 ? 'is-partial' : '');
+        return `
+          <div class="act-day-pill ${cls}" title="${d.dateKey}: ${d.pct}%">
+            <span>${d.label}</span>
+            <span class="act-dot"></span>
+            <span class="mono" style="font-size:10px">${d.pct}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (els.goalsFilterPills) {
+      els.goalsFilterPills.querySelectorAll('[data-goal-filter]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.goalFilter === activeGoalFilter);
+      });
+    }
+
+    const filtered = (state.goals || []).filter((g) => activeGoalFilter === 'all' || g.scope === activeGoalFilter);
+    if (filtered.length === 0) {
+      els.goalsList.innerHTML = `
+        <div class="glass-card empty-state">
+          <h3>${isEn ? 'No goals added yet' : 'مفيش أهداف مضافة هنا لسه'}</h3>
+          <p>${isEn ? 'Add your monthly or yearly goals — or ask Plan AI to add one for you!' : 'اكتب أهدافك الشهرية والسنوية وتابع نسبة إنجازها هنا — أو اطلب من Plan AI يضيفلك هدف!'}</p>
+          <button type="button" class="btn-glow btn-sm" id="emptyGoalAddBtn">
+            <i class="bi bi-plus-lg"></i>
+            <span>${isEn ? 'Add First Goal' : 'إضافة أول هدف'}</span>
+          </button>
+        </div>
+      `;
+      document.getElementById('emptyGoalAddBtn')?.addEventListener('click', () => openGoalModal(null));
+      return;
+    }
+
+    els.goalsList.innerHTML = filtered.map((g) => {
+      const isDone = g.progress >= 100;
+      const scopeText = g.scope === 'yearly' ? (isEn ? 'Yearly Goal' : 'هدف سنوي') : (isEn ? 'Monthly Goal' : 'هدف شهري');
+      const deadlinePart = g.deadline ? ` • 📅 ${formatGregDateAr(g.deadline)}` : '';
+      return `
+        <article class="glass-card goal-card ${isDone ? 'is-done' : ''}" data-goal-id="${g.id}">
+          <div class="goal-card-top">
+            <div class="block-body">
+              <div class="block-meta-line">
+                <span class="goal-scope-pill ${g.scope === 'yearly' ? 'is-yearly' : ''}">${scopeText}</span>
+                ${isDone ? `<span class="done-label">${isEn ? '✓ Achieved' : '✓ تم التحقيق'}</span>` : ''}
+                ${deadlinePart ? `<span style="font-size:12px;color:var(--text-muted)">${escapeHtml(deadlinePart)}</span>` : ''}
+              </div>
+              <h3 class="block-title" style="margin-top:6px"><span class="block-title-text">${escapeHtml(g.title)}</span></h3>
+              ${g.notes ? `<p class="block-notes">${escapeHtml(g.notes)}</p>` : ''}
+            </div>
+            <div class="block-actions" style="opacity:1">
+              <button type="button" class="card-action-btn" data-gaction="edit" data-gid="${g.id}" title="${isEn ? 'Edit' : 'تعديل'}">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button type="button" class="card-action-btn delete-btn" data-gaction="delete" data-gid="${g.id}" title="${isEn ? 'Delete' : 'حذف'}">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="goal-progress-row">
+            <strong class="mono ${isDone ? 'emerald-text' : ''}" style="min-width:42px">${g.progress}%</strong>
+            <div class="hero-bar-track">
+              <div class="hero-bar-fill ${isDone ? 'is-complete' : ''}" style="width:${g.progress}%"></div>
+            </div>
+            <div class="goal-step-controls">
+              <button type="button" class="goal-step-btn" data-gaction="minus" data-gid="${g.id}">-10%</button>
+              <button type="button" class="goal-step-btn" data-gaction="plus" data-gid="${g.id}">+10%</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function openGoalModal(editId = null) {
+    if (!els.goalModal) return;
+    const isEn = getCurLang() === 'en';
+    els.goalForm.reset();
+    if (editId) {
+      const g = (state.goals || []).find((item) => item.id === editId);
+      if (!g) return;
+      els.goalModalTitle.textContent = isEn ? 'Edit Goal' : 'تعديل الهدف';
+      els.goalIdInput.value = g.id;
+      els.goalScopeSelect.value = g.scope || 'monthly';
+      els.goalDeadlineInput.value = g.deadline || '';
+      els.goalTitleInput.value = g.title;
+      els.goalProgressInput.value = String(g.progress || 0);
+      if (els.goalProgressNum) els.goalProgressNum.textContent = `${g.progress || 0}%`;
+      els.goalNotesInput.value = g.notes || '';
+    } else {
+      els.goalModalTitle.textContent = isEn ? 'Add New Goal' : 'إضافة هدف جديد';
+      els.goalIdInput.value = '';
+      els.goalScopeSelect.value = activeGoalFilter === 'yearly' ? 'yearly' : 'monthly';
+      els.goalProgressInput.value = '0';
+      if (els.goalProgressNum) els.goalProgressNum.textContent = '0%';
+    }
+    openModal(els.goalModal);
+    setTimeout(() => els.goalTitleInput?.focus(), 50);
+  }
+
+  function handleGoalFormSubmit(e) {
+    e.preventDefault();
+    const isEn = getCurLang() === 'en';
+    const id = els.goalIdInput.value.trim();
+    const scope = els.goalScopeSelect.value === 'yearly' ? 'yearly' : 'monthly';
+    const deadline = els.goalDeadlineInput.value || '';
+    const title = els.goalTitleInput.value.trim();
+    const progress = Math.max(0, Math.min(100, Number(els.goalProgressInput.value) || 0));
+    const notes = els.goalNotesInput.value.trim();
+    if (!title) return;
+
+    if (!Array.isArray(state.goals)) state.goals = [];
+    if (id) {
+      const idx = state.goals.findIndex((g) => g.id === id);
+      if (idx !== -1) {
+        state.goals[idx] = { ...state.goals[idx], scope, deadline, title, progress, notes };
+        showToast(isEn ? 'Goal updated ✓' : 'تم تحديث الهدف ✓', { variant: 'emerald' });
+      }
+    } else {
+      state.goals.unshift({
+        id: uid('goal'),
+        scope,
+        deadline,
+        title,
+        progress,
+        notes,
+        createdAt: new Date().toISOString()
+      });
+      showToast(isEn ? 'Goal added ✓' : 'تمت إضافة الهدف بنجاح ✓', { variant: 'emerald' });
+    }
+    persist();
+    closeModal(els.goalModal);
+    renderGoalsPage();
+  }
+
+  function adjustGoalProgress(goalId, delta) {
+    const g = (state.goals || []).find((item) => item.id === goalId);
+    if (!g) return;
+    const isEn = getCurLang() === 'en';
+    const prev = g.progress || 0;
+    g.progress = Math.max(0, Math.min(100, prev + delta));
+    persist();
+    renderGoalsPage();
+    if (prev < 100 && g.progress === 100) {
+      showToast(isEn ? `Goal achieved: ${g.title} 🎉` : `ألف مبروك! حققت هدف «${g.title}» 🎉`, { variant: 'emerald' });
+    }
+  }
+
+  function deleteGoal(goalId) {
+    const target = (state.goals || []).find((g) => g.id === goalId);
+    if (!target) return;
+    const isEn = getCurLang() === 'en';
+    askConfirmDelete({
+      title: isEn ? 'Delete Goal' : 'حذف الهدف',
+      message: isEn ? `Delete goal "${target.title}"?` : `هل أنت متأكد من حذف هدف «${target.title}»؟`,
+      confirmLabel: isEn ? 'Yes, Delete' : 'نعم، احذف',
+      onConfirm: () => {
+        const idx = state.goals.findIndex((g) => g.id === goalId);
+        if (idx === -1) return;
+        const [removed] = state.goals.splice(idx, 1);
+        persist();
+        renderGoalsPage();
+        showToast(isEn ? 'Goal deleted' : 'تم حذف الهدف', {
+          undoFn: () => {
+            state.goals.splice(idx, 0, removed);
+            persist();
+            renderGoalsPage();
+          }
+        });
+      }
+    });
+  }
+
   function renderAll(animateTitle = false) {
     renderMasterIdentity();
     renderHero(animateTitle);
@@ -2276,6 +2651,7 @@
     renderTimeline();
     renderQuickTasks();
     renderWeekAccordion();
+    renderGoalsPage();
     renderDietPage();
     renderNutritionChat();
     renderCalendarPage();
@@ -2583,6 +2959,57 @@
     showToast(isEn ? 'Stopped thinking' : 'تم إيقاف التفكير');
   }
 
+  function toggleChatVoiceInput() {
+    const isEn = getCurLang() === 'en';
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      showToast(isEn ? 'Voice input is not supported in this browser' : 'التسجيل الصوتي غير مدعوم في هذا المتصفح — جرّب Chrome أو Safari');
+      return;
+    }
+
+    if (isVoiceListening && speechRecognition) {
+      try { speechRecognition.stop(); } catch (_) {}
+      return;
+    }
+
+    try {
+      speechRecognition = new SR();
+      speechRecognition.lang = isEn ? 'en-US' : 'ar-EG';
+      speechRecognition.interimResults = true;
+      speechRecognition.continuous = false;
+
+      speechRecognition.onstart = () => {
+        isVoiceListening = true;
+        els.chatVoiceBtn?.classList.add('is-listening');
+        showToast(isEn ? 'Listening... speak now 🎤' : 'اسمعك الآن... اتكلم 🎤', { duration: 2200 });
+      };
+
+      speechRecognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (els.chatInput) els.chatInput.value = transcript.trim();
+      };
+
+      speechRecognition.onerror = () => {
+        isVoiceListening = false;
+        els.chatVoiceBtn?.classList.remove('is-listening');
+      };
+
+      speechRecognition.onend = () => {
+        isVoiceListening = false;
+        els.chatVoiceBtn?.classList.remove('is-listening');
+        els.chatInput?.focus();
+      };
+
+      speechRecognition.start();
+    } catch (_) {
+      isVoiceListening = false;
+      els.chatVoiceBtn?.classList.remove('is-listening');
+    }
+  }
+
   async function sendNutritionChatMessage(overrideText = null) {
     if (chatSending) return;
     const text = (overrideText !== null ? overrideText : (els.chatInput?.value || '')).trim();
@@ -2635,6 +3062,7 @@
             text: userMsg.text,
             image: attached,
             history: thread.messages.slice(0, -1),
+            todayDate: getNowParts().dateKey,
             signal: myController.signal
           });
           if (myController.signal.aborted) return;
@@ -2661,6 +3089,9 @@
         text: response.reply,
         thumbUrl: '',
         meal: response.meal || null,
+        scheduleItems: response.scheduleItems || null,
+        goal: response.goal || null,
+        calendarEvent: response.calendarEvent || null,
         source: response.source || 'local',
         createdAt: new Date().toISOString()
       };
@@ -2799,6 +3230,7 @@
     if (isCalChat) window.scrollTo(0, 0);
     els.viewDayBtn.classList.toggle('active', view === 'day');
     els.viewWeekBtn.classList.toggle('active', view === 'week');
+    els.viewGoalsBtn?.classList.toggle('active', view === 'goals');
     els.viewDietBtn.classList.toggle('active', view === 'diet');
     els.viewCaloriesBtn.classList.toggle('active', view === 'calories');
     els.viewClockBtn.classList.toggle('active', view === 'clock');
@@ -2807,6 +3239,7 @@
 
     els.dayView.classList.toggle('hidden', view !== 'day');
     els.weekView.classList.toggle('hidden', view !== 'week');
+    els.goalsView?.classList.toggle('hidden', view !== 'goals');
     els.dietView.classList.toggle('hidden', view !== 'diet');
     els.caloriesView.classList.toggle('hidden', view !== 'calories');
     els.clockView.classList.toggle('hidden', view !== 'clock');
@@ -2814,6 +3247,7 @@
     if (els.settingsView) els.settingsView.classList.toggle('hidden', view !== 'settings');
 
     if (view === 'week') renderWeekAccordion();
+    if (view === 'goals') renderGoalsPage();
     if (view === 'day') renderAll(false);
     if (view === 'diet') renderDietPage();
     if (view === 'calories') renderNutritionChat();
@@ -2844,9 +3278,32 @@
     // Main Navigation
     els.viewDayBtn.addEventListener('click', () => switchView('day'));
     els.viewWeekBtn.addEventListener('click', () => switchView('week'));
+    els.viewGoalsBtn?.addEventListener('click', () => switchView('goals'));
     els.viewDietBtn.addEventListener('click', () => switchView('diet'));
     els.viewCaloriesBtn.addEventListener('click', () => switchView('calories'));
     els.viewClockBtn.addEventListener('click', () => switchView('clock'));
+
+    // Goals & Consistency Events
+    els.goalsFilterPills?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-goal-filter]');
+      if (!btn) return;
+      activeGoalFilter = btn.dataset.goalFilter || 'all';
+      renderGoalsPage();
+    });
+    els.addGoalBtn?.addEventListener('click', () => openGoalModal(null));
+    els.goalForm?.addEventListener('submit', handleGoalFormSubmit);
+    els.goalProgressInput?.addEventListener('input', () => {
+      if (els.goalProgressNum) els.goalProgressNum.textContent = `${els.goalProgressInput.value}%`;
+    });
+    els.goalsList?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-gaction]');
+      if (!btn) return;
+      const { gaction, gid } = btn.dataset;
+      if (gaction === 'plus') adjustGoalProgress(gid, 10);
+      else if (gaction === 'minus') adjustGoalProgress(gid, -10);
+      else if (gaction === 'edit') openGoalModal(gid);
+      else if (gaction === 'delete') deleteGoal(gid);
+    });
     els.viewCalendarBtn?.addEventListener('click', () => {
       switchView('calendar');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3230,6 +3687,7 @@
     // AI Food Chat Events
     els.openCameraBtn?.addEventListener('click', () => els.foodCameraInput?.click());
     els.openUploadBtn?.addEventListener('click', () => els.foodUploadInput?.click());
+    els.chatVoiceBtn?.addEventListener('click', toggleChatVoiceInput);
     els.chatClearAttachBtn?.addEventListener('click', clearChatAttachment);
 
     els.foodCameraInput?.addEventListener('change', (e) => {
@@ -3265,23 +3723,121 @@
     });
 
     els.chatMessages?.addEventListener('click', (e) => {
-      const addBtn = e.target.closest('[data-chat-add-meal]');
-      if (!addBtn) return;
       const cur = getActiveChatThread();
-      const msg = cur ? (cur.messages || []).find((m) => m.id === addBtn.dataset.chatAddMeal) : null;
-      if (msg && msg.meal) {
-        const isEn = getCurLang() === 'en';
-        const m = msg.meal;
-        askConfirmDelete({
-          title: isEn ? 'Add Meal to Diet Plan?' : 'تأكيد إضافة الوجبة',
-          message: isEn
-            ? `Add "${m.title}" (${m.calories || 0} kcal • ${m.protein || 0}g protein) to your Diet Plan?`
-            : `هل تريد إضافة «${m.title}» (${m.calories || 0} سعرة • ${m.protein || 0} جم بروتين) إلى نظامك الغذائي؟`,
-          confirmLabel: isEn ? 'Yes, Add Meal' : 'نعم، أضفها',
-          variant: 'emerald',
-          iconClass: 'bi-plus-circle-fill',
-          onConfirm: () => addScannedMealToDiet(m)
-        });
+      const isEn = getCurLang() === 'en';
+
+      const addMealBtn = e.target.closest('[data-chat-add-meal]');
+      if (addMealBtn) {
+        const msg = cur ? (cur.messages || []).find((m) => m.id === addMealBtn.dataset.chatAddMeal) : null;
+        if (msg && msg.meal) {
+          const m = msg.meal;
+          askConfirmDelete({
+            title: isEn ? 'Add Meal to Diet Plan?' : 'تأكيد إضافة الوجبة',
+            message: isEn
+              ? `Add "${m.title}" (${m.calories || 0} kcal • ${m.protein || 0}g protein) to your Diet Plan?`
+              : `هل تريد إضافة «${m.title}» (${m.calories || 0} سعرة • ${m.protein || 0} جم بروتين) إلى نظامك الغذائي؟`,
+            confirmLabel: isEn ? 'Yes, Add Meal' : 'نعم، أضفها',
+            variant: 'emerald',
+            iconClass: 'bi-plus-circle-fill',
+            onConfirm: () => addScannedMealToDiet(m)
+          });
+        }
+        return;
+      }
+
+      const addSchedBtn = e.target.closest('[data-chat-add-schedule]');
+      if (addSchedBtn) {
+        const msg = cur ? (cur.messages || []).find((m) => m.id === addSchedBtn.dataset.chatAddSchedule) : null;
+        if (msg && Array.isArray(msg.scheduleItems) && msg.scheduleItems.length) {
+          askConfirmDelete({
+            title: isEn ? 'Add to Schedule?' : 'تأكيد الإضافة للجدول',
+            message: isEn
+              ? `Add ${msg.scheduleItems.length} scheduled block(s) directly to your timetable?`
+              : `هل تريد إضافة ${msg.scheduleItems.length} موعد/مواعيد مباشرة إلى جدولك؟`,
+            confirmLabel: isEn ? 'Yes, Add Blocks' : 'نعم، أضفها للجدول',
+            variant: 'emerald',
+            iconClass: 'bi-calendar-plus',
+            onConfirm: () => {
+              const fallbackDay = selectedDayKey || getTodayKey(getActiveTz());
+              msg.scheduleItems.forEach((it) => {
+                const dk = (it.day && state.days[it.day]) ? it.day : fallbackDay;
+                state.days[dk].blocks.push({
+                  id: uid('blk'),
+                  start: it.start || '09:00',
+                  end: it.end || '10:00',
+                  title: it.title,
+                  notes: it.notes || '',
+                  done: false
+                });
+              });
+              persist();
+              renderAll(false);
+              showToast(isEn ? 'Added to your schedule ✓' : 'تمت إضافة المواعيد لجدولك ✓', { variant: 'emerald' });
+            }
+          });
+        }
+        return;
+      }
+
+      const addGoalBtn = e.target.closest('[data-chat-add-goal]');
+      if (addGoalBtn) {
+        const msg = cur ? (cur.messages || []).find((m) => m.id === addGoalBtn.dataset.chatAddGoal) : null;
+        if (msg && msg.goal && msg.goal.title) {
+          const g = msg.goal;
+          askConfirmDelete({
+            title: isEn ? 'Add to Goals?' : 'تأكيد إضافة الهدف',
+            message: isEn ? `Add "${g.title}" to your Goals page?` : `هل تريد إضافة هدف «${g.title}» إلى صفحة الأهداف؟`,
+            confirmLabel: isEn ? 'Yes, Add Goal' : 'نعم، أضفه',
+            variant: 'emerald',
+            iconClass: 'bi-bullseye',
+            onConfirm: () => {
+              if (!Array.isArray(state.goals)) state.goals = [];
+              state.goals.unshift({
+                id: uid('goal'),
+                scope: g.scope === 'yearly' ? 'yearly' : 'monthly',
+                title: g.title,
+                notes: g.notes || '',
+                progress: 0,
+                deadline: g.deadline || '',
+                createdAt: new Date().toISOString()
+              });
+              persist();
+              renderGoalsPage();
+              showToast(isEn ? 'Goal added ✓' : 'تمت إضافة الهدف لصفحة الأهداف ✓', { variant: 'emerald' });
+            }
+          });
+        }
+        return;
+      }
+
+      const addCalBtn = e.target.closest('[data-chat-add-cal]');
+      if (addCalBtn) {
+        const msg = cur ? (cur.messages || []).find((m) => m.id === addCalBtn.dataset.chatAddCal) : null;
+        if (msg && msg.calendarEvent && msg.calendarEvent.title) {
+          const ev = msg.calendarEvent;
+          askConfirmDelete({
+            title: isEn ? 'Add to Calendar?' : 'تأكيد الإضافة للتقويم',
+            message: isEn ? `Add "${ev.title}" on ${ev.date} to your Calendar?` : `هل تريد إضافة مناسبة «${ev.title}» بتاريخ ${ev.date} للتقويم؟`,
+            confirmLabel: isEn ? 'Yes, Add Event' : 'نعم، أضفها',
+            variant: 'emerald',
+            iconClass: 'bi-calendar-heart',
+            onConfirm: () => {
+              if (!Array.isArray(state.calendarEvents)) state.calendarEvents = [];
+              state.calendarEvents.push({
+                id: uid('cal'),
+                title: ev.title,
+                date: ev.date,
+                type: ev.type || 'occasion',
+                repeatYearly: Boolean(ev.repeatYearly),
+                time: '',
+                notes: ''
+              });
+              persist();
+              renderCalendarPage();
+              showToast(isEn ? 'Added to Calendar ✓' : 'تمت إضافة المناسبة للتقويم ✓', { variant: 'emerald' });
+            }
+          });
+        }
       }
     });
 
@@ -3644,7 +4200,7 @@
       });
     });
 
-    [els.blockModal, els.mealModal, els.timezoneModal, els.calEventModal].forEach((modal) => {
+    [els.blockModal, els.mealModal, els.timezoneModal, els.calEventModal, els.goalModal].forEach((modal) => {
       modal?.addEventListener('click', (e) => {
         if (e.target === modal) closeModal(modal);
       });
@@ -3668,7 +4224,7 @@
           dismissAlarmModal();
           return;
         }
-        [els.blockModal, els.mealModal, els.timezoneModal, els.calEventModal].forEach((m) => {
+        [els.blockModal, els.mealModal, els.timezoneModal, els.calEventModal, els.goalModal].forEach((m) => {
           if (m && !m.classList.contains('hidden')) closeModal(m);
         });
         return;
