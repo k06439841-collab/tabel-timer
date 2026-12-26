@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=36" />
+  <link rel="stylesheet" href="css/style.css?v=37" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -182,49 +182,40 @@
       </section>
 
       <!-- ================================================================
-           PAGE 2B: MONTHLY & YEARLY GOALS + CONSISTENCY EVALUATION (الأهداف)
+           PAGE 2B: MONTHLY & YEARLY GOALS + OPEN CIRCULAR CONSISTENCY RING
            ================================================================ -->
       <section id="goalsView" class="page-section hidden">
-        <div class="hero-minimal">
-          <div class="hero-top-row">
-            <div>
-              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="goals_badge">خارطة أهدافك وتقييم الاستمرارية</span></p>
-              <h1 class="hero-title" data-i18n="goals_title">الأهداف والاستمرارية</h1>
-            </div>
-            <div class="consistency-grade-wrap">
-              <span class="consistency-grade-badge" id="consistencyGradeBadge">S</span>
-              <span class="hero-count" id="consistencyGradeLabel">التقييم العام</span>
-            </div>
-          </div>
+        <div class="hero-minimal goals-hero-clean">
+          <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="goals_badge">خارطة أهدافك وتقييم الاستمرارية</span></p>
+          <h1 class="hero-title" data-i18n="goals_title">الأهداف والاستمرارية</h1>
           <p class="section-lead" data-i18n="goals_lead">حدد أهدافك الشهرية والسنوية وتابع تقييم استمراريتك وسلسلة التزامك اليومية لحظة بلحظة.</p>
         </div>
 
-        <!-- Consistency & Streak Evaluation Card -->
-        <div class="glass-card consistency-card">
-          <div class="consistency-metrics-grid">
-            <div class="consistency-metric">
-              <span class="summary-label" data-i18n="goals_streak_lbl">سلسلة الالتزام</span>
-              <strong class="summary-val streak-val" id="goalsStreakVal">🔥 0 يوم</strong>
-            </div>
-            <div class="consistency-metric">
-              <span class="summary-label" data-i18n="goals_score_lbl">تقييم الاستمرارية</span>
-              <strong class="summary-val emerald-text mono" id="goalsConsistencyPct">0%</strong>
-            </div>
-            <div class="consistency-metric">
-              <span class="summary-label" data-i18n="goals_completed_lbl">الأهداف المكتملة</span>
-              <strong class="summary-val mono" id="goalsDoneCountVal">0 / 0</strong>
+        <!-- Open Frameless Circular Consistency Ring (Outside Card!) -->
+        <div class="consistency-open-stage">
+          <div class="consistency-ring-wrap">
+            <svg class="consistency-ring-svg" viewBox="0 0 180 180" aria-hidden="true">
+              <circle class="consistency-ring-track" cx="90" cy="90" r="76"></circle>
+              <circle class="consistency-ring-fill" id="goalsRingFill" cx="90" cy="90" r="76"></circle>
+            </svg>
+            <div class="consistency-ring-center">
+              <strong class="consistency-ring-pct mono" id="goalsConsistencyPct">0%</strong>
+              <span class="consistency-ring-sub" id="consistencyGradeLabel" data-i18n="goals_score_lbl">تقييم الاستمرارية</span>
             </div>
           </div>
 
-          <div class="consistency-bar-wrap">
-            <div class="hero-bar-track">
-              <div class="hero-bar-fill" id="goalsConsistencyBar"></div>
+          <div class="consistency-open-meta">
+            <div class="consistency-pills-row">
+              <span class="consistency-stat-pill streak-pill">
+                <span data-i18n="goals_streak_lbl">سلسلة الالتزام:</span>
+                <strong id="goalsStreakVal">🔥 0 أيام</strong>
+              </span>
+              <span class="consistency-stat-pill">
+                <span data-i18n="goals_completed_lbl">الأهداف المكتملة:</span>
+                <strong class="mono" id="goalsDoneCountVal">0 / 0</strong>
+              </span>
             </div>
             <p class="consistency-feedback-text" id="consistencyFeedbackText">—</p>
-          </div>
-
-          <div class="activity-7d-section">
-            <span class="activity-7d-label" data-i18n="goals_7d_title">نشاط آخر 7 أيام</span>
             <div class="activity-7d-strip" id="activity7dStrip"></div>
           </div>
         </div>
@@ -1288,18 +1279,12 @@
       <form id="goalForm" class="modal-form">
         <input type="hidden" id="goalIdInput" />
 
-        <div class="form-row two-col">
-          <div class="form-field">
-            <label for="goalScopeSelect" data-i18n="goal_scope_lbl">نوع الهدف</label>
-            <select id="goalScopeSelect" class="glass-input">
-              <option value="monthly" data-i18n="goal_scope_monthly">هدف شهري</option>
-              <option value="yearly" data-i18n="goal_scope_yearly">هدف سنوي</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label for="goalDeadlineInput" data-i18n="goal_deadline_lbl">تاريخ مستهدف (اختياري)</label>
-            <input type="date" id="goalDeadlineInput" class="glass-input mono" />
-          </div>
+        <div class="form-field">
+          <label for="goalScopeSelect" data-i18n="goal_scope_lbl">نوع الهدف</label>
+          <select id="goalScopeSelect" class="glass-input">
+            <option value="monthly" data-i18n="goal_scope_monthly">هدف شهري</option>
+            <option value="yearly" data-i18n="goal_scope_yearly">هدف سنوي</option>
+          </select>
         </div>
 
         <div class="form-field">
@@ -1313,6 +1298,24 @@
             maxlength="120"
             required
           />
+        </div>
+
+        <div class="form-field">
+          <label for="goalDeadlineInput" data-i18n="goal_deadline_lbl">تاريخ مستهدف (اختياري)</label>
+          <div class="goal-date-presets" id="goalDatePresets">
+            <button type="button" class="preset-chip" data-date-preset="7d" data-i18n="goal_preset_7d">بعد أسبوع</button>
+            <button type="button" class="preset-chip" data-date-preset="eom" data-i18n="goal_preset_eom">نهاية الشهر</button>
+            <button type="button" class="preset-chip" data-date-preset="30d" data-i18n="goal_preset_30d">بعد شهر</button>
+            <button type="button" class="preset-chip" data-date-preset="90d" data-i18n="goal_preset_90d">بعد 3 شهور</button>
+            <button type="button" class="preset-chip" data-date-preset="eoy" data-i18n="goal_preset_eoy">نهاية السنة</button>
+          </div>
+          <div class="alarm-date-input-wrap">
+            <input type="date" id="goalDeadlineInput" class="glass-input mono" />
+            <button type="button" class="nav-icon-btn hidden" id="goalClearDateBtn" title="مسح التاريخ" aria-label="مسح التاريخ">
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <div class="goal-date-weekday-preview hidden" id="goalDateWeekdayPreview"></div>
         </div>
 
         <div class="form-field">
@@ -1376,11 +1379,11 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=36"></script>
-  <script defer src="js/i18n.js?v=36"></script>
-  <script defer src="js/cloud.js?v=36"></script>
-  <script defer src="js/effects.js?v=36"></script>
-  <script defer src="js/vision.js?v=36"></script>
-  <script defer src="js/app.js?v=36"></script>
+  <script defer src="js/data.js?v=37"></script>
+  <script defer src="js/i18n.js?v=37"></script>
+  <script defer src="js/cloud.js?v=37"></script>
+  <script defer src="js/effects.js?v=37"></script>
+  <script defer src="js/vision.js?v=37"></script>
+  <script defer src="js/app.js?v=37"></script>
 </body>
 </html>

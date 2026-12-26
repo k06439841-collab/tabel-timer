@@ -5198,88 +5198,149 @@ body[data-theme="light"] .pwa-ios-steps {
 }
 
 /* ==========================================================================
-   PAGE 2B: MONTHLY & YEARLY GOALS + CONSISTENCY EVALUATION
+   PAGE 2B: MONTHLY & YEARLY GOALS + OPEN CIRCULAR CONSISTENCY RING
    ========================================================================== */
-.consistency-grade-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+.goals-hero-clean {
+  margin-bottom: 18px;
 }
 
-.consistency-grade-badge {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: rgba(34, 197, 94, 0.16);
-  border: 1.5px solid rgba(34, 197, 94, 0.45);
-  color: var(--emerald-bright);
-  font-family: var(--font-en);
-  font-size: 26px;
-  font-weight: 800;
-  display: inline-flex;
+.consistency-open-stage {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 12px 4px 28px;
+  margin-bottom: 10px;
+}
+
+.consistency-ring-wrap {
+  position: relative;
+  width: 162px;
+  height: 162px;
+  flex-shrink: 0;
+}
+
+.consistency-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.consistency-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 10;
+}
+
+.consistency-ring-fill {
+  fill: none;
+  stroke: var(--theme-accent, #22c55e);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 477.52;
+  stroke-dashoffset: 477.52;
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+  filter: drop-shadow(0 0 10px rgba(34, 197, 94, 0.3));
+}
+
+.consistency-ring-fill.is-high {
+  stroke: #22c55e;
+}
+
+.consistency-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
+  gap: 2px;
+  padding: 16px;
 }
 
-.consistency-card {
-  padding: 20px 22px;
-  margin-bottom: 22px;
+.consistency-ring-pct {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-main);
+}
+
+.consistency-ring-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.consistency-open-meta {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.consistency-metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
 
-.consistency-metric {
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+.consistency-pills-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.streak-val {
-  color: #fbbf24;
-}
-
-.consistency-bar-wrap {
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.consistency-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.consistency-stat-pill strong {
+  color: var(--text-main);
+}
+
+.consistency-stat-pill.streak-pill strong {
+  color: #fbbf24;
 }
 
 .consistency-feedback-text {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--text-soft);
-  line-height: 1.55;
-}
-
-.activity-7d-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.activity-7d-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-muted);
+  line-height: 1.6;
 }
 
 .activity-7d-strip {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+}
+
+.goal-date-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.goal-date-presets .preset-chip {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.goal-date-weekday-preview {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.28);
+  color: var(--emerald-bright);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
   gap: 7px;
 }
 
@@ -5430,11 +5491,29 @@ body[data-theme="light"] .pwa-ios-steps {
   color: var(--text-main);
 }
 
-body[data-theme="light"] .consistency-metric,
+body[data-theme="light"] .consistency-stat-pill,
 body[data-theme="light"] .act-day-pill,
 body[data-theme="light"] .chat-action-card {
-  background: rgba(17, 18, 22, 0.035);
-  border-color: rgba(17, 18, 22, 0.1);
+  background: #ffffff;
+  border-color: rgba(17, 18, 22, 0.12);
+}
+body[data-theme="light"] .consistency-ring-track {
+  stroke: rgba(17, 18, 22, 0.1);
+}
+body[data-theme="light"] .consistency-ring-fill {
+  stroke: #111216;
+  filter: none;
+}
+body[data-theme="light"] .consistency-ring-fill.is-high {
+  stroke: #16a34a;
+}
+body[data-theme="light"] .consistency-stat-pill.streak-pill strong {
+  color: #b45309;
+}
+body[data-theme="light"] .goal-date-weekday-preview {
+  background: rgba(22, 163, 74, 0.1);
+  border-color: rgba(22, 163, 74, 0.3);
+  color: #15803d;
 }
 body[data-theme="light"] .goal-step-btn {
   background: #ffffff;
@@ -5449,16 +5528,22 @@ body[data-theme="light"] .goal-scope-pill.is-yearly {
   background: rgba(124, 58, 237, 0.14);
   color: #6d28d9;
 }
-body[data-theme="light"] .consistency-grade-badge {
-  color: #15803d;
-  border-color: rgba(22, 163, 74, 0.4);
-}
-body[data-theme="light"] .streak-val {
-  color: #b45309;
+
+@media (max-width: 680px) {
+  .consistency-open-stage {
+    flex-direction: column;
+    text-align: center;
+    gap: 18px;
+  }
+  .consistency-pills-row {
+    justify-content: center;
+  }
+  .consistency-open-meta {
+    width: 100%;
+  }
 }
 
 @media (max-width: 540px) {
-  .consistency-metrics-grid { grid-template-columns: 1fr; }
   .nav-pill { padding: 7px 2px; font-size: 11px; }
 }
 

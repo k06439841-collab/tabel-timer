@@ -140,12 +140,11 @@
     weekAccordion: document.getElementById('weekAccordion'),
 
     // Goals & Consistency View
-    consistencyGradeBadge: document.getElementById('consistencyGradeBadge'),
+    goalsRingFill: document.getElementById('goalsRingFill'),
     consistencyGradeLabel: document.getElementById('consistencyGradeLabel'),
     goalsStreakVal: document.getElementById('goalsStreakVal'),
     goalsConsistencyPct: document.getElementById('goalsConsistencyPct'),
     goalsDoneCountVal: document.getElementById('goalsDoneCountVal'),
-    goalsConsistencyBar: document.getElementById('goalsConsistencyBar'),
     consistencyFeedbackText: document.getElementById('consistencyFeedbackText'),
     activity7dStrip: document.getElementById('activity7dStrip'),
     goalsFilterPills: document.getElementById('goalsFilterPills'),
@@ -156,7 +155,10 @@
     goalForm: document.getElementById('goalForm'),
     goalIdInput: document.getElementById('goalIdInput'),
     goalScopeSelect: document.getElementById('goalScopeSelect'),
+    goalDatePresets: document.getElementById('goalDatePresets'),
     goalDeadlineInput: document.getElementById('goalDeadlineInput'),
+    goalClearDateBtn: document.getElementById('goalClearDateBtn'),
+    goalDateWeekdayPreview: document.getElementById('goalDateWeekdayPreview'),
     goalTitleInput: document.getElementById('goalTitleInput'),
     goalProgressInput: document.getElementById('goalProgressInput'),
     goalProgressNum: document.getElementById('goalProgressNum'),
@@ -2454,7 +2456,13 @@
     const isEn = getCurLang() === 'en';
     const m = computeConsistencyMetrics();
 
-    if (els.consistencyGradeBadge) els.consistencyGradeBadge.textContent = m.grade;
+    if (els.goalsRingFill) {
+      const circ = 2 * Math.PI * 76; // 477.52
+      const offset = circ * (1 - m.consistencyPct / 100);
+      els.goalsRingFill.style.strokeDasharray = String(circ.toFixed(2));
+      els.goalsRingFill.style.strokeDashoffset = String(offset.toFixed(2));
+      els.goalsRingFill.classList.toggle('is-high', m.consistencyPct >= 65);
+    }
     if (els.consistencyGradeLabel) els.consistencyGradeLabel.textContent = m.gradeLabel;
     if (els.goalsStreakVal) {
       els.goalsStreakVal.textContent = isEn
@@ -2463,10 +2471,6 @@
     }
     if (els.goalsConsistencyPct) els.goalsConsistencyPct.textContent = `${m.consistencyPct}%`;
     if (els.goalsDoneCountVal) els.goalsDoneCountVal.textContent = `${m.goalsDone} / ${m.goalsTotal}`;
-    if (els.goalsConsistencyBar) {
-      els.goalsConsistencyBar.style.width = `${m.consistencyPct}%`;
-      els.goalsConsistencyBar.classList.toggle('is-complete', m.consistencyPct >= 80);
-    }
     if (els.consistencyFeedbackText) els.consistencyFeedbackText.textContent = m.feedback;
 
     if (els.activity7dStrip) {
@@ -2507,7 +2511,7 @@
     els.goalsList.innerHTML = filtered.map((g) => {
       const isDone = g.progress >= 100;
       const scopeText = g.scope === 'yearly' ? (isEn ? 'Yearly Goal' : 'هدف سنوي') : (isEn ? 'Monthly Goal' : 'هدف شهري');
-      const deadlinePart = g.deadline ? ` • 📅 ${formatGregDateAr(g.deadline)}` : '';
+      const deadlinePart = g.deadline ? ` • 📅 ${formatGoalDeadlineDetail(g.deadline)}` : '';
       return `
         <article class="glass-card goal-card ${isDone ? 'is-done' : ''}" data-goal-id="${g.id}">
           <div class="goal-card-top">
@@ -2545,6 +2549,54 @@
     }).join('');
   }
 
+  function formatGoalDeadlineDetail(dateStr) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+    const isEn = getCurLang() === 'en';
+    const fullDate = formatGregDateAr(dateStr);
+    const todayKey = getNowParts().dateKey;
+    const daysLeft = getDaysUntilEvent({ date: dateStr, repeatYearly: false }, todayKey);
+    let cd = '';
+    if (daysLeft === 0) cd = isEn ? 'Today' : 'النهاردة';
+    else if (daysLeft === 1) cd = isEn ? 'Tomorrow' : 'بكرة';
+    else if (daysLeft > 1) cd = isEn ? `in ${daysLeft} days` : `باقي ${daysLeft} يوم`;
+    else cd = isEn ? `${Math.abs(daysLeft)}d ago` : `منذ ${Math.abs(daysLeft)} يوم`;
+    return isEn ? `${fullDate} • ${cd}` : `يوم ${fullDate} • ${cd}`;
+  }
+
+  function updateGoalDatePreview() {
+    if (!els.goalDateWeekdayPreview || !els.goalDeadlineInput) return;
+    const val = els.goalDeadlineInput.value;
+    if (els.goalClearDateBtn) els.goalClearDateBtn.classList.toggle('hidden', !val);
+    if (!val) {
+      els.goalDateWeekdayPreview.classList.add('hidden');
+      els.goalDateWeekdayPreview.textContent = '';
+      return;
+    }
+    els.goalDateWeekdayPreview.classList.remove('hidden');
+    els.goalDateWeekdayPreview.innerHTML = `<i class="bi bi-calendar-check"></i><span>${escapeHtml(formatGoalDeadlineDetail(val))}</span>`;
+  }
+
+  function applyGoalDatePreset(preset) {
+    const now = getNowParts();
+    let targetKey = now.dateKey;
+    if (preset === '7d') {
+      targetKey = dateKeyOffset(now.dateKey, 7);
+    } else if (preset === '30d') {
+      targetKey = dateKeyOffset(now.dateKey, 30);
+    } else if (preset === '90d') {
+      targetKey = dateKeyOffset(now.dateKey, 90);
+    } else if (preset === 'eom') {
+      const lastDay = new Date(now.year, now.month, 0).getDate();
+      targetKey = `${now.year}-${String(now.month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+    } else if (preset === 'eoy') {
+      targetKey = `${now.year}-12-31`;
+    }
+    if (els.goalDeadlineInput) {
+      els.goalDeadlineInput.value = targetKey;
+      updateGoalDatePreview();
+    }
+  }
+
   function openGoalModal(editId = null) {
     if (!els.goalModal) return;
     const isEn = getCurLang() === 'en';
@@ -2567,6 +2619,7 @@
       els.goalProgressInput.value = '0';
       if (els.goalProgressNum) els.goalProgressNum.textContent = '0%';
     }
+    updateGoalDatePreview();
     openModal(els.goalModal);
     setTimeout(() => els.goalTitleInput?.focus(), 50);
   }
@@ -3292,6 +3345,17 @@
     });
     els.addGoalBtn?.addEventListener('click', () => openGoalModal(null));
     els.goalForm?.addEventListener('submit', handleGoalFormSubmit);
+    els.goalDatePresets?.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-date-preset]');
+      if (!chip) return;
+      applyGoalDatePreset(chip.dataset.datePreset);
+    });
+    els.goalDeadlineInput?.addEventListener('change', updateGoalDatePreview);
+    els.goalDeadlineInput?.addEventListener('input', updateGoalDatePreview);
+    els.goalClearDateBtn?.addEventListener('click', () => {
+      if (els.goalDeadlineInput) els.goalDeadlineInput.value = '';
+      updateGoalDatePreview();
+    });
     els.goalProgressInput?.addEventListener('input', () => {
       if (els.goalProgressNum) els.goalProgressNum.textContent = `${els.goalProgressInput.value}%`;
     });

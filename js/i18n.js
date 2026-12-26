@@ -56,6 +56,11 @@
       goal_progress_lbl: 'نسبة الإنجاز الحالية (%)',
       goal_notes_lbl: 'خطوات أو ملاحظات (اختياري)',
       goal_save_btn: 'حفظ الهدف',
+      goal_preset_7d: 'بعد أسبوع',
+      goal_preset_eom: 'نهاية الشهر',
+      goal_preset_30d: 'بعد شهر',
+      goal_preset_90d: 'بعد 3 شهور',
+      goal_preset_eoy: 'نهاية السنة',
 
       chat_badge: 'المساعد الشخصي الذكي',
       chat_title: 'المساعد الذكي',
@@ -212,6 +217,11 @@
       goal_progress_lbl: 'Current Progress (%)',
       goal_notes_lbl: 'Milestones or notes (optional)',
       goal_save_btn: 'Save Goal',
+      goal_preset_7d: 'In 1 Week',
+      goal_preset_eom: 'End of Month',
+      goal_preset_30d: 'In 1 Month',
+      goal_preset_90d: 'In 3 Months',
+      goal_preset_eoy: 'End of Year',
 
       chat_badge: 'PERSONAL AI ASSISTANT',
       chat_title: 'AI Assistant',
