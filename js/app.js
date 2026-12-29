@@ -3749,14 +3749,53 @@
     });
 
     // Timer & Stopwatch
+    function applyClockDurationSec(totalSec) {
+      const clamped = Math.max(10, Math.min(23 * 3600 + 59 * 60 + 59, Math.round(totalSec)));
+      els.timerHoursInput.value = Math.floor(clamped / 3600);
+      els.timerMinsInput.value = Math.floor((clamped % 3600) / 60);
+      els.timerSecsInput.value = clamped % 60;
+      els.timerPresets?.querySelectorAll('[data-sec]').forEach((c) => {
+        c.classList.toggle('active', Number(c.dataset.sec) === clamped);
+      });
+      resetTimer();
+    }
+
     els.timerPresets.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-sec]');
       if (!btn) return;
-      const total = Number(btn.dataset.sec) || 300;
-      els.timerHoursInput.value = Math.floor(total / 3600);
-      els.timerMinsInput.value = Math.floor((total % 3600) / 60);
-      els.timerSecsInput.value = total % 60;
-      resetTimer();
+      applyClockDurationSec(Number(btn.dataset.sec) || 300);
+    });
+
+    document.getElementById('timerMinus5Btn')?.addEventListener('click', () => {
+      const cur = (Number(els.timerHoursInput.value) || 0) * 3600 + (Number(els.timerMinsInput.value) || 0) * 60 + (Number(els.timerSecsInput.value) || 0);
+      applyClockDurationSec(Math.max(60, cur - 300));
+    });
+
+    document.getElementById('timerPlus5Btn')?.addEventListener('click', () => {
+      const cur = (Number(els.timerHoursInput.value) || 0) * 3600 + (Number(els.timerMinsInput.value) || 0) * 60 + (Number(els.timerSecsInput.value) || 0);
+      applyClockDurationSec(cur + 300);
+    });
+
+    document.getElementById('timerCustomToggleBtn')?.addEventListener('click', (e) => {
+      const drawer = document.getElementById('timerCustomDrawer');
+      if (!drawer) return;
+      const open = drawer.classList.toggle('hidden') === false;
+      e.currentTarget.classList.toggle('active', open);
+    });
+
+    document.getElementById('timerCustomDrawer')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-clock-step]');
+      if (!btn) return;
+      const unit = btn.dataset.clockStep;
+      const dir = Number(btn.dataset.dir) || 0;
+      const curH = Number(els.timerHoursInput.value) || 0;
+      const curM = Number(els.timerMinsInput.value) || 0;
+      const curS = Number(els.timerSecsInput.value) || 0;
+      let nextH = curH, nextM = curM, nextS = curS;
+      if (unit === 'h') nextH = Math.max(0, Math.min(23, curH + dir));
+      if (unit === 'm') nextM = (curM + dir + 60) % 60;
+      if (unit === 's') nextS = (curS + dir * 5 + 60) % 60;
+      applyClockDurationSec(nextH * 3600 + nextM * 60 + nextS);
     });
 
     [els.timerHoursInput, els.timerMinsInput, els.timerSecsInput, els.timerNameInput].forEach((inp) => {

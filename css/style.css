@@ -5648,6 +5648,163 @@ body[data-theme="light"] .goal-scope-pill.is-yearly {
   opacity: 0.55;
 }
 
+/* Fluid, Zero-Clutter Timer Duration Picker (Presets + -5/+5 Nudge + Smooth Stepper Drawer) */
+.timer-fluid-bar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.timer-nudge-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.timer-nudge-btn,
+.timer-custom-toggle {
+  border: none;
+  background: transparent;
+  color: var(--text-soft);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.timer-nudge-btn:hover,
+.timer-custom-toggle:hover,
+.timer-custom-toggle.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+.timer-custom-drawer {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  animation: fadeSlideIn 0.2s ease;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.timer-steppers-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.timer-stepper-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.stepper-act {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.stepper-act:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.stepper-val-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 38px;
+}
+
+.stepper-val-box > span,
+.stepper-num-input {
+  width: 40px;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  font-size: 1.08rem;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+
+.stepper-num-input::-webkit-outer-spin-button,
+.stepper-num-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stepper-val-box small {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  margin-top: -1px;
+}
+
+.stepper-colon {
+  font-weight: 800;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+}
+
+.timer-label-slim {
+  width: 100%;
+  padding: 8px 13px;
+  font-size: 0.84rem;
+}
+
+body[data-theme="light"] .timer-nudge-strip,
+body[data-theme="light"] .timer-custom-drawer,
+body[data-theme="light"] .timer-stepper-pill {
+  background: rgba(17, 18, 22, 0.04);
+  border-color: rgba(17, 18, 22, 0.1);
+}
+
+body[data-theme="light"] .stepper-act {
+  background: rgba(17, 18, 22, 0.07);
+  color: #111216;
+}
+
 .timer-sound-box {
   display: flex;
   flex-direction: column;

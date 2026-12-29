@@ -327,17 +327,19 @@
 
   /* ------------------------------------------------------------------------
      2B. Real Studio-Recorded Per-Timer Audio Engine (Batman, Pixel, Flip, Minimal)
-     - Batman: Real close-up analog clock tick-tock loop (sounds/batman-clock.mp3)
-     - Pixel: Real tactile retro digital click sample (sounds/pixel-click.mp3)
-     - Flip: Real crisp mechanical flip-clock clack sample (sounds/flip-clack.mp3)
-     - Minimal: Real peaceful meditation harmony ambient loop (sounds/minimal-calm.mp3)
+     - Batman: Long dark cinematic focus soundtrack (sounds/batman-theme.mp3)
+     - Pixel: Long cozy YouTube-style Lo-Fi study track (sounds/pixel-lofi.mp3)
+     - Flip: Crisp authentic paper page-flip sample (sounds/flip-page.mp3)
+     - Minimal: Long peaceful meditation harmony loop (sounds/minimal-calm.mp3)
      ------------------------------------------------------------------------ */
   const TIMER_AUDIO_URLS = {
-    batman: './sounds/batman-clock.mp3',
-    pixel: './sounds/pixel-click.mp3',
-    flip: './sounds/flip-clack.mp3',
+    batman: './sounds/batman-theme.mp3',
+    pixel: './sounds/pixel-lofi.mp3',
+    flip: './sounds/flip-page.mp3',
     minimal: './sounds/minimal-calm.mp3'
   };
+
+  const LOOP_STYLES = new Set(['batman', 'pixel', 'minimal']);
 
   let timerSoundVolume = 0.72; // 0.15 .. 1.0
   const loopAudioEls = {};
@@ -349,7 +351,9 @@
 
   function getLoopStyleGain(style) {
     if (style === 'minimal') return Math.min(1, timerSoundVolume * 0.58);
-    return Math.min(1, timerSoundVolume * 0.82);
+    if (style === 'pixel') return Math.min(1, timerSoundVolume * 0.54);
+    if (style === 'batman') return Math.min(1, timerSoundVolume * 0.56);
+    return Math.min(1, timerSoundVolume * 0.75);
   }
 
   function getLoopAudioEl(style) {
@@ -357,7 +361,7 @@
     if (!loopAudioEls[style]) {
       const el = new Audio(TIMER_AUDIO_URLS[style]);
       el.loop = true;
-      el.preload = style === 'minimal' ? 'metadata' : 'auto';
+      el.preload = 'metadata';
       el.playsInline = true;
       loopAudioEls[style] = el;
     }
@@ -388,7 +392,7 @@
     return sampleLoading[style];
   }
 
-  function playSampleOnce(style, rate = 1.0, volScale = 0.72) {
+  function playSampleOnce(style, rate = 1.0, volScale = 0.62) {
     const ctx = getAudioCtx();
     const buf = sampleBuffers[style];
     if (ctx && buf) {
@@ -404,7 +408,6 @@
         return;
       } catch (_) {}
     }
-    // Kick off WebAudio decode for subsequent zero-latency ticks, and play immediate HTMLAudio fallback
     ensureSampleBuffer(style);
     try {
       const a = new Audio(TIMER_AUDIO_URLS[style]);
@@ -445,7 +448,7 @@
       loopAudioEls[activeLoopStyle].volume = getLoopStyleGain(activeLoopStyle);
     }
     if (previewAudioEl) {
-      previewAudioEl.volume = Math.min(1, timerSoundVolume * 0.75);
+      previewAudioEl.volume = Math.min(1, timerSoundVolume * 0.65);
     }
   }
 
@@ -456,7 +459,7 @@
     }
     stopTimerPreview();
 
-    if (style === 'batman' || style === 'minimal') {
+    if (LOOP_STYLES.has(style)) {
       if (activeLoopStyle && activeLoopStyle !== style) {
         stopLoopAudio();
       }
@@ -469,27 +472,25 @@
         }
       }
     } else {
-      // Per-second triggered sample styles (pixel / flip)
+      // Per-second triggered paper-flip sample
       stopLoopAudio();
       ensureSampleBuffer(style);
     }
   }
 
   function playTimerTick(style = 'batman', tickCount = 0, minuteFlipped = false) {
-    if (style === 'pixel') {
-      const rate = (tickCount % 2) === 0 ? 1.0 : 0.94;
-      playSampleOnce('pixel', rate, 0.58);
-      return;
-    }
     if (style === 'flip') {
-      playSampleOnce('flip', 1.0, 0.68);
+      // Soft crisp paper page turn: subtle slightly faster flip on seconds, full rich page flip on minute change
       if (minuteFlipped) {
-        setTimeout(() => playSampleOnce('flip', 0.88, 0.75), 95);
+        playSampleOnce('flip', 0.96, 0.76);
+      } else {
+        const rate = (tickCount % 2) === 0 ? 1.28 : 1.18;
+        playSampleOnce('flip', rate, 0.44);
       }
       return;
     }
-    // Continuous real-loop styles (batman / minimal) ensure loop is active
-    if (style === 'batman' || style === 'minimal') {
+    // Continuous long studio tracks (batman / pixel / minimal) ensure loop is playing
+    if (LOOP_STYLES.has(style)) {
       const el = getLoopAudioEl(style);
       if (el && el.paused) {
         el.volume = getLoopStyleGain(style);
@@ -501,30 +502,23 @@
 
   function previewTimerStyleSound(style = 'batman') {
     stopTimerPreview();
-    if (style === 'pixel') {
-      playSampleOnce('pixel', 1.0, 0.6);
-      setTimeout(() => playSampleOnce('pixel', 0.94, 0.55), 340);
-      setTimeout(() => playSampleOnce('pixel', 1.0, 0.6), 680);
-      return;
-    }
     if (style === 'flip') {
-      playSampleOnce('flip', 1.0, 0.7);
-      setTimeout(() => playSampleOnce('flip', 0.9, 0.75), 480);
+      playSampleOnce('flip', 1.2, 0.56);
+      setTimeout(() => playSampleOnce('flip', 0.96, 0.76), 620);
       return;
     }
-    // Continuous studio tracks preview (batman clock loop / minimal meditation harmony)
+    // Continuous studio tracks preview (batman dark cinematic / pixel lo-fi / minimal meditation)
     try {
       const el = new Audio(TIMER_AUDIO_URLS[style] || TIMER_AUDIO_URLS.batman);
       el.volume = getLoopStyleGain(style);
       el.playsInline = true;
-      if (style === 'minimal') {
-        el.addEventListener('loadedmetadata', () => {
-          try { el.currentTime = 2; } catch (_) {}
-        }, { once: true });
-      }
+      const startOffset = style === 'minimal' ? 2 : (style === 'batman' ? 1 : 0.5);
+      el.addEventListener('loadedmetadata', () => {
+        try { el.currentTime = startOffset; } catch (_) {}
+      }, { once: true });
       previewAudioEl = el;
       el.play().catch(() => {});
-      previewStopTimer = setTimeout(() => stopTimerPreview(), style === 'minimal' ? 4500 : 3200);
+      previewStopTimer = setTimeout(() => stopTimerPreview(), 5200);
     } catch (_) {}
   }
 

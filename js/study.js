@@ -613,10 +613,22 @@
     updateFocusClockDisplay();
   }
 
+  function syncStudyCustomStepperDisplay() {
+    const totalMins = Math.max(1, Math.round(focusTotalSec / 60));
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
+    if ($('studyCustomHVal')) $('studyCustomHVal').textContent = String(h).padStart(2, '0');
+    if ($('studyCustomMVal')) $('studyCustomMVal').textContent = String(m).padStart(2, '0');
+    $('studyFocusPresets')?.querySelectorAll('[data-study-min]').forEach((c) => {
+      c.classList.toggle('active', Number(c.dataset.studyMin) === totalMins);
+    });
+  }
+
   function resetFocusTimer(newMinutes = null) {
     pauseFocusTimer();
-    if (newMinutes !== null) focusTotalSec = Math.max(1, Number(newMinutes)) * 60;
+    if (newMinutes !== null) focusTotalSec = Math.max(1, Math.min(23 * 60 + 59, Number(newMinutes))) * 60;
     focusRemainingSec = focusTotalSec;
+    syncStudyCustomStepperDisplay();
     updateFocusClockDisplay();
   }
 
@@ -1017,8 +1029,37 @@
     $('studyFocusPresets')?.addEventListener('click', (e) => {
       const chip = e.target.closest('[data-study-min]');
       if (!chip) return;
-      $('studyFocusPresets').querySelectorAll('[data-study-min]').forEach((c) => c.classList.toggle('active', c === chip));
       resetFocusTimer(Number(chip.dataset.studyMin) || 25);
+    });
+
+    $('studyMinus5Btn')?.addEventListener('click', () => {
+      const curMin = Math.round(focusTotalSec / 60);
+      resetFocusTimer(Math.max(5, curMin - 5));
+    });
+
+    $('studyPlus5Btn')?.addEventListener('click', () => {
+      const curMin = Math.round(focusTotalSec / 60);
+      resetFocusTimer(Math.min(180, curMin + 5));
+    });
+
+    $('studyCustomToggleBtn')?.addEventListener('click', (e) => {
+      const drawer = $('studyCustomDrawer');
+      if (!drawer) return;
+      const open = drawer.classList.toggle('hidden') === false;
+      e.currentTarget.classList.toggle('active', open);
+      syncStudyCustomStepperDisplay();
+    });
+
+    $('studyCustomDrawer')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-study-step]');
+      if (!btn) return;
+      const curMin = Math.round(focusTotalSec / 60);
+      let h = Math.floor(curMin / 60);
+      let m = curMin % 60;
+      const dir = Number(btn.dataset.dir) || 0;
+      if (btn.dataset.studyStep === 'h') h = Math.max(0, Math.min(12, h + dir));
+      if (btn.dataset.studyStep === 'm') m = (m + dir * 5 + 60) % 60;
+      resetFocusTimer(Math.max(5, h * 60 + m));
     });
 
     $('studyFocusToggleBtn')?.addEventListener('click', () => {

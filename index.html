@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=42" />
+  <link rel="stylesheet" href="css/style.css?v=43" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -409,14 +409,45 @@
               </div>
             </div>
 
-            <!-- Presets -->
-            <div class="timer-presets" id="studyFocusPresets">
-              <button type="button" class="preset-chip" data-study-min="5">5 د</button>
-              <button type="button" class="preset-chip" data-study-min="15">15 د</button>
-              <button type="button" class="preset-chip active" data-study-min="25">25 د</button>
-              <button type="button" class="preset-chip" data-study-min="45">45 د</button>
-              <button type="button" class="preset-chip" data-study-min="50">50 د</button>
-              <button type="button" class="preset-chip" data-study-min="60">60 د</button>
+            <!-- Fluid Duration Selector (Presets + Quick -5/+5 Nudge + Clean Expandable Custom Stepper) -->
+            <div class="timer-fluid-bar">
+              <div class="timer-presets" id="studyFocusPresets">
+                <button type="button" class="preset-chip" data-study-min="15">15 د</button>
+                <button type="button" class="preset-chip active" data-study-min="25">25 د</button>
+                <button type="button" class="preset-chip" data-study-min="45">45 د</button>
+                <button type="button" class="preset-chip" data-study-min="60">1 س</button>
+                <button type="button" class="preset-chip" data-study-min="120">2 س</button>
+              </div>
+              <div class="timer-nudge-strip">
+                <button type="button" class="timer-nudge-btn mono" id="studyMinus5Btn" title="تقليل 5 دقائق">-5</button>
+                <button type="button" class="timer-custom-toggle" id="studyCustomToggleBtn">
+                  <i class="bi bi-sliders2"></i>
+                  <span data-i18n="timer_custom_btn">تخصيص</span>
+                </button>
+                <button type="button" class="timer-nudge-btn mono" id="studyPlus5Btn" title="زيادة 5 دقائق">+5</button>
+              </div>
+            </div>
+
+            <div class="timer-custom-drawer hidden" id="studyCustomDrawer">
+              <div class="timer-steppers-row" dir="ltr">
+                <div class="timer-stepper-pill">
+                  <button type="button" class="stepper-act" data-study-step="h" data-dir="-1">−</button>
+                  <div class="stepper-val-box">
+                    <span class="mono" id="studyCustomHVal">00</span>
+                    <small data-i18n="timer_hours">ساعات</small>
+                  </div>
+                  <button type="button" class="stepper-act" data-study-step="h" data-dir="1">+</button>
+                </div>
+                <span class="stepper-colon">:</span>
+                <div class="timer-stepper-pill">
+                  <button type="button" class="stepper-act" data-study-step="m" data-dir="-1">−</button>
+                  <div class="stepper-val-box">
+                    <span class="mono" id="studyCustomMVal">25</span>
+                    <small data-i18n="timer_mins">دقائق</small>
+                  </div>
+                  <button type="button" class="stepper-act" data-study-step="m" data-dir="1">+</button>
+                </div>
+              </div>
             </div>
 
             <!-- Controls -->
@@ -850,32 +881,55 @@
               </div>
             </div>
 
-            <div class="timer-presets" id="timerPresets">
-              <button type="button" class="preset-chip" data-sec="60">1 د</button>
-              <button type="button" class="preset-chip" data-sec="120">2 د</button>
-              <button type="button" class="preset-chip" data-sec="300">5 د</button>
-              <button type="button" class="preset-chip" data-sec="900">15 د</button>
-              <button type="button" class="preset-chip" data-sec="1500">25 د</button>
-              <button type="button" class="preset-chip" data-sec="2700">45 د</button>
+            <!-- Fluid Duration Selector (Presets + Quick -5/+5 Nudge + Clean Expandable Custom Stepper) -->
+            <div class="timer-fluid-bar">
+              <div class="timer-presets" id="timerPresets">
+                <button type="button" class="preset-chip active" data-sec="300">5 د</button>
+                <button type="button" class="preset-chip" data-sec="900">15 د</button>
+                <button type="button" class="preset-chip" data-sec="1500">25 د</button>
+                <button type="button" class="preset-chip" data-sec="2700">45 د</button>
+                <button type="button" class="preset-chip" data-sec="3600">1 س</button>
+              </div>
+              <div class="timer-nudge-strip">
+                <button type="button" class="timer-nudge-btn mono" id="timerMinus5Btn" title="تقليل 5 دقائق">-5</button>
+                <button type="button" class="timer-custom-toggle" id="timerCustomToggleBtn">
+                  <i class="bi bi-sliders2"></i>
+                  <span data-i18n="timer_custom_btn">تخصيص</span>
+                </button>
+                <button type="button" class="timer-nudge-btn mono" id="timerPlus5Btn" title="زيادة 5 دقائق">+5</button>
+              </div>
             </div>
 
-            <div class="timer-custom-row">
-              <div class="timer-num-field">
-                <label for="timerHoursInput" data-i18n="timer_hours">ساعات</label>
-                <input type="number" id="timerHoursInput" class="glass-input mono" min="0" max="23" value="0" />
+            <div class="timer-custom-drawer hidden" id="timerCustomDrawer">
+              <div class="timer-steppers-row" dir="ltr">
+                <div class="timer-stepper-pill">
+                  <button type="button" class="stepper-act" data-clock-step="h" data-dir="-1">−</button>
+                  <div class="stepper-val-box">
+                    <input type="number" id="timerHoursInput" class="stepper-num-input mono" min="0" max="23" value="0" aria-label="ساعات" />
+                    <small data-i18n="timer_hours">ساعات</small>
+                  </div>
+                  <button type="button" class="stepper-act" data-clock-step="h" data-dir="1">+</button>
+                </div>
+                <span class="stepper-colon">:</span>
+                <div class="timer-stepper-pill">
+                  <button type="button" class="stepper-act" data-clock-step="m" data-dir="-1">−</button>
+                  <div class="stepper-val-box">
+                    <input type="number" id="timerMinsInput" class="stepper-num-input mono" min="0" max="59" value="5" aria-label="دقائق" />
+                    <small data-i18n="timer_mins">دقائق</small>
+                  </div>
+                  <button type="button" class="stepper-act" data-clock-step="m" data-dir="1">+</button>
+                </div>
+                <span class="stepper-colon">:</span>
+                <div class="timer-stepper-pill">
+                  <button type="button" class="stepper-act" data-clock-step="s" data-dir="-1">−</button>
+                  <div class="stepper-val-box">
+                    <input type="number" id="timerSecsInput" class="stepper-num-input mono" min="0" max="59" value="0" aria-label="ثواني" />
+                    <small data-i18n="timer_secs">ثواني</small>
+                  </div>
+                  <button type="button" class="stepper-act" data-clock-step="s" data-dir="1">+</button>
+                </div>
               </div>
-              <div class="timer-num-field">
-                <label for="timerMinsInput" data-i18n="timer_mins">دقائق</label>
-                <input type="number" id="timerMinsInput" class="glass-input mono" min="0" max="59" value="5" />
-              </div>
-              <div class="timer-num-field">
-                <label for="timerSecsInput" data-i18n="timer_secs">ثواني</label>
-                <input type="number" id="timerSecsInput" class="glass-input mono" min="0" max="59" value="0" />
-              </div>
-              <div class="timer-num-field timer-name-field">
-                <label for="timerNameInput" data-i18n="timer_name_lbl">اسم المؤقت (اختياري)</label>
-                <input type="text" id="timerNameInput" class="glass-input" data-i18n-ph="timer_name_ph" placeholder="مثلاً: راحة بين المجموعات / مذاكرة" maxlength="50" />
-              </div>
+              <input type="text" id="timerNameInput" class="glass-input timer-label-slim" data-i18n-ph="timer_name_ph" placeholder="اسم المؤقت (اختياري)..." maxlength="50" />
             </div>
 
             <div class="timer-controls">
@@ -1796,12 +1850,12 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=42"></script>
-  <script defer src="js/i18n.js?v=42"></script>
-  <script defer src="js/cloud.js?v=42"></script>
-  <script defer src="js/effects.js?v=42"></script>
-  <script defer src="js/vision.js?v=42"></script>
-  <script defer src="js/study.js?v=42"></script>
-  <script defer src="js/app.js?v=42"></script>
+  <script defer src="js/data.js?v=43"></script>
+  <script defer src="js/i18n.js?v=43"></script>
+  <script defer src="js/cloud.js?v=43"></script>
+  <script defer src="js/effects.js?v=43"></script>
+  <script defer src="js/vision.js?v=43"></script>
+  <script defer src="js/study.js?v=43"></script>
+  <script defer src="js/app.js?v=43"></script>
 </body>
 </html>
