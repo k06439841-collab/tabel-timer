@@ -299,7 +299,9 @@
     batmanTimerDate: document.getElementById('batmanTimerDate'),
     batmanTimerStatus: document.getElementById('batmanTimerStatus'),
     timerSoundToggle: document.getElementById('timerSoundToggle'),
-    previewTimerSoundBtn: document.getElementById('previewTimerSoundBtn'),
+    timerSoundVolumeRange: document.getElementById('timerSoundVolumeRange'),
+    timerSoundVolumeVal: document.getElementById('timerSoundVolumeVal'),
+    timerSoundPreviewPills: document.getElementById('timerSoundPreviewPills'),
 
     pixelTimerStage: document.getElementById('pixelTimerStage'),
     pixelTomatoSvg: document.getElementById('pixelTomatoSvg'),
@@ -830,6 +832,10 @@
     if (els.timerSoundToggle) {
       els.timerSoundToggle.checked = state.settings.timerSoundEnabled !== false;
     }
+    const volPct = Math.max(15, Math.min(100, Number(state.settings.timerSoundVolume) || 72));
+    if (els.timerSoundVolumeRange) els.timerSoundVolumeRange.value = String(volPct);
+    if (els.timerSoundVolumeVal) els.timerSoundVolumeVal.textContent = `${volPct}%`;
+    if (Effects.setTimerSoundVolume) Effects.setTimerSoundVolume(volPct / 100);
   }
 
   async function handleCustomAudioUpload(file) {
@@ -3637,9 +3643,28 @@
       );
     });
 
-    els.previewTimerSoundBtn?.addEventListener('click', () => {
+    els.timerSoundVolumeRange?.addEventListener('input', (e) => {
+      const volPct = Math.max(15, Math.min(100, Number(e.target.value) || 72));
+      state.settings.timerSoundVolume = volPct;
+      if (els.timerSoundVolumeVal) els.timerSoundVolumeVal.textContent = `${volPct}%`;
+      if (Effects.setTimerSoundVolume) Effects.setTimerSoundVolume(volPct / 100);
+    });
+
+    els.timerSoundVolumeRange?.addEventListener('change', () => {
+      persist();
       if (Effects.previewTimerStyleSound) {
         Effects.previewTimerStyleSound(state.settings.timerStyle || 'batman');
+      }
+    });
+
+    els.timerSoundPreviewPills?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preview-timer]');
+      if (!btn) return;
+      if (Effects.setTimerSoundVolume) {
+        Effects.setTimerSoundVolume((Number(state.settings.timerSoundVolume) || 72) / 100);
+      }
+      if (Effects.previewTimerStyleSound) {
+        Effects.previewTimerStyleSound(btn.dataset.previewTimer);
       }
     });
 
@@ -4526,6 +4551,9 @@
 
   function init() {
     Effects.initAllEffects();
+    if (Effects.setTimerSoundVolume) {
+      Effects.setTimerSoundVolume((Number(state.settings.timerSoundVolume) || 72) / 100);
+    }
     populateTimezoneSelect();
     buildIosWheels();
     buildPixelTomatoSvg();

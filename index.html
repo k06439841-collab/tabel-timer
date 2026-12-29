@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=39" />
+  <link rel="stylesheet" href="css/style.css?v=40" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -1442,21 +1442,33 @@
 
         <div class="settings-divider"></div>
 
-        <!-- Per-Timer Style Ambient/Tick Sound Toggle -->
-        <div class="settings-row-box student-mode-row">
-          <div class="student-mode-copy">
-            <strong data-i18n="clock_timer_sound_label">أصوات التايمر أثناء التشغيل</strong>
-            <small data-i18n="clock_timer_sound_sub">صوت مخصص لكل شكل تايمر (باتمان، بيكسل، قلاب Flip، نبض هادئ)</small>
-          </div>
-          <div class="timer-sound-controls-inline">
-            <button type="button" class="ghost-pill-btn" id="previewTimerSoundBtn" title="تجربة صوت التايمر">
-              <i class="bi bi-volume-up"></i>
-              <span data-i18n="clock_preview">تجربة</span>
-            </button>
+        <!-- Per-Timer Style Ambient/Tick Sound Toggle + Volume + Individual Previews -->
+        <div class="settings-row-box timer-sound-box">
+          <div class="student-mode-row">
+            <div class="student-mode-copy">
+              <strong data-i18n="clock_timer_sound_label">أصوات التايمر أثناء التشغيل</strong>
+              <small data-i18n="clock_timer_sound_sub">صوت واقعي مخصص لكل تايمر (ساعة ميكانيكية، بيكسل هادي، قلاب Flip، نبض تأملي)</small>
+            </div>
             <label class="study-toggle-switch" aria-label="أصوات التايمر">
               <input type="checkbox" id="timerSoundToggle" checked />
               <span class="study-toggle-track"></span>
             </label>
+          </div>
+
+          <div class="timer-vol-row">
+            <span class="timer-vol-lbl"><i class="bi bi-volume-up"></i> <span data-i18n="clock_timer_vol_label">مستوى صوت التايمر</span></span>
+            <input type="range" id="timerSoundVolumeRange" class="goal-range-slider timer-vol-slider" min="15" max="100" step="5" value="72" />
+            <span class="mono timer-vol-val" id="timerSoundVolumeVal">72%</span>
+          </div>
+
+          <div class="timer-preview-row">
+            <span class="timer-vol-lbl" data-i18n="clock_timer_test_label">جرّب صوت كل تايمر:</span>
+            <div class="timer-preview-pills" id="timerSoundPreviewPills">
+              <button type="button" class="preset-chip" data-preview-timer="batman"><i class="bi bi-play-fill"></i> <span data-i18n="timer_style_batman">باتمان</span></button>
+              <button type="button" class="preset-chip" data-preview-timer="pixel"><i class="bi bi-play-fill"></i> <span data-i18n="timer_style_pixel">بيكسل</span></button>
+              <button type="button" class="preset-chip" data-preview-timer="flip"><i class="bi bi-play-fill"></i> <span data-i18n="timer_style_flip">Flip عمودي</span></button>
+              <button type="button" class="preset-chip" data-preview-timer="minimal"><i class="bi bi-play-fill"></i> <span data-i18n="timer_style_minimal">نبض هادئ</span></button>
+            </div>
           </div>
         </div>
 
@@ -1779,12 +1791,12 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=39"></script>
-  <script defer src="js/i18n.js?v=39"></script>
-  <script defer src="js/cloud.js?v=39"></script>
-  <script defer src="js/effects.js?v=39"></script>
-  <script defer src="js/vision.js?v=39"></script>
-  <script defer src="js/study.js?v=39"></script>
-  <script defer src="js/app.js?v=39"></script>
+  <script defer src="js/data.js?v=40"></script>
+  <script defer src="js/i18n.js?v=40"></script>
+  <script defer src="js/cloud.js?v=40"></script>
+  <script defer src="js/effects.js?v=40"></script>
+  <script defer src="js/vision.js?v=40"></script>
+  <script defer src="js/study.js?v=40"></script>
+  <script defer src="js/app.js?v=40"></script>
 </body>
 </html>

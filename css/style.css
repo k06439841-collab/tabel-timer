@@ -5619,6 +5619,66 @@ body[data-theme="light"] .goal-scope-pill.is-yearly {
   flex-shrink: 0;
 }
 
+.timer-sound-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.timer-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.timer-vol-lbl {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.timer-vol-slider {
+  flex: 1;
+  min-width: 80px;
+}
+
+.timer-vol-val {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  min-width: 34px;
+  text-align: end;
+}
+
+.timer-preview-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timer-preview-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.timer-preview-pills .preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  padding: 5px 10px;
+}
+
+body[data-theme="light"] .timer-vol-row {
+  border-top-color: rgba(17, 18, 22, 0.08);
+}
+
 .study-toggle-switch {
   position: relative;
   display: inline-flex;

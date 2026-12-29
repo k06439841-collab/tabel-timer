@@ -137,6 +137,7 @@
         timezone: 'auto',
         timerStyle: 'batman',
         timerSoundEnabled: true,
+        timerSoundVolume: 72,
         alarmSound: 'radar',
         customSoundName: '',
         appTheme: 'batman',
@@ -243,6 +244,7 @@
       data.settings.timezone = existingSettings.timezone || 'auto';
       data.settings.timerStyle = existingSettings.timerStyle || 'batman';
       data.settings.timerSoundEnabled = existingSettings.timerSoundEnabled !== false;
+      data.settings.timerSoundVolume = Math.max(10, Math.min(100, Number(existingSettings.timerSoundVolume) || 72));
       data.settings.alarmSound = existingSettings.alarmSound || 'radar';
       data.settings.customSoundName = existingSettings.customSoundName || '';
       data.settings.appTheme = existingSettings.appTheme || 'batman';
@@ -292,6 +294,7 @@
         ? raw.settings.timerStyle
         : (raw.settings.timerStyle === 'ring' ? 'minimal' : 'batman');
       base.settings.timerSoundEnabled = raw.settings.timerSoundEnabled !== false;
+      base.settings.timerSoundVolume = Math.max(10, Math.min(100, Number(raw.settings.timerSoundVolume) || 72));
       const validSounds = ['radar', 'classic', 'chime', 'batman', 'custom'];
       base.settings.alarmSound = validSounds.includes(raw.settings.alarmSound) ? raw.settings.alarmSound : 'radar';
       base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
