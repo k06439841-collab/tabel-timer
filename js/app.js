@@ -302,6 +302,8 @@
     timerSoundVolumeRange: document.getElementById('timerSoundVolumeRange'),
     timerSoundVolumeVal: document.getElementById('timerSoundVolumeVal'),
     timerSoundPreviewPills: document.getElementById('timerSoundPreviewPills'),
+    clockSoundToggleBtn: document.getElementById('clockSoundToggleBtn'),
+    clockSoundIcon: document.getElementById('clockSoundIcon'),
 
     pixelTimerStage: document.getElementById('pixelTimerStage'),
     pixelTomatoSvg: document.getElementById('pixelTomatoSvg'),
@@ -832,10 +834,42 @@
     if (els.timerSoundToggle) {
       els.timerSoundToggle.checked = state.settings.timerSoundEnabled !== false;
     }
+    const soundOn = state.settings.timerSoundEnabled !== false;
+    if (els.clockSoundIcon) {
+      els.clockSoundIcon.className = soundOn ? 'bi bi-volume-up' : 'bi bi-volume-mute';
+    }
+    if (els.clockSoundToggleBtn) {
+      els.clockSoundToggleBtn.classList.toggle('is-muted', !soundOn);
+    }
     const volPct = Math.max(15, Math.min(100, Number(state.settings.timerSoundVolume) || 72));
     if (els.timerSoundVolumeRange) els.timerSoundVolumeRange.value = String(volPct);
     if (els.timerSoundVolumeVal) els.timerSoundVolumeVal.textContent = `${volPct}%`;
     if (Effects.setTimerSoundVolume) Effects.setTimerSoundVolume(volPct / 100);
+  }
+
+  function syncActiveTimerAudio() {
+    const style = state.settings.timerStyle || 'batman';
+    const soundOn = state.settings.timerSoundEnabled !== false;
+    const anyRunning = timerRunning || Boolean(Study && Study.isRunning && Study.isRunning());
+    if (Effects.syncRunningTimerAudio) {
+      Effects.syncRunningTimerAudio(anyRunning, style, soundOn);
+    }
+  }
+
+  function toggleTimerSoundQuick() {
+    const next = !(state.settings.timerSoundEnabled !== false);
+    state.settings.timerSoundEnabled = next;
+    persist();
+    renderSoundSelectors();
+    if (Study && Study.syncThemeAndTimerStyle) Study.syncThemeAndTimerStyle();
+    syncActiveTimerAudio();
+    const isEn = getCurLang() === 'en';
+    showToast(
+      next
+        ? (isEn ? 'Timer sound on' : 'تم تشغيل صوت التايمر')
+        : (isEn ? 'Timer sound muted' : 'تم كتم صوت التايمر'),
+      { variant: next ? 'emerald' : 'default' }
+    );
   }
 
   async function handleCustomAudioUpload(file) {
@@ -1394,6 +1428,7 @@
       timerRunning = false;
       clearInterval(timerInterval);
       timerInterval = null;
+      syncActiveTimerAudio();
       renderTimerUI();
       updateLiveClocks();
       return;
@@ -1405,6 +1440,7 @@
     lastClockTimerTickSec = Math.ceil(timerRemainingSec);
     clockTimerTickCount = 0;
 
+    syncActiveTimerAudio();
     if (state.settings.timerSoundEnabled !== false && Effects.playTimerTick) {
       Effects.playTimerTick(state.settings.timerStyle || 'batman', 0, false);
     }
@@ -1430,6 +1466,7 @@
         timerRunning = false;
         clearInterval(timerInterval);
         timerInterval = null;
+        syncActiveTimerAudio();
         renderTimerUI();
         updateLiveClocks();
         triggerTimerFinishedAlert();
@@ -1444,6 +1481,7 @@
     timerRunning = false;
     clearInterval(timerInterval);
     timerInterval = null;
+    syncActiveTimerAudio();
     setTimerFromInputs();
     updateLiveClocks();
   }
@@ -3634,12 +3672,16 @@
 
     els.removeCustomToneBtn?.addEventListener('click', handleRemoveCustomAudio);
 
-    // Per-Timer Style Running Sound Toggle & Preview (Inside Clock Settings Modal)
+    // Per-Timer Style Running Sound Toggle & Preview (Inside Clock Settings Modal + Quick 1-Click Mute)
+    els.clockSoundToggleBtn?.addEventListener('click', toggleTimerSoundQuick);
+
     els.timerSoundToggle?.addEventListener('change', (e) => {
       const enabled = Boolean(e.target.checked);
       state.settings.timerSoundEnabled = enabled;
       persist();
+      renderSoundSelectors();
       if (Study && Study.syncThemeAndTimerStyle) Study.syncThemeAndTimerStyle();
+      syncActiveTimerAudio();
       const isEn = getCurLang() === 'en';
       showToast(
         enabled
@@ -3685,6 +3727,7 @@
       applyTimerAppearance();
       renderTimerUI();
       if (Study && Study.syncThemeAndTimerStyle) Study.syncThemeAndTimerStyle();
+      syncActiveTimerAudio();
     });
 
     els.timerFocusBtn?.addEventListener('click', () => setTimerFullscreen(true));
@@ -4574,8 +4617,9 @@
         getCompactDatePill: getCompactEngDatePill,
         buildPixelTomatoInto,
         renderPixelDigitsInto,
-        openClockSettings: () => { renderSoundSelectors(); openModal(els.timezoneModal); },
-        onTimerStyleChanged: () => { applyTimerAppearance(); renderTimerUI(); },
+        toggleTimerSoundQuick,
+        syncActiveTimerAudio,
+        onTimerStyleChanged: () => { applyTimerAppearance(); renderTimerUI(); syncActiveTimerAudio(); },
         triggerStudyTimerFinished: (subjectName) => {
           activeRingingAlarm = null;
           const isEn = getCurLang() === 'en';

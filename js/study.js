@@ -229,6 +229,7 @@
     if (soundIcon) {
       soundIcon.className = soundOn ? 'bi bi-volume-up' : 'bi bi-volume-mute';
     }
+    $('studySoundToggleBtn')?.classList.toggle('is-muted', !soundOn);
   }
 
   function setStudyFullscreen(active) {
@@ -554,7 +555,8 @@
     lastFocusTickSec = Math.ceil(focusRemainingSec);
     focusTickCount = 0;
 
-    // Play an immediate subtle start cue if timer sounds are enabled
+    // Start real studio timer audio (continuous loop or per-second sample)
+    if (ctx.syncActiveTimerAudio) ctx.syncActiveTimerAudio();
     const st = ctx.getState().settings || {};
     if (st.timerSoundEnabled !== false && window.PlannerEffects?.playTimerTick) {
       window.PlannerEffects.playTimerTick(st.timerStyle || 'batman', 0, false);
@@ -583,6 +585,7 @@
         clearInterval(focusInterval);
         focusInterval = null;
         focusRunning = false;
+        if (ctx.syncActiveTimerAudio) ctx.syncActiveTimerAudio();
         updateFocusClockDisplay();
 
         const completedMins = Math.max(1, Math.round(focusTotalSec / 60));
@@ -606,6 +609,7 @@
     focusRunning = false;
     clearInterval(focusInterval);
     focusInterval = null;
+    if (ctx && ctx.syncActiveTimerAudio) ctx.syncActiveTimerAudio();
     updateFocusClockDisplay();
   }
 
@@ -984,9 +988,9 @@
       if (ctx.onTimerStyleChanged) ctx.onTimerStyleChanged();
     });
 
-    // Quick Clock Settings button inside Study Timer
-    $('studyClockSettingsBtn')?.addEventListener('click', () => {
-      if (ctx.openClockSettings) ctx.openClockSettings();
+    // Direct 1-Click Mute / Unmute Timer Sound button inside Study Timer
+    $('studySoundToggleBtn')?.addEventListener('click', () => {
+      if (ctx.toggleTimerSoundQuick) ctx.toggleTimerSoundQuick();
     });
 
     // Fullscreen Focus Mode for Study Timer
@@ -1214,6 +1218,7 @@
     init,
     render,
     syncStudentNav,
-    syncThemeAndTimerStyle
+    syncThemeAndTimerStyle,
+    isRunning: () => focusRunning
   };
 })(window);

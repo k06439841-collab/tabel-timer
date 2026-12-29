@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=41" />
+  <link rel="stylesheet" href="css/style.css?v=42" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -316,7 +316,7 @@
             <div class="study-focus-top">
               <select id="studyFocusSubjectSelect" class="glass-input study-focus-select" aria-label="المادة"></select>
               <div class="study-focus-top-actions">
-                <button type="button" class="nav-icon-btn" id="studyClockSettingsBtn" title="إعدادات الساعة وأصوات التايمر" aria-label="إعدادات الساعة وأصوات التايمر">
+                <button type="button" class="nav-icon-btn timer-sound-quick-btn" id="studySoundToggleBtn" title="تشغيل / كتم صوت التايمر" aria-label="تشغيل / كتم صوت التايمر">
                   <i class="bi bi-volume-up" id="studySoundIcon"></i>
                 </button>
                 <button type="button" class="ghost-pill-btn timer-focus-btn" id="studyTimerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
@@ -762,10 +762,15 @@
                 <button type="button" class="style-chip" data-timer-style="minimal" data-i18n="timer_style_minimal">نبض هادئ</button>
               </div>
 
-              <button type="button" class="ghost-pill-btn timer-focus-btn" id="timerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
-                <i class="bi bi-arrows-fullscreen"></i>
-                <span data-i18n="timer_fullscreen">ملء الشاشة</span>
-              </button>
+              <div class="study-focus-top-actions">
+                <button type="button" class="nav-icon-btn timer-sound-quick-btn" id="clockSoundToggleBtn" title="تشغيل / كتم صوت التايمر" aria-label="تشغيل / كتم صوت التايمر">
+                  <i class="bi bi-volume-up" id="clockSoundIcon"></i>
+                </button>
+                <button type="button" class="ghost-pill-btn timer-focus-btn" id="timerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
+                  <i class="bi bi-arrows-fullscreen"></i>
+                  <span data-i18n="timer_fullscreen">ملء الشاشة</span>
+                </button>
+              </div>
             </div>
 
             <!-- Anchor slot so #timerStageShell can move to document.body for true OLED fullscreen -->
@@ -1791,12 +1796,12 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=41"></script>
-  <script defer src="js/i18n.js?v=41"></script>
-  <script defer src="js/cloud.js?v=41"></script>
-  <script defer src="js/effects.js?v=41"></script>
-  <script defer src="js/vision.js?v=41"></script>
-  <script defer src="js/study.js?v=41"></script>
-  <script defer src="js/app.js?v=41"></script>
+  <script defer src="js/data.js?v=42"></script>
+  <script defer src="js/i18n.js?v=42"></script>
+  <script defer src="js/cloud.js?v=42"></script>
+  <script defer src="js/effects.js?v=42"></script>
+  <script defer src="js/vision.js?v=42"></script>
+  <script defer src="js/study.js?v=42"></script>
+  <script defer src="js/app.js?v=42"></script>
 </body>
 </html>

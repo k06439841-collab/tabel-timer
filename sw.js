@@ -3,19 +3,22 @@
    © 2026 Kareem Hesham
    ========================================================================== */
 
-const CACHE_NAME = 'kareem-batplanner-pwa-v41';
+const CACHE_NAME = 'kareem-batplanner-pwa-v42';
 const CORE_ASSETS = [
   './',
   './index.html',
   './apple-touch-icon.png',
-  './css/style.css?v=41',
-  './js/data.js?v=41',
-  './js/i18n.js?v=41',
-  './js/cloud.js?v=41',
-  './js/effects.js?v=41',
-  './js/vision.js?v=41',
-  './js/study.js?v=41',
-  './js/app.js?v=41',
+  './css/style.css?v=42',
+  './js/data.js?v=42',
+  './js/i18n.js?v=42',
+  './js/cloud.js?v=42',
+  './js/effects.js?v=42',
+  './js/vision.js?v=42',
+  './js/study.js?v=42',
+  './js/app.js?v=42',
+  './sounds/batman-clock.mp3',
+  './sounds/pixel-click.mp3',
+  './sounds/flip-clack.mp3',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/apple-touch-icon.png',
@@ -46,8 +49,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept Gemini AI or Supabase backend API calls (always live network)
-  if (url.hostname.includes('generativelanguage.googleapis.com') || url.hostname.includes('supabase.co')) {
+  // Never intercept Gemini AI, Supabase, or HTTP Range audio streams (required for smooth iOS/Safari MP3 playback)
+  if (
+    url.hostname.includes('generativelanguage.googleapis.com') ||
+    url.hostname.includes('supabase.co') ||
+    req.headers.has('range')
+  ) {
     return;
   }
 

@@ -5644,6 +5644,10 @@ body[data-theme="light"] .goal-scope-pill.is-yearly {
   flex-shrink: 0;
 }
 
+.timer-sound-quick-btn.is-muted {
+  opacity: 0.55;
+}
+
 .timer-sound-box {
   display: flex;
   flex-direction: column;

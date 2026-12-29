@@ -326,362 +326,211 @@
   }
 
   /* ------------------------------------------------------------------------
-     2B. Studio-Grade Per-Timer Running Acoustics (Batman, Pixel, Flip, Minimal)
-     - Crafted with micro-room stereo convolution, multi-layer physical transients,
-       warm resonance bodies, and user-adjustable volume
+     2B. Real Studio-Recorded Per-Timer Audio Engine (Batman, Pixel, Flip, Minimal)
+     - Batman: Real close-up analog clock tick-tock loop (sounds/batman-clock.mp3)
+     - Pixel: Real tactile retro digital click sample (sounds/pixel-click.mp3)
+     - Flip: Real crisp mechanical flip-clock clack sample (sounds/flip-clack.mp3)
+     - Minimal: Real peaceful meditation harmony ambient loop (sounds/minimal-calm.mp3)
      ------------------------------------------------------------------------ */
-  let noiseBufferCache = null;
-  let studioRoomConvolver = null;
-  let studioDryGain = null;
-  let studioWetGain = null;
-  let timerMasterGain = null;
-  let timerSoundVolume = 0.72; // 0.1 .. 1.0
+  const TIMER_AUDIO_URLS = {
+    batman: './sounds/batman-clock.mp3',
+    pixel: './sounds/pixel-click.mp3',
+    flip: './sounds/flip-clack.mp3',
+    minimal: './sounds/minimal-calm.mp3'
+  };
+
+  let timerSoundVolume = 0.72; // 0.15 .. 1.0
+  const loopAudioEls = {};
+  const sampleBuffers = {};
+  const sampleLoading = {};
+  let activeLoopStyle = null;
+  let previewStopTimer = null;
+  let previewAudioEl = null;
+
+  function getLoopStyleGain(style) {
+    if (style === 'minimal') return Math.min(1, timerSoundVolume * 0.58);
+    return Math.min(1, timerSoundVolume * 0.82);
+  }
+
+  function getLoopAudioEl(style) {
+    if (!TIMER_AUDIO_URLS[style]) return null;
+    if (!loopAudioEls[style]) {
+      const el = new Audio(TIMER_AUDIO_URLS[style]);
+      el.loop = true;
+      el.preload = style === 'minimal' ? 'metadata' : 'auto';
+      el.playsInline = true;
+      loopAudioEls[style] = el;
+    }
+    return loopAudioEls[style];
+  }
+
+  async function ensureSampleBuffer(style) {
+    if (sampleBuffers[style]) return sampleBuffers[style];
+    if (sampleLoading[style]) return sampleLoading[style];
+    const url = TIMER_AUDIO_URLS[style];
+    if (!url) return null;
+    sampleLoading[style] = (async () => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const arr = await res.arrayBuffer();
+        const ctx = getAudioCtx();
+        if (!ctx) return null;
+        const decoded = await ctx.decodeAudioData(arr);
+        sampleBuffers[style] = decoded;
+        return decoded;
+      } catch (_) {
+        return null;
+      } finally {
+        delete sampleLoading[style];
+      }
+    })();
+    return sampleLoading[style];
+  }
+
+  function playSampleOnce(style, rate = 1.0, volScale = 0.72) {
+    const ctx = getAudioCtx();
+    const buf = sampleBuffers[style];
+    if (ctx && buf) {
+      try {
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        gain.gain.value = Math.max(0.02, Math.min(1, timerSoundVolume * volScale));
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(0);
+        return;
+      } catch (_) {}
+    }
+    // Kick off WebAudio decode for subsequent zero-latency ticks, and play immediate HTMLAudio fallback
+    ensureSampleBuffer(style);
+    try {
+      const a = new Audio(TIMER_AUDIO_URLS[style]);
+      a.volume = Math.max(0.02, Math.min(1, timerSoundVolume * volScale));
+      a.playbackRate = rate;
+      a.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  function stopLoopAudio() {
+    Object.keys(loopAudioEls).forEach((k) => {
+      const el = loopAudioEls[k];
+      if (el && !el.paused) {
+        try { el.pause(); } catch (_) {}
+      }
+    });
+    activeLoopStyle = null;
+  }
+
+  function stopTimerPreview() {
+    if (previewStopTimer) {
+      clearTimeout(previewStopTimer);
+      previewStopTimer = null;
+    }
+    if (previewAudioEl) {
+      try {
+        previewAudioEl.pause();
+        previewAudioEl.currentTime = 0;
+      } catch (_) {}
+      previewAudioEl = null;
+    }
+  }
 
   function setTimerSoundVolume(vol) {
     const v = Math.max(0.05, Math.min(1, Number(vol) || 0.72));
     timerSoundVolume = v;
-    if (timerMasterGain && audioCtx) {
-      try {
-        timerMasterGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
-      } catch (_) {
-        timerMasterGain.gain.value = v;
-      }
+    if (activeLoopStyle && loopAudioEls[activeLoopStyle]) {
+      loopAudioEls[activeLoopStyle].volume = getLoopStyleGain(activeLoopStyle);
+    }
+    if (previewAudioEl) {
+      previewAudioEl.volume = Math.min(1, timerSoundVolume * 0.75);
     }
   }
 
-  function getTimerAudioBus(ctx) {
-    if (!timerMasterGain || timerMasterGain.context !== ctx) {
-      timerMasterGain = ctx.createGain();
-      timerMasterGain.gain.value = timerSoundVolume;
+  function syncRunningTimerAudio(isRunning, style = 'batman', soundEnabled = true) {
+    if (!isRunning || !soundEnabled) {
+      stopLoopAudio();
+      return;
+    }
+    stopTimerPreview();
 
-      // Subtle warm wooden-room impulse response (140ms stereo tail) for natural acoustic depth
-      studioDryGain = ctx.createGain();
-      studioDryGain.gain.value = 0.88;
-
-      studioWetGain = ctx.createGain();
-      studioWetGain.gain.value = 0.24;
-
-      try {
-        const len = Math.floor(ctx.sampleRate * 0.22);
-        const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-        for (let ch = 0; ch < 2; ch++) {
-          const data = ir.getChannelData(ch);
-          for (let i = 0; i < len; i++) {
-            const env = Math.pow(1 - i / len, 3.2);
-            // Smooth filtered room reflection tail
-            data[i] = (Math.random() * 2 - 1) * env * 0.45;
-          }
+    if (style === 'batman' || style === 'minimal') {
+      if (activeLoopStyle && activeLoopStyle !== style) {
+        stopLoopAudio();
+      }
+      const el = getLoopAudioEl(style);
+      if (el) {
+        el.volume = getLoopStyleGain(style);
+        activeLoopStyle = style;
+        if (el.paused) {
+          el.play().catch(() => {});
         }
-        studioRoomConvolver = ctx.createConvolver();
-        studioRoomConvolver.buffer = ir;
-
-        const wetLp = ctx.createBiquadFilter();
-        wetLp.type = 'lowpass';
-        wetLp.frequency.value = 2200;
-
-        studioDryGain.connect(timerMasterGain);
-        studioRoomConvolver.connect(wetLp);
-        wetLp.connect(studioWetGain);
-        studioWetGain.connect(timerMasterGain);
-      } catch (_) {
-        studioRoomConvolver = null;
-        studioDryGain.connect(timerMasterGain);
       }
-
-      timerMasterGain.connect(ctx.destination);
+    } else {
+      // Per-second triggered sample styles (pixel / flip)
+      stopLoopAudio();
+      ensureSampleBuffer(style);
     }
-    return { dry: studioDryGain, wet: studioRoomConvolver };
-  }
-
-  function connectToBus(node, bus, sendWet = true) {
-    node.connect(bus.dry);
-    if (sendWet && bus.wet) node.connect(bus.wet);
-  }
-
-  function getNoiseBuffer(ctx) {
-    if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) return noiseBufferCache;
-    const len = Math.floor(ctx.sampleRate * 0.14);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    noiseBufferCache = buf;
-    return buf;
-  }
-
-  let pinkNoiseBufferCache = null;
-
-  function getPinkNoiseBuffer(ctx) {
-    if (pinkNoiseBufferCache && pinkNoiseBufferCache.sampleRate === ctx.sampleRate) return pinkNoiseBufferCache;
-    const len = Math.floor(ctx.sampleRate * 2.2);
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = buf.getChannelData(ch);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.055;
-        b6 = white * 0.115926;
-      }
-    }
-    pinkNoiseBufferCache = buf;
-    return buf;
-  }
-
-  // 1. Batman / Hero Chrono: Quiet, velvety luxury analog wristwatch tick-tock
-  // Ultra-refined, short muted wooden-steel tick (never sharp or metallic-piercing)
-  function playBatmanTick(tickCount, minuteAccent = false) {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    try {
-      const bus = getTimerAudioBus(ctx);
-      const now = ctx.currentTime;
-      const isTick = (tickCount % 2) === 0;
-
-      // Crisp muted tactile click (warm bandpass 1750 / 1380 Hz — zero ear fatigue)
-      const nSrc = ctx.createBufferSource();
-      nSrc.buffer = getNoiseBuffer(ctx);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(isTick ? 1780 : 1380, now);
-      bp.Q.value = 2.8;
-      const nGain = ctx.createGain();
-      nGain.gain.setValueAtTime(0.0001, now);
-      nGain.gain.linearRampToValueAtTime(isTick ? 0.085 : 0.058, now + 0.0012);
-      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.011);
-      nSrc.connect(bp);
-      bp.connect(nGain);
-      connectToBus(nGain, bus, true);
-      nSrc.start(now);
-      nSrc.stop(now + 0.015);
-
-      // Soft warm wood/watch-case body pulse underneath
-      const body = ctx.createOscillator();
-      const bGain = ctx.createGain();
-      body.type = 'sine';
-      body.frequency.setValueAtTime(isTick ? 420 : 340, now + 0.001);
-      body.frequency.exponentialRampToValueAtTime(isTick ? 185 : 155, now + 0.016);
-      bGain.gain.setValueAtTime(0.0001, now + 0.001);
-      bGain.gain.linearRampToValueAtTime(isTick ? 0.052 : 0.036, now + 0.003);
-      bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
-      body.connect(bGain);
-      connectToBus(bGain, bus, false);
-      body.start(now + 0.001);
-      body.stop(now + 0.024);
-
-      if (minuteAccent) {
-        const bell = ctx.createOscillator();
-        const bellGain = ctx.createGain();
-        bell.type = 'sine';
-        bell.frequency.setValueAtTime(523.25, now + 0.018);
-        bellGain.gain.setValueAtTime(0.0001, now + 0.018);
-        bellGain.gain.linearRampToValueAtTime(0.032, now + 0.035);
-        bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
-        bell.connect(bellGain);
-        connectToBus(bellGain, bus, true);
-        bell.start(now + 0.018);
-        bell.stop(now + 0.45);
-      }
-    } catch (_) {}
-  }
-
-  // 2. Pixel Tomato: Satisfying soft tactile retro pocket-gadget / muted wooden bubble tap
-  function playPixelTick(tickCount, minuteAccent = false) {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    try {
-      const bus = getTimerAudioBus(ctx);
-      const now = ctx.currentTime;
-      const isEven = (tickCount % 2) === 0;
-
-      // Soft woody-keycap "thock/pop" that feels cozy & playful without beeping
-      const osc = ctx.createOscillator();
-      const lp = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(isEven ? 520 : 440, now);
-      osc.frequency.exponentialRampToValueAtTime(isEven ? 290 : 250, now + 0.026);
-
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1200, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(isEven ? 0.07 : 0.052, now + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.034);
-
-      osc.connect(lp);
-      lp.connect(gain);
-      connectToBus(gain, bus, true);
-      osc.start(now);
-      osc.stop(now + 0.04);
-
-      if (minuteAccent) {
-        [523.25, 659.25].forEach((f, idx) => {
-          const t = now + 0.045 + idx * 0.085;
-          const mOsc = ctx.createOscillator();
-          const mGain = ctx.createGain();
-          mOsc.type = 'sine';
-          mOsc.frequency.setValueAtTime(f, t);
-          mGain.gain.setValueAtTime(0.0001, t);
-          mGain.gain.linearRampToValueAtTime(0.042, t + 0.012);
-          mGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-          mOsc.connect(mGain);
-          connectToBus(mGain, bus, true);
-          mOsc.start(t);
-          mOsc.stop(t + 0.25);
-        });
-      }
-    } catch (_) {}
-  }
-
-  // 3. Vertical Flip Clock: Soothing matte paper/cardboard flip settle (library desk feel)
-  function playFlipFlap(doubleClack = false) {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    try {
-      const bus = getTimerAudioBus(ctx);
-      const cards = doubleClack
-        ? [{ off: 0, pitch: 1.0, amp: 0.9 }, { off: 0.085, pitch: 0.86, amp: 1.05 }]
-        : [{ off: 0, pitch: 1.0, amp: 0.82 }];
-
-      cards.forEach(({ off, pitch, amp }) => {
-        const t = ctx.currentTime + off;
-
-        // Soft matte paper-card brush & flip (warm low-mid filtered pink noise — ZERO harsh hiss)
-        const src = ctx.createBufferSource();
-        src.buffer = getPinkNoiseBuffer(ctx);
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(920 * pitch, t);
-        bp.Q.value = 1.25;
-        const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.0001, t);
-        nGain.gain.linearRampToValueAtTime(0.24 * amp, t + 0.006);
-        nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.044);
-        src.connect(bp);
-        bp.connect(nGain);
-        connectToBus(nGain, bus, true);
-        src.start(t, Math.random() * 0.6, 0.055);
-
-        // Soft muted desk-cardboard settle tap
-        const tTap = t + 0.014;
-        const tap = ctx.createOscillator();
-        const tGain = ctx.createGain();
-        tap.type = 'sine';
-        tap.frequency.setValueAtTime(195 * pitch, tTap);
-        tap.frequency.exponentialRampToValueAtTime(78 * pitch, tTap + 0.032);
-        tGain.gain.setValueAtTime(0.0001, tTap);
-        tGain.gain.linearRampToValueAtTime(0.075 * amp, tTap + 0.004);
-        tGain.gain.exponentialRampToValueAtTime(0.0001, tTap + 0.042);
-        tap.connect(tGain);
-        connectToBus(tGain, bus, true);
-        tap.start(tTap);
-        tap.stop(tTap + 0.048);
-      });
-    } catch (_) {}
-  }
-
-  // 4. Minimal Breathing Pulse: Deep-peace Zen Ocean Breath + Delicate Warm Kalimba Drop
-  // Zero loud droning chords! Soft pink-noise coastal breeze swell + whisper-gentle serene pentatonic drop
-  const ZEN_PENTATONIC = [392.0, 440.0, 523.25, 587.33, 493.88, 392.0]; // G4 A4 C5 D5 B4 G4 (pure calm harmony)
-
-  function playMinimalPulse(tickCount, forcePlay = false) {
-    if (!forcePlay && (tickCount % 3) !== 0) return;
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    try {
-      const bus = getTimerAudioBus(ctx);
-      const now = ctx.currentTime;
-
-      // Layer A: Silky warm ocean-breeze / soft breathing air swell (pink noise through low-pass 460Hz)
-      const air = ctx.createBufferSource();
-      air.buffer = getPinkNoiseBuffer(ctx);
-      const airLp = ctx.createBiquadFilter();
-      airLp.type = 'lowpass';
-      airLp.frequency.setValueAtTime(260, now);
-      airLp.frequency.linearRampToValueAtTime(480, now + 0.85);
-      airLp.frequency.exponentialRampToValueAtTime(220, now + 2.05);
-      const airGain = ctx.createGain();
-      airGain.gain.setValueAtTime(0.0001, now);
-      airGain.gain.linearRampToValueAtTime(0.14, now + 0.78);
-      airGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
-      air.connect(airLp);
-      airLp.connect(airGain);
-      connectToBus(airGain, bus, true);
-      air.start(now, Math.random() * 0.1, 2.15);
-
-      // Layer B: Delicate single whisper-warm Zen water-drop / soft harp harmonic (pure harmony, zero drone)
-      const noteFreq = ZEN_PENTATONIC[Math.floor(tickCount / 3) % ZEN_PENTATONIC.length];
-      const drop = ctx.createOscillator();
-      const dropLp = ctx.createBiquadFilter();
-      const dropGain = ctx.createGain();
-
-      drop.type = 'sine';
-      drop.frequency.setValueAtTime(noteFreq, now + 0.12);
-
-      dropLp.type = 'lowpass';
-      dropLp.frequency.value = 950;
-
-      dropGain.gain.setValueAtTime(0.0001, now + 0.12);
-      dropGain.gain.linearRampToValueAtTime(0.042, now + 0.22);
-      dropGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
-
-      drop.connect(dropLp);
-      dropLp.connect(dropGain);
-      connectToBus(dropGain, bus, true);
-      drop.start(now + 0.12);
-      drop.stop(now + 1.9);
-
-      // Subtle warm octave pillow underneath (-1 octave, ultra-faint)
-      const sub = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(noteFreq * 0.5, now + 0.12);
-      subGain.gain.setValueAtTime(0.0001, now + 0.12);
-      subGain.gain.linearRampToValueAtTime(0.022, now + 0.35);
-      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.95);
-      sub.connect(subGain);
-      connectToBus(subGain, bus, true);
-      sub.start(now + 0.12);
-      sub.stop(now + 2.0);
-    } catch (_) {}
   }
 
   function playTimerTick(style = 'batman', tickCount = 0, minuteFlipped = false) {
-    if (style === 'pixel') playPixelTick(tickCount, minuteFlipped);
-    else if (style === 'flip') playFlipFlap(minuteFlipped);
-    else if (style === 'minimal') playMinimalPulse(tickCount, false);
-    else playBatmanTick(tickCount, minuteFlipped);
-  }
-
-  function previewTimerStyleSound(style = 'batman') {
-    if (style === 'minimal') {
-      playMinimalPulse(0, true);
-      setTimeout(() => playMinimalPulse(6, true), 1150);
+    if (style === 'pixel') {
+      const rate = (tickCount % 2) === 0 ? 1.0 : 0.94;
+      playSampleOnce('pixel', rate, 0.58);
       return;
     }
     if (style === 'flip') {
-      playFlipFlap(false);
-      setTimeout(() => playFlipFlap(true), 480);
+      playSampleOnce('flip', 1.0, 0.68);
+      if (minuteFlipped) {
+        setTimeout(() => playSampleOnce('flip', 0.88, 0.75), 95);
+      }
       return;
     }
+    // Continuous real-loop styles (batman / minimal) ensure loop is active
+    if (style === 'batman' || style === 'minimal') {
+      const el = getLoopAudioEl(style);
+      if (el && el.paused) {
+        el.volume = getLoopStyleGain(style);
+        activeLoopStyle = style;
+        el.play().catch(() => {});
+      }
+    }
+  }
+
+  function previewTimerStyleSound(style = 'batman') {
+    stopTimerPreview();
     if (style === 'pixel') {
-      playPixelTick(0, false);
-      setTimeout(() => playPixelTick(1, false), 340);
-      setTimeout(() => playPixelTick(2, true), 680);
+      playSampleOnce('pixel', 1.0, 0.6);
+      setTimeout(() => playSampleOnce('pixel', 0.94, 0.55), 340);
+      setTimeout(() => playSampleOnce('pixel', 1.0, 0.6), 680);
       return;
     }
-    playBatmanTick(0, false);
-    setTimeout(() => playBatmanTick(1, false), 460);
-    setTimeout(() => playBatmanTick(2, false), 920);
+    if (style === 'flip') {
+      playSampleOnce('flip', 1.0, 0.7);
+      setTimeout(() => playSampleOnce('flip', 0.9, 0.75), 480);
+      return;
+    }
+    // Continuous studio tracks preview (batman clock loop / minimal meditation harmony)
+    try {
+      const el = new Audio(TIMER_AUDIO_URLS[style] || TIMER_AUDIO_URLS.batman);
+      el.volume = getLoopStyleGain(style);
+      el.playsInline = true;
+      if (style === 'minimal') {
+        el.addEventListener('loadedmetadata', () => {
+          try { el.currentTime = 2; } catch (_) {}
+        }, { once: true });
+      }
+      previewAudioEl = el;
+      el.play().catch(() => {});
+      previewStopTimer = setTimeout(() => stopTimerPreview(), style === 'minimal' ? 4500 : 3200);
+    } catch (_) {}
+  }
+
+  function stopAllTimerAudio() {
+    stopLoopAudio();
+    stopTimerPreview();
   }
 
   /* ------------------------------------------------------------------------
@@ -777,6 +626,8 @@
     stopAlarmRing,
     playTimerTick,
     previewTimerStyleSound,
+    syncRunningTimerAudio,
+    stopAllTimerAudio,
     setTimerSoundVolume,
     scrambleText
   };
