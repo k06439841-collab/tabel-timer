@@ -85,6 +85,8 @@
   let timerRunning = false;
   let timerEndAtMs = 0;
   let timerInterval = null;
+  let lastClockTimerTickSec = -1;
+  let clockTimerTickCount = 0;
 
   let swElapsedMs = 0;
   let swRunning = false;
@@ -292,9 +294,12 @@
 
     batmanTimerFrame: document.getElementById('batmanTimerFrame'),
     batmanRingFill: document.getElementById('batmanRingFill'),
+    clockBatmanTimerEmblem: document.getElementById('clockBatmanTimerEmblem'),
     batmanTimerDisplay: document.getElementById('batmanTimerDisplay'),
     batmanTimerDate: document.getElementById('batmanTimerDate'),
     batmanTimerStatus: document.getElementById('batmanTimerStatus'),
+    timerSoundToggle: document.getElementById('timerSoundToggle'),
+    previewTimerSoundBtn: document.getElementById('previewTimerSoundBtn'),
 
     pixelTimerStage: document.getElementById('pixelTimerStage'),
     pixelTomatoSvg: document.getElementById('pixelTomatoSvg'),
@@ -822,6 +827,9 @@
 
     if (els.customTonePill) els.customTonePill.classList.toggle('hidden', !hasCustom);
     if (els.customToneNameText) els.customToneNameText.textContent = state.settings.customSoundName || '—';
+    if (els.timerSoundToggle) {
+      els.timerSoundToggle.checked = state.settings.timerSoundEnabled !== false;
+    }
   }
 
   async function handleCustomAudioUpload(file) {
@@ -1189,8 +1197,8 @@
   let timerFullscreen = false;
   let lastPixelKey = '';
 
-  function buildPixelTomatoSvg() {
-    if (!els.pixelTomatoSvg) return;
+  function buildPixelTomatoInto(svgEl) {
+    if (!svgEl) return;
     const cell = 10;
     const rects = [];
     PIXEL_TOMATO_MAP.forEach((row, y) => {
@@ -1203,15 +1211,15 @@
         rects.push(`<rect x="${x * cell + 0.6}" y="${y * cell + 0.6}" width="${cell - 1.2}" height="${cell - 1.2}" rx="0.8" fill="${fill}" />`);
       }
     });
-    els.pixelTomatoSvg.innerHTML = rects.join('');
+    svgEl.innerHTML = rects.join('');
   }
 
-  function renderPixelDigitsSvg(topStr, botStr, blinkOff = false) {
-    if (!els.pixelDigitsSvg) return;
-    const key = `${topStr}_${botStr}_${blinkOff ? 1 : 0}`;
-    if (key === lastPixelKey) return;
-    lastPixelKey = key;
+  function buildPixelTomatoSvg() {
+    buildPixelTomatoInto(els.pixelTomatoSvg);
+  }
 
+  function renderPixelDigitsInto(svgEl, topStr, botStr, blinkOff = false) {
+    if (!svgEl) return;
     const p = 10; // pixel pitch
     const rects = [];
 
@@ -1230,7 +1238,7 @@
     drawDigit(topStr[0], 10, 4);
     drawDigit(topStr[1], 70, 4);
 
-    // Center 2 horizontal pixel dots (like reference screenshot #1)
+    // Center 2 horizontal pixel dots
     const dotOpacity = blinkOff ? '0.28' : '1';
     rects.push(`<rect x="44" y="83" width="8.6" height="8.6" rx="0.9" fill="#ececef" opacity="${dotOpacity}" />`);
     rects.push(`<rect x="78" y="83" width="8.6" height="8.6" rx="0.9" fill="#ececef" opacity="${dotOpacity}" />`);
@@ -1239,7 +1247,15 @@
     drawDigit(botStr[0], 10, 102);
     drawDigit(botStr[1], 70, 102);
 
-    els.pixelDigitsSvg.innerHTML = rects.join('');
+    svgEl.innerHTML = rects.join('');
+  }
+
+  function renderPixelDigitsSvg(topStr, botStr, blinkOff = false) {
+    if (!els.pixelDigitsSvg) return;
+    const key = `${topStr}_${botStr}_${blinkOff ? 1 : 0}`;
+    if (key === lastPixelKey) return;
+    lastPixelKey = key;
+    renderPixelDigitsInto(els.pixelDigitsSvg, topStr, botStr, blinkOff);
   }
 
   function getCompactEngDatePill() {
@@ -1374,11 +1390,29 @@
     if (timerRemainingSec <= 0) setTimerFromInputs();
     timerRunning = true;
     timerEndAtMs = Date.now() + timerRemainingSec * 1000;
+    lastClockTimerTickSec = Math.ceil(timerRemainingSec);
+    clockTimerTickCount = 0;
+
+    if (state.settings.timerSoundEnabled !== false && Effects.playTimerTick) {
+      Effects.playTimerTick(state.settings.timerStyle || 'batman', 0, false);
+    }
+
     renderTimerUI();
     updateLiveClocks();
 
     timerInterval = setInterval(() => {
       const rem = (timerEndAtMs - Date.now()) / 1000;
+      const leftCeil = Math.max(0, Math.ceil(rem));
+      if (leftCeil !== lastClockTimerTickSec && leftCeil > 0) {
+        const prevMin = Math.floor(lastClockTimerTickSec / 60);
+        const curMin = Math.floor(leftCeil / 60);
+        const minuteFlipped = curMin !== prevMin;
+        lastClockTimerTickSec = leftCeil;
+        clockTimerTickCount++;
+        if (state.settings.timerSoundEnabled !== false && Effects.playTimerTick) {
+          Effects.playTimerTick(state.settings.timerStyle || 'batman', clockTimerTickCount, minuteFlipped);
+        }
+      }
       if (rem <= 0) {
         timerRemainingSec = 0;
         timerRunning = false;
@@ -1498,10 +1532,25 @@
     if (els.brandEmblem && HERO_EMBLEMS[theme]) {
       els.brandEmblem.innerHTML = HERO_EMBLEMS[theme];
     }
+    if (els.clockBatmanTimerEmblem && HERO_EMBLEMS[theme]) {
+      els.clockBatmanTimerEmblem.innerHTML = HERO_EMBLEMS[theme];
+    }
     if (els.appThemesGrid) {
       els.appThemesGrid.querySelectorAll('[data-app-theme]').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.appTheme === theme);
       });
+    }
+    if (I18n) {
+      const heroLabel = I18n.t(getCurLang(), `theme_${theme}`);
+      if (heroLabel) {
+        const clockHeroChip = els.timerStylePills?.querySelector('[data-timer-style="batman"]');
+        const studyHeroChip = document.querySelector('#studyTimerStylePills [data-study-timer-style="batman"]');
+        if (clockHeroChip) clockHeroChip.textContent = heroLabel;
+        if (studyHeroChip) studyHeroChip.textContent = heroLabel;
+      }
+    }
+    if (Study && Study.syncThemeAndTimerStyle) {
+      Study.syncThemeAndTimerStyle();
     }
   }
 
@@ -3383,7 +3432,10 @@
     });
 
     // Clock Gear Icon -> Timezone Modal
-    els.clockTzGearBtn?.addEventListener('click', () => openModal(els.timezoneModal));
+    els.clockTzGearBtn?.addEventListener('click', () => {
+      renderSoundSelectors();
+      openModal(els.timezoneModal);
+    });
 
     // Timezone Switcher (Travel Freedom!)
     els.clockTimezoneSelect?.addEventListener('change', () => {
@@ -3570,6 +3622,27 @@
 
     els.removeCustomToneBtn?.addEventListener('click', handleRemoveCustomAudio);
 
+    // Per-Timer Style Running Sound Toggle & Preview (Inside Clock Settings Modal)
+    els.timerSoundToggle?.addEventListener('change', (e) => {
+      const enabled = Boolean(e.target.checked);
+      state.settings.timerSoundEnabled = enabled;
+      persist();
+      if (Study && Study.syncThemeAndTimerStyle) Study.syncThemeAndTimerStyle();
+      const isEn = getCurLang() === 'en';
+      showToast(
+        enabled
+          ? (isEn ? 'Timer running sounds enabled ✓' : 'تم تشغيل أصوات التايمر أثناء العد ✓')
+          : (isEn ? 'Timer running sounds muted' : 'تم كتم أصوات التايمر أثناء العد'),
+        { variant: enabled ? 'emerald' : 'default' }
+      );
+    });
+
+    els.previewTimerSoundBtn?.addEventListener('click', () => {
+      if (Effects.previewTimerStyleSound) {
+        Effects.previewTimerStyleSound(state.settings.timerStyle || 'batman');
+      }
+    });
+
     els.alarmSnoozeBtn?.addEventListener('click', snoozeActiveAlarm);
 
     // Timer Curated Themes & Fullscreen Focus Mode
@@ -3580,6 +3653,7 @@
       persist();
       applyTimerAppearance();
       renderTimerUI();
+      if (Study && Study.syncThemeAndTimerStyle) Study.syncThemeAndTimerStyle();
     });
 
     els.timerFocusBtn?.addEventListener('click', () => setTimerFullscreen(true));
@@ -4462,6 +4536,27 @@
         persist,
         getLang: getCurLang,
         getTodayDateKey: () => getNowParts().dateKey,
+        getHeroEmblem: () => HERO_EMBLEMS[(state.settings && state.settings.appTheme) || 'batman'] || HERO_EMBLEMS.batman,
+        getCompactDatePill: getCompactEngDatePill,
+        buildPixelTomatoInto,
+        renderPixelDigitsInto,
+        openClockSettings: () => { renderSoundSelectors(); openModal(els.timezoneModal); },
+        onTimerStyleChanged: () => { applyTimerAppearance(); renderTimerUI(); },
+        triggerStudyTimerFinished: (subjectName) => {
+          activeRingingAlarm = null;
+          const isEn = getCurLang() === 'en';
+          const label = subjectName
+            ? (isEn ? `Study session complete — ${subjectName}` : `انتهت جلسة مذاكرة ${subjectName}`)
+            : (isEn ? 'Study session complete!' : 'انتهت جلسة المذاكرة!');
+          els.alarmRingTag.textContent = isEn ? 'Study Timer' : 'مؤقت المذاكرة';
+          els.alarmRingTitle.textContent = label;
+          els.alarmRingSub.textContent = '00:00';
+          if (els.alarmSnoozeBtn) els.alarmSnoozeBtn.classList.add('hidden');
+          openModal(els.alarmRingModal);
+          const tone = resolveEffectiveTone('default');
+          Effects.startAlarmRing(tone, false);
+          sendDeviceNotification(`⏳ ${label}`, isEn ? 'Time logged automatically.' : 'تم تسجيل وقت المذاكرة تلقائياً.', 'study-timer-finished');
+        },
         showToast,
         openModal,
         closeModal,

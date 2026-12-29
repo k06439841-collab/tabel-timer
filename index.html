@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=38" />
+  <link rel="stylesheet" href="css/style.css?v=39" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -239,70 +239,59 @@
       </section>
 
       <!-- ================================================================
-           PAGE 2B: STUDENT STUDY HUB (المذاكرة — Enabled via Student Toggle!)
+           PAGE 2B: STUDENT STUDY HUB (المذاكرة — Calm, Clean & Theme-Native)
            ================================================================ -->
       <section id="studyView" class="page-section hidden">
         <div class="hero-minimal">
           <div class="hero-top-row">
             <div>
               <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="study_badge">مركز المذاكرة للطلاب</span></p>
-              <h1 class="hero-title" data-i18n="study_title">المذاكرة وتنظيم المواد</h1>
+              <h1 class="hero-title" data-i18n="study_title">المذاكرة</h1>
             </div>
-            <button type="button" class="btn-glow btn-sm" id="studyAddSubjectBtn">
-              <i class="bi bi-plus-lg"></i>
-              <span data-i18n="study_add_subject">مادة جديدة</span>
-            </button>
+            <div class="hero-progress-num">
+              <span class="hero-pct mono" id="studyStatProgress">0%</span>
+              <span class="hero-count" id="studyHeroCount">0 من 0 مكتمل</span>
+            </div>
           </div>
-          <p class="section-lead" data-i18n="study_lead">قسّم موادك ودروسك، ظبّط منبهات لمواعيد المذاكرة، ركّز بمؤقت بومودورو، وتابع العد التنازلي لامتحاناتك.</p>
+
+          <div class="hero-bar-track">
+            <div class="hero-bar-fill" id="studyHeroBarFill"></div>
+          </div>
         </div>
 
-        <!-- Study Overview KPI Strip -->
-        <div class="study-kpi-grid">
-          <div class="glass-card study-kpi-card">
-            <span class="study-kpi-icon"><i class="bi bi-book"></i></span>
-            <div>
-              <span class="study-kpi-label" data-i18n="study_stat_subjects">المواد الدراسية</span>
-              <strong class="study-kpi-val mono" id="studyStatSubjects">0</strong>
+        <!-- Single Calm Summary Bar (Matches Diet Summary Aesthetic) -->
+        <div class="glass-card study-summary-card">
+          <div class="study-summary-grid">
+            <div class="summary-item">
+              <span class="summary-label" data-i18n="study_stat_subjects">المواد</span>
+              <strong class="summary-val mono" id="studyStatSubjects">0</strong>
             </div>
-          </div>
-          <div class="glass-card study-kpi-card">
-            <span class="study-kpi-icon is-emerald"><i class="bi bi-check2-circle"></i></span>
-            <div>
-              <span class="study-kpi-label" data-i18n="study_stat_progress">إنجاز الدروس</span>
-              <strong class="study-kpi-val mono" id="studyStatProgress">0%</strong>
+            <div class="summary-item">
+              <span class="summary-label" data-i18n="study_stat_today">مذاكرة النهاردة</span>
+              <strong class="summary-val mono" id="studyStatToday">0 د</strong>
             </div>
-          </div>
-          <div class="glass-card study-kpi-card">
-            <span class="study-kpi-icon is-amber"><i class="bi bi-stopwatch"></i></span>
-            <div>
-              <span class="study-kpi-label" data-i18n="study_stat_today">مذاكرة النهاردة</span>
-              <strong class="study-kpi-val mono" id="studyStatToday">0 د</strong>
-            </div>
-          </div>
-          <div class="glass-card study-kpi-card">
-            <span class="study-kpi-icon is-rose"><i class="bi bi-mortarboard"></i></span>
-            <div>
-              <span class="study-kpi-label" data-i18n="study_stat_exam">أقرب امتحان</span>
-              <strong class="study-kpi-val" id="studyStatExam">—</strong>
+            <div class="summary-item">
+              <span class="summary-label" data-i18n="study_stat_exam">أقرب امتحان</span>
+              <strong class="summary-val" id="studyStatExam">—</strong>
             </div>
           </div>
         </div>
 
-        <!-- Study Sub-Tabs -->
-        <div class="study-subtabs" id="studySubtabs" role="tablist">
-          <button type="button" class="style-chip active" data-study-tab="subjects">
+        <!-- Clean Sub-Tabs (Matches Clock Subtabs) -->
+        <div class="clock-subtabs study-subtabs" id="studySubtabs" role="tablist">
+          <button type="button" class="clock-tab-btn active" data-study-tab="subjects">
             <i class="bi bi-journal-bookmark"></i>
-            <span data-i18n="study_tab_subjects">المواد والدروس</span>
+            <span data-i18n="study_tab_subjects">المواد</span>
           </button>
-          <button type="button" class="style-chip" data-study-tab="focus">
+          <button type="button" class="clock-tab-btn" data-study-tab="focus">
             <i class="bi bi-hourglass-split"></i>
-            <span data-i18n="study_tab_focus">مؤقت المذاكرة</span>
+            <span data-i18n="study_tab_focus">المؤقت</span>
           </button>
-          <button type="button" class="style-chip" data-study-tab="schedule">
+          <button type="button" class="clock-tab-btn" data-study-tab="schedule">
             <i class="bi bi-alarm"></i>
-            <span data-i18n="study_tab_schedule">الجدول والمنبهات</span>
+            <span data-i18n="study_tab_schedule">المنبهات</span>
           </button>
-          <button type="button" class="style-chip" data-study-tab="exams">
+          <button type="button" class="clock-tab-btn" data-study-tab="exams">
             <i class="bi bi-calendar-event"></i>
             <span data-i18n="study_tab_exams">الامتحانات</span>
           </button>
@@ -310,36 +299,127 @@
 
         <!-- TAB 1: Subjects & Chapters -->
         <div id="studySubjectsPanel" class="study-panel">
+          <div class="day-clean-bar">
+            <span class="day-hours-label" id="studySubjectsSummary">—</span>
+            <button type="button" class="text-action-btn" id="studyAddSubjectBtn">
+              <i class="bi bi-plus-lg"></i>
+              <span data-i18n="study_add_subject">مادة جديدة</span>
+            </button>
+          </div>
           <div class="study-subjects-grid" id="studySubjectsGrid"></div>
         </div>
 
-        <!-- TAB 2: Focus / Pomodoro Timer -->
+        <!-- TAB 2: Study Focus Timer (Same 4 Curated Timers & Fullscreen as Clock Page!) -->
         <div id="studyFocusPanel" class="study-panel hidden">
-          <div class="glass-card study-focus-card">
+          <div class="glass-card timer-card timer-style-batman" id="studyTimerCard">
+            <!-- Top Row: Subject Picker + Sound/Clock Settings Gear + Fullscreen -->
             <div class="study-focus-top">
-              <div class="form-field" style="flex:1;min-width:200px">
-                <label for="studyFocusSubjectSelect" data-i18n="study_focus_subject_lbl">المادة اللي بتذاكرها دلوقتي</label>
-                <select id="studyFocusSubjectSelect" class="glass-input"></select>
-              </div>
-              <div class="study-focus-presets" id="studyFocusPresets">
-                <button type="button" class="preset-chip active" data-study-min="25">25m</button>
-                <button type="button" class="preset-chip" data-study-min="50">50m</button>
-                <button type="button" class="preset-chip" data-study-min="15">15m</button>
-                <button type="button" class="preset-chip" data-study-min="5">5m</button>
-              </div>
-            </div>
-
-            <div class="study-focus-clock-wrap">
-              <svg class="study-focus-ring" viewBox="0 0 220 220" aria-hidden="true">
-                <circle class="study-ring-track" cx="110" cy="110" r="96"></circle>
-                <circle class="study-ring-fill" id="studyFocusRingFill" cx="110" cy="110" r="96"></circle>
-              </svg>
-              <div class="study-focus-center">
-                <div class="study-focus-time mono" id="studyFocusTime">25:00</div>
-                <div class="study-focus-sub" id="studyFocusActiveLabel">—</div>
+              <select id="studyFocusSubjectSelect" class="glass-input study-focus-select" aria-label="المادة"></select>
+              <div class="study-focus-top-actions">
+                <button type="button" class="nav-icon-btn" id="studyClockSettingsBtn" title="إعدادات الساعة وأصوات التايمر" aria-label="إعدادات الساعة وأصوات التايمر">
+                  <i class="bi bi-volume-up" id="studySoundIcon"></i>
+                </button>
+                <button type="button" class="ghost-pill-btn timer-focus-btn" id="studyTimerFocusBtn" title="وضع التركيز بملء الشاشة" aria-label="وضع التركيز بملء الشاشة">
+                  <i class="bi bi-arrows-fullscreen"></i>
+                  <span data-i18n="timer_fullscreen">ملء الشاشة</span>
+                </button>
               </div>
             </div>
 
+            <!-- Same 4 Curated Timer Styles Bar -->
+            <div class="timer-appearance-bar">
+              <div class="timer-style-pills" id="studyTimerStylePills" role="group" aria-label="ثيم المؤقت">
+                <button type="button" class="style-chip active" data-study-timer-style="batman" data-i18n="timer_style_batman">باتمان</button>
+                <button type="button" class="style-chip" data-study-timer-style="pixel" data-i18n="timer_style_pixel">بيكسل</button>
+                <button type="button" class="style-chip" data-study-timer-style="flip" data-i18n="timer_style_flip">Flip عمودي</button>
+                <button type="button" class="style-chip" data-study-timer-style="minimal" data-i18n="timer_style_minimal">نبض هادئ</button>
+              </div>
+            </div>
+
+            <!-- Anchor slot for true OLED Fullscreen -->
+            <div class="timer-stage-slot" id="studyTimerStageSlot">
+              <div class="timer-stage-shell timer-style-batman" id="studyTimerStageShell">
+                <button type="button" class="timer-focus-exit hidden" id="studyTimerFocusExitBtn" title="إغلاق ملء الشاشة" aria-label="إغلاق ملء الشاشة">
+                  <i class="bi bi-chevron-down"></i>
+                </button>
+
+                <!-- Visual 1: Hero / Batman Ring -->
+                <div class="timer-visual timer-visual-batman">
+                  <div class="batman-timer-frame" id="studyBatmanTimerFrame">
+                    <svg class="batman-ring-svg" viewBox="0 0 260 260" aria-hidden="true">
+                      <circle class="batman-ring-outer" cx="130" cy="130" r="122"></circle>
+                      <circle class="batman-ring-ticks" cx="130" cy="130" r="113"></circle>
+                      <circle class="batman-ring-track" cx="130" cy="130" r="102"></circle>
+                      <circle class="batman-ring-fill" id="studyBatmanRingFill" cx="130" cy="130" r="102"></circle>
+                    </svg>
+                    <div class="batman-timer-inner">
+                      <div class="batman-timer-emblem" id="studyBatmanTimerEmblem" aria-hidden="true"></div>
+                      <div class="batman-timer-digits mono" id="studyBatmanDisplay" dir="ltr">25:00</div>
+                      <div class="batman-timer-date mono" id="studyBatmanDate" dir="ltr">FRI 12/25</div>
+                    </div>
+                  </div>
+                  <span class="timer-stage-status" id="studyBatmanStatus">—</span>
+                </div>
+
+                <!-- Visual 2: Pixel Tomato Dot-Matrix -->
+                <div class="timer-visual timer-visual-pixel">
+                  <div class="pixel-timer-stage" id="studyPixelTimerStage">
+                    <svg class="pixel-tomato-svg" id="studyPixelTomatoSvg" viewBox="0 0 120 110" aria-hidden="true"></svg>
+                    <div class="pixel-digits-col">
+                      <svg class="pixel-digits-svg" id="studyPixelDigitsSvg" viewBox="0 0 130 176" aria-label="الوقت المتبقي"></svg>
+                      <div class="pixel-date-pill mono" id="studyPixelDatePill" dir="ltr">FRI 12/25</div>
+                      <span class="timer-stage-status" id="studyPixelStatus">—</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Visual 3: Vertical/Landscape Matte Flip Clock -->
+                <div class="timer-visual timer-visual-flip">
+                  <div class="vflip-hours-badge hidden mono" id="studyFlipHoursBadge">00 س</div>
+                  <div class="vflip-stage" dir="ltr">
+                    <div class="vflip-card mono" id="studyFlipMins">25</div>
+                    <div class="vflip-card mono" id="studyFlipSecs">00</div>
+                  </div>
+                  <span class="timer-stage-status" id="studyFlipLabel">—</span>
+                </div>
+
+                <!-- Visual 4: Minimal Breathing Pulse Orb -->
+                <div class="timer-visual timer-visual-minimal">
+                  <div class="orb-timer-shell" id="studyOrbShell">
+                    <div class="orb-halo" aria-hidden="true"></div>
+                    <div class="orb-halo orb-halo-outer" aria-hidden="true"></div>
+                    <div class="orb-core">
+                      <div class="orb-digits mono" id="studyOrbDisplay" dir="ltr">25:00</div>
+                      <span class="timer-stage-status" id="studyOrbLabel">—</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Fullscreen Focus Controls -->
+                <div class="timer-focus-controls hidden" id="studyTimerFocusControls">
+                  <button type="button" class="btn-glow btn-sm" id="studyFocusFsToggleBtn">
+                    <i class="bi bi-play-fill"></i>
+                    <span>ابدأ</span>
+                  </button>
+                  <button type="button" class="ghost-pill-btn" id="studyFocusFsResetBtn">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    <span>إعادة</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Presets -->
+            <div class="timer-presets" id="studyFocusPresets">
+              <button type="button" class="preset-chip" data-study-min="5">5 د</button>
+              <button type="button" class="preset-chip" data-study-min="15">15 د</button>
+              <button type="button" class="preset-chip active" data-study-min="25">25 د</button>
+              <button type="button" class="preset-chip" data-study-min="45">45 د</button>
+              <button type="button" class="preset-chip" data-study-min="50">50 د</button>
+              <button type="button" class="preset-chip" data-study-min="60">60 د</button>
+            </div>
+
+            <!-- Controls -->
             <div class="study-focus-controls">
               <button type="button" class="btn-glow" id="studyFocusToggleBtn">
                 <i class="bi bi-play-fill"></i>
@@ -347,11 +427,11 @@
               </button>
               <button type="button" class="ghost-pill-btn" id="studyFocusResetBtn">
                 <i class="bi bi-arrow-counterclockwise"></i>
-                <span data-i18n="study_focus_reset">تصفير</span>
+                <span data-i18n="study_focus_reset">إعادة</span>
               </button>
               <button type="button" class="ghost-pill-btn" id="studyFocusLogBtn">
                 <i class="bi bi-check2-circle"></i>
-                <span data-i18n="study_focus_log">حفظ الوقت للمادة</span>
+                <span data-i18n="study_focus_log">حفظ الوقت</span>
               </button>
             </div>
           </div>
@@ -359,11 +439,11 @@
 
         <!-- TAB 3: Study Schedule & Linked Alarms -->
         <div id="studySchedulePanel" class="study-panel hidden">
-          <div class="day-clean-bar" style="margin-bottom:14px">
+          <div class="day-clean-bar">
             <span class="day-hours-label" id="studySessionsSummary">—</span>
-            <button type="button" class="btn-glow btn-sm" id="studyAddSessionBtn">
-              <i class="bi bi-alarm"></i>
-              <span data-i18n="study_add_session">جلسة ومنبه مذاكرة</span>
+            <button type="button" class="text-action-btn" id="studyAddSessionBtn">
+              <i class="bi bi-plus-lg"></i>
+              <span data-i18n="study_add_session">جلسة ومنبه</span>
             </button>
           </div>
           <div class="study-sessions-list" id="studySessionsList"></div>
@@ -371,9 +451,9 @@
 
         <!-- TAB 4: Upcoming Exams & Deadlines -->
         <div id="studyExamsPanel" class="study-panel hidden">
-          <div class="day-clean-bar" style="margin-bottom:14px">
+          <div class="day-clean-bar">
             <span class="day-hours-label" id="studyExamsSummary">—</span>
-            <button type="button" class="btn-glow btn-sm" id="studyAddExamBtn">
+            <button type="button" class="text-action-btn" id="studyAddExamBtn">
               <i class="bi bi-plus-lg"></i>
               <span data-i18n="study_add_exam">امتحان / تسليم</span>
             </button>
@@ -705,7 +785,7 @@
                       <circle class="batman-ring-fill" id="batmanRingFill" cx="130" cy="130" r="102"></circle>
                     </svg>
                     <div class="batman-timer-inner">
-                      <div class="batman-timer-emblem" aria-hidden="true">
+                      <div class="batman-timer-emblem" id="clockBatmanTimerEmblem" aria-hidden="true">
                         <svg viewBox="0 0 726 252.17" fill="currentColor">
                           <path d="M483.92 0S481.38 24.71 466 40.11c-11.74 11.74-24.09 12.66-40.26 15.07-9.42 1.41-29.7 3.77-34.81-.79-2.37-2.11-3-21-3.22-27.62-.21-6.92-1.36-16.52-2.82-18-.75 3.06-2.49 11.53-3.09 13.61S378.49 34.3 378 36a85.13 85.13 0 0 0-30.09 0c-.46-1.67-3.17-11.48-3.77-13.56s-2.34-10.55-3.09-13.61c-1.45 1.45-2.61 11.05-2.82 18-.21 6.67-.84 25.51-3.22 27.62-5.11 4.56-25.38 2.2-34.8.79-16.16-2.47-28.51-3.39-40.21-15.13C244.57 24.71 242 0 242 0H0s69.52 22.74 97.52 68.59c16.56 27.11 14.14 58.49 9.92 74.73C170 140 221.46 140 273 158.57c69.23 24.93 83.2 76.19 90 93.6 6.77-17.41 20.75-68.67 90-93.6 51.54-18.56 103-18.59 165.56-15.25-4.21-16.24-6.63-47.62 9.93-74.73C656.43 22.74 726 0 726 0z"/>
                         </svg>
@@ -1360,6 +1440,26 @@
           </div>
         </div>
 
+        <div class="settings-divider"></div>
+
+        <!-- Per-Timer Style Ambient/Tick Sound Toggle -->
+        <div class="settings-row-box student-mode-row">
+          <div class="student-mode-copy">
+            <strong data-i18n="clock_timer_sound_label">أصوات التايمر أثناء التشغيل</strong>
+            <small data-i18n="clock_timer_sound_sub">صوت مخصص لكل شكل تايمر (باتمان، بيكسل، قلاب Flip، نبض هادئ)</small>
+          </div>
+          <div class="timer-sound-controls-inline">
+            <button type="button" class="ghost-pill-btn" id="previewTimerSoundBtn" title="تجربة صوت التايمر">
+              <i class="bi bi-volume-up"></i>
+              <span data-i18n="clock_preview">تجربة</span>
+            </button>
+            <label class="study-toggle-switch" aria-label="أصوات التايمر">
+              <input type="checkbox" id="timerSoundToggle" checked />
+              <span class="study-toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
         <div class="modal-actions">
           <button type="button" class="btn-glow btn-sm" data-close-modal="timezoneModal" data-i18n="clock_done">تم</button>
         </div>
@@ -1561,17 +1661,6 @@
           </div>
         </div>
         <div class="form-field">
-          <label data-i18n="study_sub_color_lbl">لون المادة</label>
-          <div class="study-color-picker" id="subjectColorPicker">
-            <button type="button" class="study-color-dot active" data-sub-color="#38bdf8" style="--dot:#38bdf8" aria-label="Sky"></button>
-            <button type="button" class="study-color-dot" data-sub-color="#a855f7" style="--dot:#a855f7" aria-label="Purple"></button>
-            <button type="button" class="study-color-dot" data-sub-color="#22c55e" style="--dot:#22c55e" aria-label="Emerald"></button>
-            <button type="button" class="study-color-dot" data-sub-color="#f59e0b" style="--dot:#f59e0b" aria-label="Amber"></button>
-            <button type="button" class="study-color-dot" data-sub-color="#f43f5e" style="--dot:#f43f5e" aria-label="Rose"></button>
-            <button type="button" class="study-color-dot" data-sub-color="#14b8a6" style="--dot:#14b8a6" aria-label="Teal"></button>
-          </div>
-        </div>
-        <div class="form-field">
           <label for="subjectNotesInput" data-i18n="study_sub_notes_lbl">ملاحظات أو منهج المادة (اختياري)</label>
           <textarea id="subjectNotesInput" class="glass-input" rows="2" maxlength="260"></textarea>
         </div>
@@ -1690,12 +1779,12 @@
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=38"></script>
-  <script defer src="js/i18n.js?v=38"></script>
-  <script defer src="js/cloud.js?v=38"></script>
-  <script defer src="js/effects.js?v=38"></script>
-  <script defer src="js/vision.js?v=38"></script>
-  <script defer src="js/study.js?v=38"></script>
-  <script defer src="js/app.js?v=38"></script>
+  <script defer src="js/data.js?v=39"></script>
+  <script defer src="js/i18n.js?v=39"></script>
+  <script defer src="js/cloud.js?v=39"></script>
+  <script defer src="js/effects.js?v=39"></script>
+  <script defer src="js/vision.js?v=39"></script>
+  <script defer src="js/study.js?v=39"></script>
+  <script defer src="js/app.js?v=39"></script>
 </body>
 </html>

@@ -136,6 +136,7 @@
         geminiApiKey: '',
         timezone: 'auto',
         timerStyle: 'batman',
+        timerSoundEnabled: true,
         alarmSound: 'radar',
         customSoundName: '',
         appTheme: 'batman',
@@ -241,6 +242,7 @@
       data.settings.geminiApiKey = existingSettings.geminiApiKey || '';
       data.settings.timezone = existingSettings.timezone || 'auto';
       data.settings.timerStyle = existingSettings.timerStyle || 'batman';
+      data.settings.timerSoundEnabled = existingSettings.timerSoundEnabled !== false;
       data.settings.alarmSound = existingSettings.alarmSound || 'radar';
       data.settings.customSoundName = existingSettings.customSoundName || '';
       data.settings.appTheme = existingSettings.appTheme || 'batman';
@@ -289,6 +291,7 @@
       base.settings.timerStyle = validStyles.includes(raw.settings.timerStyle)
         ? raw.settings.timerStyle
         : (raw.settings.timerStyle === 'ring' ? 'minimal' : 'batman');
+      base.settings.timerSoundEnabled = raw.settings.timerSoundEnabled !== false;
       const validSounds = ['radar', 'classic', 'chime', 'batman', 'custom'];
       base.settings.alarmSound = validSounds.includes(raw.settings.alarmSound) ? raw.settings.alarmSound : 'radar';
       base.settings.customSoundName = typeof raw.settings.customSoundName === 'string'
@@ -366,11 +369,11 @@
             .map((s) => ({
               id: typeof s.id === 'string' && s.id ? s.id : uid('sub'),
               name: String(s.name).trim().slice(0, 80),
-              color: validColors.includes(s.color) ? s.color : '#38bdf8',
               targetHours: Math.max(0.5, Math.min(60, Number(s.targetHours) || 4)),
               studiedMinutes: Math.max(0, Math.round(Number(s.studiedMinutes) || 0)),
               examDate: typeof s.examDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.examDate) ? s.examDate : '',
               notes: s.notes ? String(s.notes).slice(0, 260) : '',
+              done: Boolean(s.done),
               chapters: Array.isArray(s.chapters)
                 ? s.chapters
                     .filter((ch) => ch && typeof ch === 'object' && ch.title)

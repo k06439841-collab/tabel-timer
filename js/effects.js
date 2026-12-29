@@ -326,6 +326,183 @@
   }
 
   /* ------------------------------------------------------------------------
+     2B. Signature Per-Timer Running Sounds (Batman, Pixel, Flip, Minimal)
+     ------------------------------------------------------------------------ */
+  let noiseBufferCache = null;
+
+  function getNoiseBuffer(ctx) {
+    if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) return noiseBufferCache;
+    const len = Math.floor(ctx.sampleRate * 0.12);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.018));
+    }
+    noiseBufferCache = buf;
+    return buf;
+  }
+
+  // 1. Batman / Hero Chrono: Crisp deep tactical mechanical watch tick-tock
+  function playBatmanTick(tickCount) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const isEven = (tickCount % 2) === 0;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isEven ? 1480 : 1180, now);
+      osc.frequency.exponentialRampToValueAtTime(isEven ? 420 : 340, now + 0.022);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(isEven ? 1350 : 1020, now);
+      filter.Q.value = 2.6;
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(isEven ? 0.075 : 0.055, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.032);
+    } catch (_) {}
+  }
+
+  // 2. Pixel Tomato: Retro 8-bit subtle digital micro-blip
+  function playPixelTick(tickCount) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const isEven = (tickCount % 2) === 0;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(isEven ? 987.77 : 783.99, now); // B5 / G5 subtle 8-bit alternation
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.026, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.038);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.042);
+    } catch (_) {}
+  }
+
+  // 3. Vertical Flip Clock: Realistic split-flap mechanical card clack
+  function playFlipFlap(doubleClack = false) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const offsets = doubleClack ? [0, 0.065] : [0];
+      offsets.forEach((off, i) => {
+        const t = ctx.currentTime + off;
+        // Filtered noise burst (card sliding & snapping)
+        const src = ctx.createBufferSource();
+        src.buffer = getNoiseBuffer(ctx);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(i === 0 ? 1100 : 880, t);
+        bp.Q.value = 1.4;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.0001, t);
+        nGain.gain.linearRampToValueAtTime(doubleClack ? 0.14 : 0.09, t + 0.004);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+        src.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(ctx.destination);
+        src.start(t);
+        src.stop(t + 0.055);
+
+        // Low woody thud of flap hitting stop
+        const thud = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thud.type = 'sine';
+        thud.frequency.setValueAtTime(i === 0 ? 210 : 175, t);
+        thud.frequency.exponentialRampToValueAtTime(72, t + 0.035);
+        tGain.gain.setValueAtTime(0.0001, t);
+        tGain.gain.linearRampToValueAtTime(doubleClack ? 0.09 : 0.055, t + 0.003);
+        tGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+        thud.connect(tGain);
+        tGain.connect(ctx.destination);
+        thud.start(t);
+        thud.stop(t + 0.045);
+      });
+    } catch (_) {}
+  }
+
+  // 4. Minimal Breathing Pulse: Warm soft meditative harmonic pulse (every 3s)
+  function playMinimalPulse(tickCount, forcePlay = false) {
+    if (!forcePlay && (tickCount % 3) !== 0) return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      harm.frequency.setValueAtTime(330, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.048, now + 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+
+      const hGain = ctx.createGain();
+      hGain.gain.value = 0.25;
+
+      osc.connect(gain);
+      harm.connect(hGain);
+      hGain.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      harm.start(now);
+      osc.stop(now + 0.9);
+      harm.stop(now + 0.9);
+    } catch (_) {}
+  }
+
+  function playTimerTick(style = 'batman', tickCount = 0, minuteFlipped = false) {
+    if (style === 'pixel') playPixelTick(tickCount);
+    else if (style === 'flip') playFlipFlap(minuteFlipped);
+    else if (style === 'minimal') playMinimalPulse(tickCount, false);
+    else playBatmanTick(tickCount);
+  }
+
+  function previewTimerStyleSound(style = 'batman') {
+    if (style === 'minimal') {
+      playMinimalPulse(0, true);
+      return;
+    }
+    if (style === 'flip') {
+      playFlipFlap(false);
+      setTimeout(() => playFlipFlap(true), 420);
+      return;
+    }
+    if (style === 'pixel') {
+      playPixelTick(0);
+      setTimeout(() => playPixelTick(1), 320);
+      setTimeout(() => playPixelTick(2), 640);
+      return;
+    }
+    playBatmanTick(0);
+    setTimeout(() => playBatmanTick(1), 380);
+    setTimeout(() => playBatmanTick(2), 760);
+  }
+
+  /* ------------------------------------------------------------------------
      3. TextScramble & Soft Custom Cursor
      ------------------------------------------------------------------------ */
   function scrambleText(el, finalText) {
@@ -416,6 +593,8 @@
     deleteCustomAlarmAudio,
     startAlarmRing,
     stopAlarmRing,
+    playTimerTick,
+    previewTimerStyleSound,
     scrambleText
   };
 })(window);

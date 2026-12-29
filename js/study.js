@@ -1,26 +1,32 @@
 /* ==========================================================================
-   MASTER PLAN — Student Study Hub Controller (Subjects, Chapters, Pomodoro,
-   Linked Study Alarms & Exam Countdowns)
+   MASTER PLAN — Student Study Hub Controller
+   - Calm, decluttered, theme-native UI (Normal theme color -> Emerald Green when done)
+   - Same 4 Curated Timers & Fullscreen Focus Mode as Clock Page (Batman/Hero, Pixel, Flip, Minimal)
+   - Per-timer running sounds controlled via Clock Settings toggle
+   - Linked Study Alarms & Unified Exam Countdowns
    © 2026 Kareem Hesham
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
-  const RING_CIRC = 2 * Math.PI * 96; // 603.186
+  const BAT_RING_CIRC = 2 * Math.PI * 102; // 640.885
   const { WEEK_DAYS, uid } = window.PlannerData;
 
   let ctx = null;
   let activeSubTab = 'subjects'; // 'subjects' | 'focus' | 'schedule' | 'exams'
-  let selectedSubjectColor = '#38bdf8';
 
-  // Study Focus Timer (Pomodoro) state
+  // Study Focus Timer state (shared styles with Clock Timer!)
   let focusTotalSec = 25 * 60;
   let focusRemainingSec = 25 * 60;
   let focusRunning = false;
   let focusEndMs = 0;
   let focusInterval = null;
   let focusSelectedSubjectId = '';
+  let studyFullscreen = false;
+  let lastFocusTickSec = -1;
+  let focusTickCount = 0;
+  let lastStudyPixelKey = '';
 
   const $ = (id) => document.getElementById(id);
 
@@ -74,6 +80,17 @@
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   }
 
+  function formatTimerSeconds(totalSec) {
+    const sec = Math.max(0, Math.ceil(totalSec));
+    const hrs = Math.floor(sec / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    const secs = sec % 60;
+    if (hrs > 0) {
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   function daysDiffFromToday(dateStr) {
     if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
     const todayStr = ctx ? ctx.getTodayDateKey() : new Date().toISOString().slice(0, 10);
@@ -86,9 +103,29 @@
   function countdownLabel(diff) {
     if (diff === null) return '';
     if (diff < 0) return isEn() ? 'Passed' : 'انتهى';
-    if (diff === 0) return isEn() ? 'Today!' : 'النهاردة!';
+    if (diff === 0) return isEn() ? 'Today' : 'النهاردة';
     if (diff === 1) return isEn() ? 'Tomorrow' : 'بكرة';
-    return isEn() ? `In ${diff}d` : `باقي ${diff} يوم`;
+    return isEn() ? `${diff}d left` : `باقي ${diff} يوم`;
+  }
+
+  function isSubjectComplete(sub) {
+    const chapters = sub.chapters || [];
+    if (chapters.length > 0) {
+      return chapters.every((c) => c.done);
+    }
+    const targetMin = (Number(sub.targetHours) || 4) * 60;
+    return Boolean(sub.done) || (sub.studiedMinutes || 0) >= targetMin;
+  }
+
+  function getSubjectPct(sub) {
+    const chapters = sub.chapters || [];
+    if (chapters.length > 0) {
+      const done = chapters.filter((c) => c.done).length;
+      return Math.round((done / chapters.length) * 100);
+    }
+    if (sub.done) return 100;
+    const targetMin = (Number(sub.targetHours) || 4) * 60;
+    return Math.min(100, Math.round(((sub.studiedMinutes || 0) / targetMin) * 100));
   }
 
   function getUnifiedExams(study) {
@@ -100,7 +137,6 @@
         isFromSubject: false,
         title: ex.title,
         subjectName: sub ? sub.name : '',
-        color: sub ? sub.color : '#f43f5e',
         date: ex.date,
         time: ex.time || '',
         notes: ex.notes || '',
@@ -118,7 +154,6 @@
         isFromSubject: true,
         title: isEn() ? `${s.name} Exam` : `امتحان ${s.name}`,
         subjectName: s.name,
-        color: s.color || '#38bdf8',
         date: s.examDate,
         time: '',
         notes: s.notes || '',
@@ -133,31 +168,8 @@
     });
   }
 
-  function playStudyChime() {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ac = new AudioCtx();
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        const t = ac.currentTime + i * 0.14;
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        osc.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(t);
-        osc.stop(t + 0.3);
-      });
-      setTimeout(() => { try { ac.close(); } catch {} }, 1000);
-    } catch {}
-  }
-
   /* ------------------------------------------------------------------------
-     Sync Student Mode Nav Pill (S) & Settings Switch
+     Sync Student Mode Nav Pill (S), Theme Emblem, & Timer Sound Icon
      ------------------------------------------------------------------------ */
   function syncStudentNav() {
     if (!ctx) return;
@@ -172,11 +184,9 @@
       navBtn.setAttribute('title', label);
       navBtn.setAttribute('aria-label', label);
     }
-    if (toggle) {
-      toggle.checked = enabled;
-    }
+    if (toggle) toggle.checked = enabled;
 
-    // Update weekday chip labels inside Study Session modal when language changes
+    // Update weekday chip labels inside Study Session modal
     const dayPills = $('studySessionDaysPills');
     if (dayPills && window.PlannerI18n) {
       const lang = ctx.getLang();
@@ -184,6 +194,72 @@
       dayPills.querySelectorAll('[data-sday]').forEach((chip, idx) => {
         if (shortNames[idx]) chip.textContent = shortNames[idx];
       });
+    }
+
+    syncThemeAndTimerStyle();
+  }
+
+  function syncThemeAndTimerStyle() {
+    if (!ctx) return;
+    const state = ctx.getState();
+    const style = (state.settings && state.settings.timerStyle) || 'batman';
+    const soundOn = !state.settings || state.settings.timerSoundEnabled !== false;
+
+    const emblemEl = $('studyBatmanTimerEmblem');
+    if (emblemEl && ctx.getHeroEmblem) {
+      emblemEl.innerHTML = ctx.getHeroEmblem();
+    }
+
+    const card = $('studyTimerCard');
+    if (card) card.className = `glass-card timer-card timer-style-${style}`;
+
+    const shell = $('studyTimerStageShell');
+    if (shell) {
+      shell.className = `timer-stage-shell timer-style-${style}${studyFullscreen ? ' is-fullscreen' : ''}`;
+    }
+
+    const pills = $('studyTimerStylePills');
+    if (pills) {
+      pills.querySelectorAll('[data-study-timer-style]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.studyTimerStyle === style);
+      });
+    }
+
+    const soundIcon = $('studySoundIcon');
+    if (soundIcon) {
+      soundIcon.className = soundOn ? 'bi bi-volume-up' : 'bi bi-volume-mute';
+    }
+  }
+
+  function setStudyFullscreen(active) {
+    studyFullscreen = Boolean(active);
+    const shell = $('studyTimerStageShell');
+    if (!shell || !ctx) return;
+    const style = (ctx.getState().settings && ctx.getState().settings.timerStyle) || 'batman';
+
+    if (studyFullscreen) {
+      document.body.appendChild(shell);
+      shell.className = `timer-stage-shell timer-style-${style} is-fullscreen`;
+      $('studyTimerFocusExitBtn')?.classList.remove('hidden');
+      $('studyTimerFocusControls')?.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      try {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+    } else {
+      shell.className = `timer-stage-shell timer-style-${style}`;
+      $('studyTimerFocusExitBtn')?.classList.add('hidden');
+      $('studyTimerFocusControls')?.classList.add('hidden');
+      const slot = $('studyTimerStageSlot');
+      if (slot) slot.appendChild(shell);
+      document.body.style.overflow = '';
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
     }
   }
 
@@ -207,38 +283,67 @@
 
   function renderStats(study) {
     const subs = study.subjects || [];
-    let totalCh = 0;
-    let doneCh = 0;
+    let totalUnits = 0;
+    let doneUnits = 0;
     subs.forEach((s) => {
-      totalCh += (s.chapters || []).length;
-      doneCh += (s.chapters || []).filter((c) => c.done).length;
+      const ch = s.chapters || [];
+      if (ch.length > 0) {
+        totalUnits += ch.length;
+        doneUnits += ch.filter((c) => c.done).length;
+      } else {
+        totalUnits += 1;
+        if (isSubjectComplete(s)) doneUnits += 1;
+      }
     });
-    const pct = totalCh > 0 ? Math.round((doneCh / totalCh) * 100) : 0;
+    const pct = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0;
 
     const exams = getUnifiedExams(study).filter((e) => e.diff !== null && e.diff >= 0);
     const nextExam = exams[0];
 
+    const pctEl = $('studyStatProgress');
+    if (pctEl) {
+      pctEl.textContent = `${pct}%`;
+      pctEl.classList.toggle('emerald-text', pct === 100 && totalUnits > 0);
+    }
+    const heroCount = $('studyHeroCount');
+    if (heroCount) {
+      heroCount.textContent = isEn()
+        ? `${doneUnits} of ${totalUnits} completed`
+        : `${doneUnits} من ${totalUnits} مكتمل`;
+    }
+    const barFill = $('studyHeroBarFill');
+    if (barFill) {
+      barFill.style.width = `${pct}%`;
+      barFill.classList.toggle('is-complete', pct === 100 && totalUnits > 0);
+    }
     if ($('studyStatSubjects')) $('studyStatSubjects').textContent = String(subs.length);
-    if ($('studyStatProgress')) $('studyStatProgress').textContent = `${pct}%`;
     if ($('studyStatToday')) $('studyStatToday').textContent = formatMinutesShort(study.todayStudiedMinutes || 0);
     if ($('studyStatExam')) {
       $('studyStatExam').textContent = nextExam
-        ? `${nextExam.subjectName || nextExam.title} (${countdownLabel(nextExam.diff)})`
+        ? `${nextExam.subjectName || nextExam.title} · ${countdownLabel(nextExam.diff)}`
         : '—';
     }
   }
 
   function renderSubjects(study) {
     const grid = $('studySubjectsGrid');
+    const summary = $('studySubjectsSummary');
     if (!grid) return;
     const subs = study.subjects || [];
+    const completedSubs = subs.filter(isSubjectComplete).length;
+
+    if (summary) {
+      summary.textContent = subs.length
+        ? (isEn() ? `${completedSubs} of ${subs.length} subjects finished` : `${completedSubs} من ${subs.length} مادة مكتملة`)
+        : (isEn() ? 'Add your subjects to get started' : 'أضف موادك وقسّم دروسك بهدوء');
+    }
 
     if (!subs.length) {
       grid.innerHTML = `
-        <div class="glass-card study-empty-card" style="grid-column:1/-1">
+        <div class="glass-card study-empty-card">
           <i class="bi bi-journal-bookmark"></i>
-          <strong>${isEn() ? 'No subjects added yet' : 'لسه ما ضفتش أي مادة دراسية'}</strong>
-          <p style="margin:0;font-size:.88rem">${isEn() ? 'Add your subjects, split them into chapters, and set study alarms.' : 'ابدأ بإضافة المواد اللي عليك وقسّمها لدروس وشباتر واضبط لها منبهات مذاكرة.'}</p>
+          <strong>${isEn() ? 'No subjects added yet' : 'لسه ما ضفتش أي مادة'}</strong>
+          <p style="margin:0;font-size:.86rem">${isEn() ? 'Add your subjects, split chapters, and start your focus timer.' : 'أضف موادك الدراسية وقسّمها لدروس واضبط لها مؤقت أو منبه.'}</p>
           <button type="button" class="btn-glow btn-sm" id="studyEmptyAddSubBtn" style="margin-top:6px">
             <i class="bi bi-plus-lg"></i> ${isEn() ? 'Add First Subject' : 'إضافة أول مادة'}
           </button>
@@ -250,20 +355,31 @@
     grid.innerHTML = subs.map((s) => {
       const chapters = s.chapters || [];
       const doneCount = chapters.filter((c) => c.done).length;
-      const chPct = chapters.length ? Math.round((doneCount / chapters.length) * 100) : 0;
-      const targetMin = (Number(s.targetHours) || 4) * 60;
-      const timePct = Math.min(100, Math.round(((s.studiedMinutes || 0) / targetMin) * 100));
-      const barPct = chapters.length ? chPct : timePct;
+      const barPct = getSubjectPct(s);
+      const isDone = isSubjectComplete(s);
       const examDiff = s.examDate ? daysDiffFromToday(s.examDate) : null;
 
+      const metaParts = [
+        `${formatMinutesShort(s.studiedMinutes || 0)} / ${s.targetHours}${isEn() ? 'h' : ' س'}`
+      ];
+      if (chapters.length > 0) {
+        metaParts.push(`${doneCount}/${chapters.length} ${isEn() ? 'lessons' : 'درس'}`);
+      }
+      if (examDiff !== null) {
+        metaParts.push(`${isEn() ? 'Exam:' : 'امتحان:'} ${countdownLabel(examDiff)}`);
+      }
+
       return `
-        <article class="glass-card study-subject-card" style="--sub-accent:${esc(s.color || '#38bdf8')}">
+        <article class="glass-card study-subject-card ${isDone ? 'is-done' : ''}">
           <div class="study-sub-head">
             <div class="study-sub-title-wrap">
-              <span class="study-sub-dot"></span>
+              <button type="button" class="study-sub-check" data-sub-toggle-done="${esc(s.id)}" title="${isEn() ? 'Toggle complete' : 'تحديد كمكتمل'}" aria-label="${isEn() ? 'Toggle complete' : 'تحديد كمكتمل'}">
+                <i class="bi bi-check-lg"></i>
+              </button>
               <h3 class="study-sub-name">${esc(s.name)}</h3>
             </div>
-            <div class="d-flex" style="display:flex;gap:6px">
+            <div class="study-sub-right">
+              <span class="study-sub-pct mono">${barPct}%</span>
               <button type="button" class="card-action-btn" data-sub-edit="${esc(s.id)}" title="${isEn() ? 'Edit' : 'تعديل'}">
                 <i class="bi bi-pencil"></i>
               </button>
@@ -273,49 +389,41 @@
             </div>
           </div>
 
-          <div class="study-sub-meta-row">
-            <span class="study-meta-chip mono">
-              <i class="bi bi-clock"></i>
-              ${formatMinutesShort(s.studiedMinutes || 0)} / ${s.targetHours}${isEn() ? 'h' : ' س'}
-            </span>
-            <span class="study-meta-chip mono">
-              <i class="bi bi-list-check"></i>
-              ${doneCount}/${chapters.length} (${barPct}%)
-            </span>
-            ${examDiff !== null ? `<span class="study-meta-chip is-exam"><i class="bi bi-mortarboard"></i> ${countdownLabel(examDiff)}</span>` : ''}
-          </div>
-
           <div class="study-bar-track">
             <div class="study-bar-fill" style="width:${barPct}%"></div>
           </div>
 
-          ${s.notes ? `<p style="margin:0;font-size:.82rem;color:var(--text-muted)">${esc(s.notes)}</p>` : ''}
+          <div class="study-sub-meta-line mono">${metaParts.join(' · ')}</div>
 
-          <ul class="study-chapters-list">
-            ${chapters.map((ch) => `
-              <li class="study-chapter-item ${ch.done ? 'is-done' : ''}">
-                <input type="checkbox" data-ch-toggle="${esc(s.id)}::${esc(ch.id)}" ${ch.done ? 'checked' : ''} aria-label="${esc(ch.title)}" />
-                <span class="study-chapter-title">${esc(ch.title)}</span>
-                <button type="button" class="card-action-btn delete-btn" data-ch-del="${esc(s.id)}::${esc(ch.id)}" aria-label="${isEn() ? 'Delete chapter' : 'حذف الدرس'}">
-                  <i class="bi bi-x"></i>
-                </button>
-              </li>
-            `).join('')}
-          </ul>
+          ${s.notes ? `<p class="study-sub-notes">${esc(s.notes)}</p>` : ''}
+
+          ${chapters.length ? `
+            <ul class="study-chapters-list">
+              ${chapters.map((ch) => `
+                <li class="study-chapter-item ${ch.done ? 'is-done' : ''}">
+                  <input type="checkbox" data-ch-toggle="${esc(s.id)}::${esc(ch.id)}" ${ch.done ? 'checked' : ''} aria-label="${esc(ch.title)}" />
+                  <span class="study-chapter-title">${esc(ch.title)}</span>
+                  <button type="button" class="card-action-btn delete-btn study-chapter-del" data-ch-del="${esc(s.id)}::${esc(ch.id)}" aria-label="${isEn() ? 'Delete chapter' : 'حذف الدرس'}">
+                    <i class="bi bi-x"></i>
+                  </button>
+                </li>
+              `).join('')}
+            </ul>
+          ` : ''}
 
           <form class="study-chapter-add" data-ch-form="${esc(s.id)}">
-            <input type="text" class="glass-input" placeholder="${isEn() ? 'Add chapter / lesson...' : 'أضف درس أو شابتر جديد...'}" maxlength="120" required />
-            <button type="submit" class="ghost-pill-btn" aria-label="${isEn() ? 'Add' : 'إضافة'}"><i class="bi bi-plus-lg"></i></button>
+            <input type="text" class="glass-input" placeholder="${isEn() ? '+ Add lesson or chapter...' : '+ أضف درس أو شابتر...'}" maxlength="120" required />
+            <button type="submit" class="nav-icon-btn" aria-label="${isEn() ? 'Add' : 'إضافة'}"><i class="bi bi-plus-lg"></i></button>
           </form>
 
-          <div class="study-sub-actions">
-            <button type="button" class="ghost-pill-btn" data-sub-focus="${esc(s.id)}">
-              <i class="bi bi-play-circle"></i>
-              <span>${isEn() ? 'Focus Timer' : 'ابدأ مذاكرة'}</span>
+          <div class="study-sub-footer">
+            <button type="button" class="study-link-btn" data-sub-focus="${esc(s.id)}">
+              <i class="bi bi-hourglass-split"></i>
+              <span>${isEn() ? 'Start Timer' : 'تشغيل المؤقت'}</span>
             </button>
-            <button type="button" class="ghost-pill-btn" data-sub-alarm="${esc(s.id)}">
+            <button type="button" class="study-link-btn" data-sub-alarm="${esc(s.id)}">
               <i class="bi bi-alarm"></i>
-              <span>${isEn() ? 'Set Alarm' : 'منبه للمادة'}</span>
+              <span>${isEn() ? 'Set Alarm' : 'ضبط منبه'}</span>
             </button>
           </div>
         </article>`;
@@ -327,41 +435,84 @@
     if (sel) {
       const subs = study.subjects || [];
       if (!focusSelectedSubjectId && subs[0]) focusSelectedSubjectId = subs[0].id;
+      if (focusSelectedSubjectId && !subs.some((s) => s.id === focusSelectedSubjectId)) {
+        focusSelectedSubjectId = subs[0] ? subs[0].id : '';
+      }
       const optionsHtml = subs.length
         ? subs.map((s) => `<option value="${esc(s.id)}" ${s.id === focusSelectedSubjectId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')
         : `<option value="">${isEn() ? 'General Study Session' : 'جلسة مذاكرة عامة'}</option>`;
       sel.innerHTML = optionsHtml;
     }
+    syncThemeAndTimerStyle();
     updateFocusClockDisplay();
   }
 
   function updateFocusClockDisplay() {
-    const state = ctx ? ctx.getState() : null;
-    const study = state ? ensureStudy(state) : { subjects: [] };
+    if (!ctx) return;
+    const state = ctx.getState();
+    const study = ensureStudy(state);
     const sub = study.subjects.find((s) => s.id === focusSelectedSubjectId);
+    const labelText = sub
+      ? sub.name
+      : (focusRunning
+        ? (isEn() ? 'Focusing...' : 'جاري التركيز...')
+        : (isEn() ? 'Ready to Study' : 'جاهز للمذاكرة'));
 
-    const mins = Math.floor(focusRemainingSec / 60);
-    const secs = focusRemainingSec % 60;
-    if ($('studyFocusTime')) {
-      $('studyFocusTime').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    const ratio = focusTotalSec > 0 ? Math.max(0, Math.min(1, focusRemainingSec / focusTotalSec)) : 0;
+    const formatted = formatTimerSeconds(focusRemainingSec);
+    const datePill = ctx.getCompactDatePill ? ctx.getCompactDatePill() : '';
+
+    const totalCeil = Math.max(0, Math.ceil(focusRemainingSec));
+    const hrs = Math.floor(totalCeil / 3600);
+    const minsTotal = Math.floor(totalCeil / 60);
+    const mins = Math.floor((totalCeil % 3600) / 60);
+    const secs = totalCeil % 60;
+
+    // Visual 1: Hero / Batman Ring
+    const ring = $('studyBatmanRingFill');
+    if (ring) ring.style.strokeDashoffset = (BAT_RING_CIRC * (1 - ratio)).toFixed(2);
+    $('studyBatmanTimerFrame')?.classList.toggle('running', focusRunning);
+    if ($('studyBatmanDisplay')) $('studyBatmanDisplay').textContent = formatted;
+    if ($('studyBatmanDate')) $('studyBatmanDate').textContent = datePill;
+    if ($('studyBatmanStatus')) $('studyBatmanStatus').textContent = labelText;
+
+    // Visual 2: Pixel Tomato Dot-Matrix
+    const pixSvg = $('studyPixelDigitsSvg');
+    if (pixSvg && ctx.renderPixelDigitsInto) {
+      const pixTop = String(Math.min(99, minsTotal)).padStart(2, '0');
+      const pixBot = String(secs).padStart(2, '0');
+      const blinkOff = focusRunning && (Math.floor(Date.now() / 500) % 2 === 1);
+      const key = `${pixTop}_${pixBot}_${blinkOff ? 1 : 0}`;
+      if (key !== lastStudyPixelKey) {
+        lastStudyPixelKey = key;
+        ctx.renderPixelDigitsInto(pixSvg, pixTop, pixBot, blinkOff);
+      }
     }
-    if ($('studyFocusActiveLabel')) {
-      $('studyFocusActiveLabel').textContent = sub
-        ? sub.name
-        : (isEn() ? 'General Focus' : 'مذاكرة مركزة');
+    $('studyPixelTimerStage')?.classList.toggle('running', focusRunning);
+    if ($('studyPixelDatePill')) $('studyPixelDatePill').textContent = datePill;
+    if ($('studyPixelStatus')) $('studyPixelStatus').textContent = labelText;
+
+    // Visual 3: Vertical / Landscape Matte Flip Clock
+    const hrsBadge = $('studyFlipHoursBadge');
+    if (hrsBadge) {
+      hrsBadge.classList.toggle('hidden', hrs === 0);
+      hrsBadge.textContent = isEn() ? `${String(hrs).padStart(2, '0')} hr` : `${String(hrs).padStart(2, '0')} ساعة`;
     }
-    const ring = $('studyFocusRingFill');
-    if (ring) {
-      const progress = focusTotalSec > 0 ? (1 - focusRemainingSec / focusTotalSec) : 0;
-      ring.style.strokeDashoffset = String(RING_CIRC * (1 - progress));
-      ring.style.stroke = sub ? sub.color : '#38bdf8';
-    }
-    const btn = $('studyFocusToggleBtn');
-    if (btn) {
-      btn.innerHTML = focusRunning
-        ? `<i class="bi bi-pause-fill"></i> <span>${isEn() ? 'Pause' : 'إيقاف مؤقت'}</span>`
-        : `<i class="bi bi-play-fill"></i> <span>${isEn() ? 'Start Focus' : 'ابدأ المذاكرة'}</span>`;
-    }
+    if ($('studyFlipMins')) $('studyFlipMins').textContent = String(mins).padStart(2, '0');
+    if ($('studyFlipSecs')) $('studyFlipSecs').textContent = String(secs).padStart(2, '0');
+    if ($('studyFlipLabel')) $('studyFlipLabel').textContent = labelText;
+
+    // Visual 4: Minimal Breathing Pulse Orb
+    $('studyOrbShell')?.classList.toggle('running', focusRunning);
+    if ($('studyOrbDisplay')) $('studyOrbDisplay').textContent = formatted;
+    if ($('studyOrbLabel')) $('studyOrbLabel').textContent = labelText;
+
+    // Sync Start / Pause buttons (inline + fullscreen)
+    const btnHtml = focusRunning
+      ? `<i class="bi bi-pause-fill"></i> <span>${isEn() ? 'Pause' : 'إيقاف مؤقت'}</span>`
+      : `<i class="bi bi-play-fill"></i> <span>${isEn() ? 'Start Focus' : 'ابدأ المذاكرة'}</span>`;
+    if ($('studyFocusToggleBtn')) $('studyFocusToggleBtn').innerHTML = btnHtml;
+    if ($('studyFocusFsToggleBtn')) $('studyFocusFsToggleBtn').innerHTML = btnHtml;
   }
 
   function logStudiedMinutes(minsToAdd) {
@@ -388,22 +539,54 @@
     if (focusRemainingSec <= 0) focusRemainingSec = focusTotalSec;
     focusRunning = true;
     focusEndMs = Date.now() + focusRemainingSec * 1000;
+    lastFocusTickSec = Math.ceil(focusRemainingSec);
+    focusTickCount = 0;
+
+    // Play an immediate subtle start cue if timer sounds are enabled
+    const st = ctx.getState().settings || {};
+    if (st.timerSoundEnabled !== false && window.PlannerEffects?.playTimerTick) {
+      window.PlannerEffects.playTimerTick(st.timerStyle || 'batman', 0, false);
+    }
+
     clearInterval(focusInterval);
     focusInterval = setInterval(() => {
-      const left = Math.max(0, Math.ceil((focusEndMs - Date.now()) / 1000));
-      focusRemainingSec = left;
-      updateFocusClockDisplay();
-      if (left <= 0) {
+      const rem = (focusEndMs - Date.now()) / 1000;
+      const leftCeil = Math.max(0, Math.ceil(rem));
+
+      if (leftCeil !== lastFocusTickSec && leftCeil > 0) {
+        const prevMin = Math.floor(lastFocusTickSec / 60);
+        const curMin = Math.floor(leftCeil / 60);
+        const minuteFlipped = curMin !== prevMin;
+        lastFocusTickSec = leftCeil;
+        focusTickCount++;
+
+        const curSettings = ctx.getState().settings || {};
+        if (curSettings.timerSoundEnabled !== false && window.PlannerEffects?.playTimerTick) {
+          window.PlannerEffects.playTimerTick(curSettings.timerStyle || 'batman', focusTickCount, minuteFlipped);
+        }
+      }
+
+      if (rem <= 0) {
+        focusRemainingSec = 0;
         clearInterval(focusInterval);
         focusInterval = null;
         focusRunning = false;
-        playStudyChime();
+        updateFocusClockDisplay();
+
         const completedMins = Math.max(1, Math.round(focusTotalSec / 60));
         logStudiedMinutes(completedMins);
+        if (ctx.triggerStudyTimerFinished) {
+          const study = ensureStudy(ctx.getState());
+          const sub = study.subjects.find((s) => s.id === focusSelectedSubjectId);
+          ctx.triggerStudyTimerFinished(sub ? sub.name : '');
+        }
         focusRemainingSec = focusTotalSec;
         updateFocusClockDisplay();
+      } else {
+        focusRemainingSec = rem;
+        updateFocusClockDisplay();
       }
-    }, 300);
+    }, 200);
     updateFocusClockDisplay();
   }
 
@@ -428,15 +611,15 @@
     const sessions = study.sessions || [];
     if (summary) {
       summary.textContent = isEn()
-        ? `${sessions.length} scheduled study sessions`
+        ? `${sessions.length} study alarms`
         : `${sessions.length} جلسة مذاكرة مجدولة`;
     }
     if (!sessions.length) {
       list.innerHTML = `
         <div class="glass-card study-empty-card">
           <i class="bi bi-alarm"></i>
-          <strong>${isEn() ? 'No study alarms yet' : 'مفيش جلسات أو منبهات مذاكرة لسه'}</strong>
-          <p style="margin:0;font-size:.88rem">${isEn() ? 'Schedule a study time for any subject and auto-enable its alarm.' : 'حدّد أوقات مذاكرة لموادك وفعّل منبه تلقائي يذكّرك في الميعاد.'}</p>
+          <strong>${isEn() ? 'No study alarms yet' : 'مفيش منبهات مذاكرة لسه'}</strong>
+          <p style="margin:0;font-size:.86rem">${isEn() ? 'Schedule a study time for any subject and auto-enable its alarm.' : 'حدّد وقت مذاكرة لأي مادة وفعّل منبه تلقائي يذكّرك.'}</p>
         </div>`;
       return;
     }
@@ -447,21 +630,19 @@
     list.innerHTML = sessions.map((ss) => {
       const sub = study.subjects.find((s) => s.id === ss.subjectId);
       const subName = sub ? sub.name : (isEn() ? 'Study Session' : 'مذاكرة');
-      const color = sub ? sub.color : '#38bdf8';
       const daysText = ss.repeatDaily
         ? (isEn() ? 'Every day' : 'يومياً')
         : (ss.days || []).map((k) => dayLabels[k] || k).join(' · ');
 
       return `
-        <div class="glass-card study-row-card" style="--sub-accent:${esc(color)}">
+        <div class="glass-card study-row-card ${ss.enabled ? '' : 'is-off'}">
           <div class="study-row-main">
             <div class="study-row-title">
               <span class="mono">${formatTime12(ss.time)}</span>
               <span>— ${esc(subName)}</span>
-              ${ss.alarmId ? `<span class="study-meta-chip"><i class="bi bi-bell-fill"></i> ${isEn() ? 'Alarm Linked' : 'منبه مفعّل'}</span>` : ''}
             </div>
             <div class="study-row-sub">
-              ${esc(daysText || (isEn() ? 'Once' : 'مرة واحدة'))} · ${ss.durationMin} ${isEn() ? 'min' : 'دقيقة'}${ss.topic ? ` · ${esc(ss.topic)}` : ''}
+              ${esc(daysText || (isEn() ? 'Once' : 'مرة واحدة'))} · ${ss.durationMin} ${isEn() ? 'min' : 'دقيقة'}${ss.topic ? ` · ${esc(ss.topic)}` : ''}${ss.alarmId ? (isEn() ? ' · Alarm on' : ' · منبه مربوط') : ''}
             </div>
           </div>
           <div class="study-row-right">
@@ -485,34 +666,34 @@
     const upcoming = exams.filter((e) => e.diff !== null && e.diff >= 0).length;
     if (summary) {
       summary.textContent = isEn()
-        ? `${upcoming} upcoming exams & deadlines`
+        ? `${upcoming} upcoming exams`
         : `${upcoming} امتحان / تسليم قادم`;
     }
     if (!exams.length) {
       list.innerHTML = `
         <div class="glass-card study-empty-card">
           <i class="bi bi-mortarboard"></i>
-          <strong>${isEn() ? 'No exams or deadlines yet' : 'مفيش امتحانات أو تسليمات مسجلة'}</strong>
-          <p style="margin:0;font-size:.88rem">${isEn() ? 'Add exam dates to track live countdowns and stay ahead.' : 'أضف مواعيد امتحاناتك وتسليماتك عشان تتابع العد التنازلي أول بأول.'}</p>
+          <strong>${isEn() ? 'No exams scheduled yet' : 'مفيش امتحانات مسجلة'}</strong>
+          <p style="margin:0;font-size:.86rem">${isEn() ? 'Add exam dates to track live countdowns.' : 'أضف مواعيد امتحاناتك عشان تتابع العد التنازلي.'}</p>
         </div>`;
       return;
     }
 
     list.innerHTML = exams.map((ex) => {
       const soon = ex.diff !== null && ex.diff >= 0 && ex.diff <= 7;
+      const passed = ex.diff !== null && ex.diff < 0;
       return `
-        <div class="glass-card study-row-card" style="--sub-accent:${esc(ex.color)}">
+        <div class="glass-card study-row-card ${passed ? 'is-done' : ''}">
           <div class="study-row-main">
             <div class="study-row-title">
               <span>${esc(ex.title)}</span>
-              ${ex.subjectName ? `<span class="study-meta-chip">${esc(ex.subjectName)}</span>` : ''}
             </div>
             <div class="study-row-sub mono">
-              ${esc(ex.date)}${ex.time ? ` · ${formatTime12(ex.time)}` : ''}${ex.notes ? ` — ${esc(ex.notes)}` : ''}
+              ${esc(ex.date)}${ex.time ? ` · ${formatTime12(ex.time)}` : ''}${ex.subjectName && ex.subjectName !== ex.title ? ` · ${esc(ex.subjectName)}` : ''}${ex.notes ? ` — ${esc(ex.notes)}` : ''}
             </div>
           </div>
           <div class="study-row-right">
-            <span class="study-countdown-pill ${soon ? 'is-soon' : ''}">${countdownLabel(ex.diff)}</span>
+            <span class="study-countdown-pill ${passed ? 'is-done' : (soon ? 'is-soon' : '')}">${countdownLabel(ex.diff)}</span>
             ${!ex.isFromSubject ? `<button type="button" class="card-action-btn delete-btn" data-exam-del="${esc(ex.id)}" title="${isEn() ? 'Delete' : 'حذف'}"><i class="bi bi-trash3"></i></button>` : ''}
           </div>
         </div>`;
@@ -540,10 +721,6 @@
     $('subjectTargetInput').value = sub ? sub.targetHours : 4;
     $('subjectExamInput').value = sub ? (sub.examDate || '') : '';
     $('subjectNotesInput').value = sub ? (sub.notes || '') : '';
-    selectedSubjectColor = sub ? (sub.color || '#38bdf8') : '#38bdf8';
-    $('subjectColorPicker')?.querySelectorAll('[data-sub-color]').forEach((dot) => {
-      dot.classList.toggle('active', dot.dataset.subColor === selectedSubjectColor);
-    });
     if ($('subjectModalTitle')) {
       $('subjectModalTitle').textContent = sub
         ? (isEn() ? 'Edit Subject' : 'تعديل المادة')
@@ -612,16 +789,6 @@
     $('studyAddSessionBtn')?.addEventListener('click', () => openSessionModal(''));
     $('studyAddExamBtn')?.addEventListener('click', openExamModal);
 
-    // Subject Color Picker
-    $('subjectColorPicker')?.addEventListener('click', (e) => {
-      const dot = e.target.closest('[data-sub-color]');
-      if (!dot) return;
-      selectedSubjectColor = dot.dataset.subColor;
-      $('subjectColorPicker').querySelectorAll('[data-sub-color]').forEach((d) => {
-        d.classList.toggle('active', d === dot);
-      });
-    });
-
     // Subject Form Submit
     $('subjectForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -641,17 +808,16 @@
           sub.targetHours = targetHours;
           sub.examDate = examDate;
           sub.notes = notes;
-          sub.color = selectedSubjectColor;
         }
       } else {
         study.subjects.unshift({
           id: uid('sub'),
           name,
-          color: selectedSubjectColor,
           targetHours,
           studiedMinutes: 0,
           examDate,
           notes,
+          done: false,
           chapters: []
         });
       }
@@ -661,7 +827,7 @@
       ctx.showToast(isEn() ? 'Subject saved ✓' : 'تم حفظ المادة بنجاح ✓', { variant: 'emerald' });
     });
 
-    // Subjects Grid Delegated Events (chapters, focus, alarm, edit, delete)
+    // Subjects Grid Delegated Events
     $('studySubjectsGrid')?.addEventListener('submit', (e) => {
       const form = e.target.closest('[data-ch-form]');
       if (!form) return;
@@ -674,6 +840,7 @@
       const sub = study.subjects.find((s) => s.id === subId);
       if (!sub) return;
       sub.chapters.push({ id: uid('ch'), title: title.slice(0, 120), done: false });
+      sub.done = false;
       ctx.persist();
       render();
     });
@@ -687,11 +854,27 @@
       const ch = sub && sub.chapters.find((c) => c.id === chId);
       if (!ch) return;
       ch.done = chk.checked;
+      sub.done = sub.chapters.length > 0 && sub.chapters.every((c) => c.done);
       ctx.persist();
       render();
     });
 
     $('studySubjectsGrid')?.addEventListener('click', (e) => {
+      const toggleSub = e.target.closest('[data-sub-toggle-done]');
+      if (toggleSub) {
+        const study = ensureStudy(ctx.getState());
+        const sub = study.subjects.find((s) => s.id === toggleSub.dataset.subToggleDone);
+        if (!sub) return;
+        const nextDone = !isSubjectComplete(sub);
+        sub.done = nextDone;
+        if (sub.chapters && sub.chapters.length) {
+          sub.chapters.forEach((c) => { c.done = nextDone; });
+        }
+        ctx.persist();
+        render();
+        return;
+      }
+
       const delCh = e.target.closest('[data-ch-del]');
       if (delCh) {
         const [subId, chId] = delCh.dataset.chDel.split('::');
@@ -744,7 +927,39 @@
       }
     });
 
-    // Focus Timer Events
+    // Study Focus Timer Style Switcher (Synced with Clock Timer!)
+    $('studyTimerStylePills')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-study-timer-style]');
+      if (!btn) return;
+      const state = ctx.getState();
+      state.settings.timerStyle = btn.dataset.studyTimerStyle;
+      ctx.persist();
+      syncThemeAndTimerStyle();
+      updateFocusClockDisplay();
+      if (ctx.onTimerStyleChanged) ctx.onTimerStyleChanged();
+    });
+
+    // Quick Clock Settings button inside Study Timer
+    $('studyClockSettingsBtn')?.addEventListener('click', () => {
+      if (ctx.openClockSettings) ctx.openClockSettings();
+    });
+
+    // Fullscreen Focus Mode for Study Timer
+    $('studyTimerFocusBtn')?.addEventListener('click', () => setStudyFullscreen(true));
+    $('studyTimerFocusExitBtn')?.addEventListener('click', () => setStudyFullscreen(false));
+    $('studyFocusFsToggleBtn')?.addEventListener('click', () => {
+      if (focusRunning) pauseFocusTimer();
+      else startFocusTimer();
+    });
+    $('studyFocusFsResetBtn')?.addEventListener('click', () => resetFocusTimer());
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && studyFullscreen) {
+        setStudyFullscreen(false);
+      }
+    });
+
+    // Focus Timer Subject & Presets
     $('studyFocusSubjectSelect')?.addEventListener('change', (e) => {
       focusSelectedSubjectId = e.target.value;
       updateFocusClockDisplay();
@@ -780,7 +995,7 @@
       if ($('studySessionDailyChk')) $('studySessionDailyChk').checked = false;
     });
 
-    // Study Session Form Submit (Creates session + Linked Alarm + Optional Daily Schedule block!)
+    // Study Session Form Submit
     $('studySessionForm')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const state = ctx.getState();
@@ -805,7 +1020,7 @@
         state.alarms.push({
           id: alarmId,
           time,
-          label: isEn() ? `📚 Study: ${subName}${topic ? ' — ' + topic : ''}` : `📚 مذاكرة: ${subName}${topic ? ' — ' + topic : ''}`,
+          label: isEn() ? `Study: ${subName}${topic ? ' — ' + topic : ''}` : `مذاكرة: ${subName}${topic ? ' — ' + topic : ''}`,
           enabled: true,
           repeatDaily,
           date: '',
@@ -831,7 +1046,7 @@
       if (addToSchedule) {
         const endTime = addMinutesToTime(time, durationMin);
         const targetDays = repeatDaily ? WEEK_DAYS.map((d) => d.key) : days;
-        const blockTitle = `📚 ${subName}${topic ? ' — ' + topic : ''}`.slice(0, 120);
+        const blockTitle = `${subName}${topic ? ' — ' + topic : ''}`.slice(0, 120);
         targetDays.forEach((dk) => {
           if (state.days && state.days[dk]) {
             state.days[dk].blocks.push({
@@ -839,7 +1054,7 @@
               start: time,
               end: endTime,
               title: blockTitle,
-              notes: isEn() ? 'Added from Study Hub' : 'مضافة من صفحة المذاكرة',
+              notes: isEn() ? 'Study session' : 'جلسة مذاكرة',
               done: false
             });
           }
@@ -853,7 +1068,7 @@
       render();
       ctx.showToast(
         createAlarm
-          ? (isEn() ? 'Study session & alarm saved ✓' : 'تم حفظ جلسة المذاكرة وتفعيل المنبه تلقائياً ✓')
+          ? (isEn() ? 'Study session & alarm saved ✓' : 'تم حفظ جلسة المذاكرة وتفعيل المنبه ✓')
           : (isEn() ? 'Study session saved ✓' : 'تم حفظ جلسة المذاكرة ✓'),
         { variant: 'emerald' }
       );
@@ -874,6 +1089,7 @@
       }
       ctx.persist();
       if (ctx.onAlarmsChanged) ctx.onAlarmsChanged();
+      renderSessions(study);
     });
 
     $('studySessionsList')?.addEventListener('click', (e) => {
@@ -924,7 +1140,7 @@
       if (addToCal && ctx.onCalendarChanged) ctx.onCalendarChanged();
       ctx.closeModal($('studyExamModal'));
       render();
-      ctx.showToast(isEn() ? 'Exam added ✓' : 'تم حفظ الامتحان وإضافته للعد التنازلي ✓', { variant: 'emerald' });
+      ctx.showToast(isEn() ? 'Exam added ✓' : 'تم حفظ الامتحان ✓', { variant: 'emerald' });
     });
 
     $('studyExamsList')?.addEventListener('click', (e) => {
@@ -941,6 +1157,10 @@
 
   function init(context) {
     ctx = context;
+    const pixTomato = $('studyPixelTomatoSvg');
+    if (pixTomato && ctx.buildPixelTomatoInto) {
+      ctx.buildPixelTomatoInto(pixTomato);
+    }
     bindEvents();
     syncStudentNav();
   }
@@ -948,6 +1168,7 @@
   global.PlannerStudy = {
     init,
     render,
-    syncStudentNav
+    syncStudentNav,
+    syncThemeAndTimerStyle
   };
 })(window);
