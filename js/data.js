@@ -139,12 +139,20 @@
         alarmSound: 'radar',
         customSoundName: '',
         appTheme: 'batman',
-        language: 'ar'
+        language: 'ar',
+        studentMode: false
       },
       alarms: [],
       calendarEvents: [],
       goals: [],
       consistencyLog: {},
+      study: {
+        subjects: [],
+        sessions: [],
+        exams: [],
+        todayStudiedMinutes: 0,
+        lastStudyDateKey: nowParts.dateKey
+      },
       chatThreads: [],
       nutritionChat: [],
       diet: {
@@ -289,6 +297,7 @@
       const validThemes = ['batman', 'light', 'spiderman', 'ironman', 'wonderwoman', 'emerald', 'royal'];
       base.settings.appTheme = validThemes.includes(raw.settings.appTheme) ? raw.settings.appTheme : 'batman';
       base.settings.language = raw.settings.language === 'en' ? 'en' : 'ar';
+      base.settings.studentMode = Boolean(raw.settings.studentMode);
     }
 
     if (Array.isArray(raw.alarms)) {
@@ -340,6 +349,71 @@
           deadline: typeof g.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.deadline) ? g.deadline : '',
           createdAt: g.createdAt || new Date().toISOString()
         }));
+    }
+
+    if (raw.study && typeof raw.study === 'object') {
+      const validDayKeys = WEEK_DAYS.map((d) => d.key);
+      const validColors = ['#38bdf8', '#a855f7', '#22c55e', '#f59e0b', '#f43f5e', '#14b8a6'];
+      base.study.todayStudiedMinutes = Math.max(0, Math.round(Number(raw.study.todayStudiedMinutes) || 0));
+      base.study.lastStudyDateKey = typeof raw.study.lastStudyDateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.study.lastStudyDateKey)
+        ? raw.study.lastStudyDateKey
+        : base.meta.lastDietDateKey;
+
+      base.study.subjects = Array.isArray(raw.study.subjects)
+        ? raw.study.subjects
+            .filter((s) => s && typeof s === 'object' && s.name)
+            .slice(0, 40)
+            .map((s) => ({
+              id: typeof s.id === 'string' && s.id ? s.id : uid('sub'),
+              name: String(s.name).trim().slice(0, 80),
+              color: validColors.includes(s.color) ? s.color : '#38bdf8',
+              targetHours: Math.max(0.5, Math.min(60, Number(s.targetHours) || 4)),
+              studiedMinutes: Math.max(0, Math.round(Number(s.studiedMinutes) || 0)),
+              examDate: typeof s.examDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.examDate) ? s.examDate : '',
+              notes: s.notes ? String(s.notes).slice(0, 260) : '',
+              chapters: Array.isArray(s.chapters)
+                ? s.chapters
+                    .filter((ch) => ch && typeof ch === 'object' && ch.title)
+                    .slice(0, 80)
+                    .map((ch) => ({
+                      id: typeof ch.id === 'string' && ch.id ? ch.id : uid('ch'),
+                      title: String(ch.title).trim().slice(0, 120),
+                      done: Boolean(ch.done)
+                    }))
+                : []
+            }))
+        : [];
+
+      base.study.sessions = Array.isArray(raw.study.sessions)
+        ? raw.study.sessions
+            .filter((ss) => ss && typeof ss === 'object' && typeof ss.time === 'string' && /^\d{2}:\d{2}$/.test(ss.time))
+            .slice(0, 60)
+            .map((ss) => ({
+              id: typeof ss.id === 'string' && ss.id ? ss.id : uid('sts'),
+              subjectId: typeof ss.subjectId === 'string' ? ss.subjectId : '',
+              time: ss.time,
+              durationMin: Math.max(10, Math.min(360, Math.round(Number(ss.durationMin) || 45))),
+              repeatDaily: Boolean(ss.repeatDaily),
+              days: Array.isArray(ss.days) ? [...new Set(ss.days.filter((k) => validDayKeys.includes(k)))] : [],
+              topic: ss.topic ? String(ss.topic).slice(0, 120) : '',
+              alarmId: typeof ss.alarmId === 'string' ? ss.alarmId : '',
+              enabled: ss.enabled !== false
+            }))
+        : [];
+
+      base.study.exams = Array.isArray(raw.study.exams)
+        ? raw.study.exams
+            .filter((ex) => ex && typeof ex === 'object' && ex.title && typeof ex.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ex.date))
+            .slice(0, 60)
+            .map((ex) => ({
+              id: typeof ex.id === 'string' && ex.id ? ex.id : uid('exm'),
+              subjectId: typeof ex.subjectId === 'string' ? ex.subjectId : '',
+              title: String(ex.title).trim().slice(0, 100),
+              date: ex.date,
+              time: typeof ex.time === 'string' && /^\d{2}:\d{2}$/.test(ex.time) ? ex.time : '',
+              notes: ex.notes ? String(ex.notes).slice(0, 240) : ''
+            }))
+        : [];
     }
 
     if (raw.consistencyLog && typeof raw.consistencyLog === 'object') {
@@ -527,6 +601,10 @@
     if (data.meta.lastDietDateKey && data.meta.lastDietDateKey !== dateKey) {
       (data.diet.meals || []).forEach((m) => (m.done = false));
       data.diet.water = 0;
+      if (data.study) {
+        data.study.todayStudiedMinutes = 0;
+        data.study.lastStudyDateKey = dateKey;
+      }
       data.meta.lastDietDateKey = dateKey;
       changed = true;
     } else if (!data.meta.lastDietDateKey) {

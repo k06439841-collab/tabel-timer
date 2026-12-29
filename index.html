@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
-  <link rel="stylesheet" href="css/style.css?v=37" />
+  <link rel="stylesheet" href="css/style.css?v=38" />
 </head>
 <body class="lang-ar">
   <!-- Soft Matte Ambient Background (Zero Stars, Zero Bubbles) -->
@@ -58,6 +58,7 @@
         <button class="nav-pill active" id="viewDayBtn" type="button" data-view="day" data-i18n="nav_day">اليوم</button>
         <button class="nav-pill" id="viewWeekBtn" type="button" data-view="week" data-i18n="nav_week">الأسبوع</button>
         <button class="nav-pill" id="viewGoalsBtn" type="button" data-view="goals" data-i18n="nav_goals">الأهداف</button>
+        <button class="nav-pill nav-pill-study hidden" id="viewStudyBtn" type="button" data-view="study" title="المذاكرة — Study" aria-label="المذاكرة — Study">S</button>
         <button class="nav-pill" id="viewDietBtn" type="button" data-view="diet" data-i18n="nav_diet">النظام</button>
         <button class="nav-pill" id="viewCaloriesBtn" type="button" data-view="calories" data-i18n="nav_calories">Plan AI</button>
       </nav>
@@ -235,6 +236,150 @@
 
         <!-- Monthly & Yearly Goals List -->
         <div class="goals-list" id="goalsList"></div>
+      </section>
+
+      <!-- ================================================================
+           PAGE 2B: STUDENT STUDY HUB (المذاكرة — Enabled via Student Toggle!)
+           ================================================================ -->
+      <section id="studyView" class="page-section hidden">
+        <div class="hero-minimal">
+          <div class="hero-top-row">
+            <div>
+              <p class="hero-date"><span class="hud-dot"></span> <span data-i18n="study_badge">مركز المذاكرة للطلاب</span></p>
+              <h1 class="hero-title" data-i18n="study_title">المذاكرة وتنظيم المواد</h1>
+            </div>
+            <button type="button" class="btn-glow btn-sm" id="studyAddSubjectBtn">
+              <i class="bi bi-plus-lg"></i>
+              <span data-i18n="study_add_subject">مادة جديدة</span>
+            </button>
+          </div>
+          <p class="section-lead" data-i18n="study_lead">قسّم موادك ودروسك، ظبّط منبهات لمواعيد المذاكرة، ركّز بمؤقت بومودورو، وتابع العد التنازلي لامتحاناتك.</p>
+        </div>
+
+        <!-- Study Overview KPI Strip -->
+        <div class="study-kpi-grid">
+          <div class="glass-card study-kpi-card">
+            <span class="study-kpi-icon"><i class="bi bi-book"></i></span>
+            <div>
+              <span class="study-kpi-label" data-i18n="study_stat_subjects">المواد الدراسية</span>
+              <strong class="study-kpi-val mono" id="studyStatSubjects">0</strong>
+            </div>
+          </div>
+          <div class="glass-card study-kpi-card">
+            <span class="study-kpi-icon is-emerald"><i class="bi bi-check2-circle"></i></span>
+            <div>
+              <span class="study-kpi-label" data-i18n="study_stat_progress">إنجاز الدروس</span>
+              <strong class="study-kpi-val mono" id="studyStatProgress">0%</strong>
+            </div>
+          </div>
+          <div class="glass-card study-kpi-card">
+            <span class="study-kpi-icon is-amber"><i class="bi bi-stopwatch"></i></span>
+            <div>
+              <span class="study-kpi-label" data-i18n="study_stat_today">مذاكرة النهاردة</span>
+              <strong class="study-kpi-val mono" id="studyStatToday">0 د</strong>
+            </div>
+          </div>
+          <div class="glass-card study-kpi-card">
+            <span class="study-kpi-icon is-rose"><i class="bi bi-mortarboard"></i></span>
+            <div>
+              <span class="study-kpi-label" data-i18n="study_stat_exam">أقرب امتحان</span>
+              <strong class="study-kpi-val" id="studyStatExam">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Study Sub-Tabs -->
+        <div class="study-subtabs" id="studySubtabs" role="tablist">
+          <button type="button" class="style-chip active" data-study-tab="subjects">
+            <i class="bi bi-journal-bookmark"></i>
+            <span data-i18n="study_tab_subjects">المواد والدروس</span>
+          </button>
+          <button type="button" class="style-chip" data-study-tab="focus">
+            <i class="bi bi-hourglass-split"></i>
+            <span data-i18n="study_tab_focus">مؤقت المذاكرة</span>
+          </button>
+          <button type="button" class="style-chip" data-study-tab="schedule">
+            <i class="bi bi-alarm"></i>
+            <span data-i18n="study_tab_schedule">الجدول والمنبهات</span>
+          </button>
+          <button type="button" class="style-chip" data-study-tab="exams">
+            <i class="bi bi-calendar-event"></i>
+            <span data-i18n="study_tab_exams">الامتحانات</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: Subjects & Chapters -->
+        <div id="studySubjectsPanel" class="study-panel">
+          <div class="study-subjects-grid" id="studySubjectsGrid"></div>
+        </div>
+
+        <!-- TAB 2: Focus / Pomodoro Timer -->
+        <div id="studyFocusPanel" class="study-panel hidden">
+          <div class="glass-card study-focus-card">
+            <div class="study-focus-top">
+              <div class="form-field" style="flex:1;min-width:200px">
+                <label for="studyFocusSubjectSelect" data-i18n="study_focus_subject_lbl">المادة اللي بتذاكرها دلوقتي</label>
+                <select id="studyFocusSubjectSelect" class="glass-input"></select>
+              </div>
+              <div class="study-focus-presets" id="studyFocusPresets">
+                <button type="button" class="preset-chip active" data-study-min="25">25m</button>
+                <button type="button" class="preset-chip" data-study-min="50">50m</button>
+                <button type="button" class="preset-chip" data-study-min="15">15m</button>
+                <button type="button" class="preset-chip" data-study-min="5">5m</button>
+              </div>
+            </div>
+
+            <div class="study-focus-clock-wrap">
+              <svg class="study-focus-ring" viewBox="0 0 220 220" aria-hidden="true">
+                <circle class="study-ring-track" cx="110" cy="110" r="96"></circle>
+                <circle class="study-ring-fill" id="studyFocusRingFill" cx="110" cy="110" r="96"></circle>
+              </svg>
+              <div class="study-focus-center">
+                <div class="study-focus-time mono" id="studyFocusTime">25:00</div>
+                <div class="study-focus-sub" id="studyFocusActiveLabel">—</div>
+              </div>
+            </div>
+
+            <div class="study-focus-controls">
+              <button type="button" class="btn-glow" id="studyFocusToggleBtn">
+                <i class="bi bi-play-fill"></i>
+                <span data-i18n="study_focus_start">ابدأ المذاكرة</span>
+              </button>
+              <button type="button" class="ghost-pill-btn" id="studyFocusResetBtn">
+                <i class="bi bi-arrow-counterclockwise"></i>
+                <span data-i18n="study_focus_reset">تصفير</span>
+              </button>
+              <button type="button" class="ghost-pill-btn" id="studyFocusLogBtn">
+                <i class="bi bi-check2-circle"></i>
+                <span data-i18n="study_focus_log">حفظ الوقت للمادة</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Study Schedule & Linked Alarms -->
+        <div id="studySchedulePanel" class="study-panel hidden">
+          <div class="day-clean-bar" style="margin-bottom:14px">
+            <span class="day-hours-label" id="studySessionsSummary">—</span>
+            <button type="button" class="btn-glow btn-sm" id="studyAddSessionBtn">
+              <i class="bi bi-alarm"></i>
+              <span data-i18n="study_add_session">جلسة ومنبه مذاكرة</span>
+            </button>
+          </div>
+          <div class="study-sessions-list" id="studySessionsList"></div>
+        </div>
+
+        <!-- TAB 4: Upcoming Exams & Deadlines -->
+        <div id="studyExamsPanel" class="study-panel hidden">
+          <div class="day-clean-bar" style="margin-bottom:14px">
+            <span class="day-hours-label" id="studyExamsSummary">—</span>
+            <button type="button" class="btn-glow btn-sm" id="studyAddExamBtn">
+              <i class="bi bi-plus-lg"></i>
+              <span data-i18n="study_add_exam">امتحان / تسليم</span>
+            </button>
+          </div>
+          <div class="study-exams-list" id="studyExamsList"></div>
+        </div>
       </section>
 
       <!-- ================================================================
@@ -823,6 +968,20 @@
                 <button type="submit" class="btn-glow btn-sm" data-i18n="set_save">حفظ</button>
               </div>
             </form>
+
+            <div class="settings-row-box student-mode-row" style="margin-top:14px">
+              <div class="student-mode-copy">
+                <div class="student-mode-title-row">
+                  <span class="student-s-badge" aria-hidden="true">S</span>
+                  <strong data-i18n="set_student_label">طالب</strong>
+                </div>
+                <small data-i18n="set_student_sub">إظهار صفحة المذاكرة (S) لتقسيم المواد وتنظيم الوقت والمنبهات والامتحانات</small>
+              </div>
+              <label class="study-toggle-switch" aria-label="طالب / Student">
+                <input type="checkbox" id="studentModeToggle" />
+                <span class="study-toggle-track"></span>
+              </label>
+            </div>
           </section>
 
           <!-- Group 2: Language & App Themes (Dark, Light, Superheroes!) -->
@@ -1376,14 +1535,167 @@
     </div>
   </div>
 
+  <!-- MODAL: Add / Edit Study Subject -->
+  <div class="modal-backdrop hidden" id="subjectModal" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="subjectModalTitle" data-i18n="study_modal_sub_title">إضافة مادة دراسية</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="subjectModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <form id="subjectForm" class="modal-form">
+        <input type="hidden" id="subjectIdInput" />
+        <div class="form-field">
+          <label for="subjectNameInput" data-i18n="study_sub_name_lbl">اسم المادة</label>
+          <input type="text" id="subjectNameInput" class="glass-input" data-i18n-ph="study_sub_name_ph" placeholder="مثلاً: فيزياء / رياضيات / برمجة / أحياء" maxlength="80" required />
+        </div>
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="subjectTargetInput" data-i18n="study_sub_target_lbl">هدف الساعات الأسبوعي</label>
+            <input type="number" id="subjectTargetInput" class="glass-input mono" min="0.5" max="60" step="0.5" value="4" required />
+          </div>
+          <div class="form-field">
+            <label for="subjectExamInput" data-i18n="study_sub_exam_lbl">تاريخ الامتحان (اختياري)</label>
+            <input type="date" id="subjectExamInput" class="glass-input mono" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label data-i18n="study_sub_color_lbl">لون المادة</label>
+          <div class="study-color-picker" id="subjectColorPicker">
+            <button type="button" class="study-color-dot active" data-sub-color="#38bdf8" style="--dot:#38bdf8" aria-label="Sky"></button>
+            <button type="button" class="study-color-dot" data-sub-color="#a855f7" style="--dot:#a855f7" aria-label="Purple"></button>
+            <button type="button" class="study-color-dot" data-sub-color="#22c55e" style="--dot:#22c55e" aria-label="Emerald"></button>
+            <button type="button" class="study-color-dot" data-sub-color="#f59e0b" style="--dot:#f59e0b" aria-label="Amber"></button>
+            <button type="button" class="study-color-dot" data-sub-color="#f43f5e" style="--dot:#f43f5e" aria-label="Rose"></button>
+            <button type="button" class="study-color-dot" data-sub-color="#14b8a6" style="--dot:#14b8a6" aria-label="Teal"></button>
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="subjectNotesInput" data-i18n="study_sub_notes_lbl">ملاحظات أو منهج المادة (اختياري)</label>
+          <textarea id="subjectNotesInput" class="glass-input" rows="2" maxlength="260"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="subjectModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm" data-i18n="study_sub_save">حفظ المادة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Study Session & Alarm -->
+  <div class="modal-backdrop hidden" id="studySessionModal" role="dialog" aria-modal="true" aria-labelledby="studySessionModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="studySessionModalTitle" data-i18n="study_modal_ses_title">جلسة مذاكرة ومنبه</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="studySessionModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <form id="studySessionForm" class="modal-form">
+        <div class="form-field">
+          <label for="studySessionSubjectSelect" data-i18n="study_ses_sub_lbl">المادة</label>
+          <select id="studySessionSubjectSelect" class="glass-input" required></select>
+        </div>
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="studySessionTimeInput" data-i18n="study_ses_time_lbl">وقت البداية</label>
+            <input type="time" id="studySessionTimeInput" class="glass-input mono" value="18:00" required />
+          </div>
+          <div class="form-field">
+            <label for="studySessionDurInput" data-i18n="study_ses_dur_lbl">المدة (بالدقائق)</label>
+            <input type="number" id="studySessionDurInput" class="glass-input mono" min="15" max="300" step="5" value="60" required />
+          </div>
+        </div>
+        <div class="form-field">
+          <label data-i18n="alarm_days_lbl">أو اختر أيام محددة في الأسبوع:</label>
+          <div class="alarm-days-pills" id="studySessionDaysPills">
+            <button type="button" class="alarm-day-chip active" data-sday="sat">سبت</button>
+            <button type="button" class="alarm-day-chip" data-sday="sun">أحد</button>
+            <button type="button" class="alarm-day-chip active" data-sday="mon">اثنين</button>
+            <button type="button" class="alarm-day-chip" data-sday="tue">ثلاثاء</button>
+            <button type="button" class="alarm-day-chip active" data-sday="wed">أربعاء</button>
+            <button type="button" class="alarm-day-chip" data-sday="thu">خميس</button>
+            <button type="button" class="alarm-day-chip" data-sday="fri">جمعة</button>
+          </div>
+        </div>
+        <label class="alarm-repeat-check">
+          <input type="checkbox" id="studySessionDailyChk" />
+          <span data-i18n="alarm_repeat">تكرار يومياً</span>
+        </label>
+        <div class="form-field">
+          <label for="studySessionTopicInput" data-i18n="study_ses_topic_lbl">الدرس أو الجزء المستهدف (اختياري)</label>
+          <input type="text" id="studySessionTopicInput" class="glass-input" data-i18n-ph="study_ses_topic_ph" placeholder="مثلاً: مراجعة الفصل الأول وحل مسائل" maxlength="120" />
+        </div>
+        <label class="alarm-repeat-check">
+          <input type="checkbox" id="studySessionAlarmChk" checked />
+          <span data-i18n="study_ses_alarm_chk">تفعيل منبه تلقائي في ميعاد الجلسة (يرن بصوت المنبه)</span>
+        </label>
+        <label class="alarm-repeat-check">
+          <input type="checkbox" id="studySessionAddDayChk" checked />
+          <span data-i18n="study_ses_day_chk">إضافة الجلسة أيضاً لجدول اليوم والأسبوع</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="studySessionModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm" data-i18n="study_ses_save">حفظ الجلسة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Study Exam / Deadline -->
+  <div class="modal-backdrop hidden" id="studyExamModal" role="dialog" aria-modal="true" aria-labelledby="studyExamModalTitle">
+    <div class="glass-card modal-box">
+      <div class="modal-head">
+        <h3 id="studyExamModalTitle" data-i18n="study_modal_exam_title">إضافة امتحان أو تسليم</h3>
+        <button class="nav-icon-btn" type="button" data-close-modal="studyExamModal" aria-label="إغلاق">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <form id="studyExamForm" class="modal-form">
+        <div class="form-field">
+          <label for="studyExamTitleInput" data-i18n="study_exam_title_lbl">عنوان الامتحان أو التسليم</label>
+          <input type="text" id="studyExamTitleInput" class="glass-input" data-i18n-ph="study_exam_title_ph" placeholder="مثلاً: ميدترم فيزياء / تسليم شيت 3" maxlength="100" required />
+        </div>
+        <div class="form-field">
+          <label for="studyExamSubjectSelect" data-i18n="study_ses_sub_lbl">المادة</label>
+          <select id="studyExamSubjectSelect" class="glass-input"></select>
+        </div>
+        <div class="form-row two-col">
+          <div class="form-field">
+            <label for="studyExamDateInput" data-i18n="study_exam_date_lbl">التاريخ</label>
+            <input type="date" id="studyExamDateInput" class="glass-input mono" required />
+          </div>
+          <div class="form-field">
+            <label for="studyExamTimeInput" data-i18n="study_exam_time_lbl">الوقت (اختياري)</label>
+            <input type="time" id="studyExamTimeInput" class="glass-input mono" />
+          </div>
+        </div>
+        <label class="alarm-repeat-check">
+          <input type="checkbox" id="studyExamCalChk" checked />
+          <span data-i18n="study_exam_cal_chk">إضافة أيضاً لتقويم المناسبات الرئيسي</span>
+        </label>
+        <div class="form-field">
+          <label for="studyExamNotesInput" data-i18n="goal_notes_lbl">خطوات أو ملاحظات (اختياري)</label>
+          <textarea id="studyExamNotesInput" class="glass-input" rows="2" maxlength="240"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="ghost-pill-btn" data-close-modal="studyExamModal">إلغاء</button>
+          <button type="submit" class="btn-glow btn-sm" data-i18n="study_exam_save">حفظ الامتحان</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script defer src="js/data.js?v=37"></script>
-  <script defer src="js/i18n.js?v=37"></script>
-  <script defer src="js/cloud.js?v=37"></script>
-  <script defer src="js/effects.js?v=37"></script>
-  <script defer src="js/vision.js?v=37"></script>
-  <script defer src="js/app.js?v=37"></script>
+  <script defer src="js/data.js?v=38"></script>
+  <script defer src="js/i18n.js?v=38"></script>
+  <script defer src="js/cloud.js?v=38"></script>
+  <script defer src="js/effects.js?v=38"></script>
+  <script defer src="js/vision.js?v=38"></script>
+  <script defer src="js/study.js?v=38"></script>
+  <script defer src="js/app.js?v=38"></script>
 </body>
 </html>
