@@ -411,20 +411,26 @@
             </ul>
           ` : ''}
 
-          <form class="study-chapter-add" data-ch-form="${esc(s.id)}">
-            <input type="text" class="glass-input" placeholder="${isEn() ? '+ Add lesson or chapter...' : '+ أضف درس أو شابتر...'}" maxlength="120" required />
-            <button type="submit" class="nav-icon-btn" aria-label="${isEn() ? 'Add' : 'إضافة'}"><i class="bi bi-plus-lg"></i></button>
+          <form class="study-chapter-add hidden" data-ch-form="${esc(s.id)}">
+            <input type="text" class="glass-input" placeholder="${isEn() ? 'Chapter or lesson title...' : 'اكتب اسم الدرس أو الشابتر...'}" maxlength="120" required />
+            <button type="submit" class="btn-glow btn-sm" aria-label="${isEn() ? 'Save' : 'حفظ'}"><i class="bi bi-check-lg"></i></button>
+            <button type="button" class="nav-icon-btn" data-ch-cancel="${esc(s.id)}" aria-label="${isEn() ? 'Cancel' : 'إلغاء'}"><i class="bi bi-x-lg"></i></button>
           </form>
 
           <div class="study-sub-footer">
-            <button type="button" class="study-link-btn" data-sub-focus="${esc(s.id)}">
-              <i class="bi bi-hourglass-split"></i>
-              <span>${isEn() ? 'Start Timer' : 'تشغيل المؤقت'}</span>
+            <button type="button" class="study-add-ch-btn" data-ch-open="${esc(s.id)}" title="${isEn() ? 'Add lesson / chapter' : 'إضافة درس أو شابتر'}" aria-label="${isEn() ? 'Add lesson / chapter' : 'إضافة درس أو شابتر'}">
+              <i class="bi bi-plus-lg"></i>
             </button>
-            <button type="button" class="study-link-btn" data-sub-alarm="${esc(s.id)}">
-              <i class="bi bi-alarm"></i>
-              <span>${isEn() ? 'Set Alarm' : 'ضبط منبه'}</span>
-            </button>
+            <div class="study-sub-footer-group">
+              <button type="button" class="study-link-btn" data-sub-focus="${esc(s.id)}">
+                <i class="bi bi-hourglass-split"></i>
+                <span>${isEn() ? 'Start Timer' : 'تشغيل المؤقت'}</span>
+              </button>
+              <button type="button" class="study-link-btn" data-sub-alarm="${esc(s.id)}">
+                <i class="bi bi-alarm"></i>
+                <span>${isEn() ? 'Set Alarm' : 'ضبط منبه'}</span>
+              </button>
+            </div>
           </div>
         </article>`;
     }).join('');
@@ -472,7 +478,10 @@
     const ring = $('studyBatmanRingFill');
     if (ring) ring.style.strokeDashoffset = (BAT_RING_CIRC * (1 - ratio)).toFixed(2);
     $('studyBatmanTimerFrame')?.classList.toggle('running', focusRunning);
-    if ($('studyBatmanDisplay')) $('studyBatmanDisplay').textContent = formatted;
+    if ($('studyBatmanDisplay')) {
+      $('studyBatmanDisplay').textContent = formatted;
+      $('studyBatmanDisplay').classList.toggle('has-hours', hrs > 0);
+    }
     if ($('studyBatmanDate')) $('studyBatmanDate').textContent = datePill;
     if ($('studyBatmanStatus')) $('studyBatmanStatus').textContent = labelText;
 
@@ -504,7 +513,10 @@
 
     // Visual 4: Minimal Breathing Pulse Orb
     $('studyOrbShell')?.classList.toggle('running', focusRunning);
-    if ($('studyOrbDisplay')) $('studyOrbDisplay').textContent = formatted;
+    if ($('studyOrbDisplay')) {
+      $('studyOrbDisplay').textContent = formatted;
+      $('studyOrbDisplay').classList.toggle('has-hours', hrs > 0);
+    }
     if ($('studyOrbLabel')) $('studyOrbLabel').textContent = labelText;
 
     // Sync Start / Pause buttons (inline + fullscreen)
@@ -875,16 +887,49 @@
         return;
       }
 
+      const openCh = e.target.closest('[data-ch-open]');
+      if (openCh) {
+        const subId = openCh.dataset.chOpen;
+        const form = $('studySubjectsGrid')?.querySelector(`[data-ch-form="${CSS.escape(subId)}"]`);
+        if (form) {
+          form.classList.toggle('hidden');
+          if (!form.classList.contains('hidden')) {
+            const inp = form.querySelector('input');
+            setTimeout(() => inp?.focus(), 30);
+          }
+        }
+        return;
+      }
+
+      const cancelCh = e.target.closest('[data-ch-cancel]');
+      if (cancelCh) {
+        const subId = cancelCh.dataset.chCancel;
+        const form = $('studySubjectsGrid')?.querySelector(`[data-ch-form="${CSS.escape(subId)}"]`);
+        if (form) {
+          const inp = form.querySelector('input');
+          if (inp) inp.value = '';
+          form.classList.add('hidden');
+        }
+        return;
+      }
+
       const delCh = e.target.closest('[data-ch-del]');
       if (delCh) {
         const [subId, chId] = delCh.dataset.chDel.split('::');
         const study = ensureStudy(ctx.getState());
         const sub = study.subjects.find((s) => s.id === subId);
-        if (sub) {
-          sub.chapters = sub.chapters.filter((c) => c.id !== chId);
-          ctx.persist();
-          render();
-        }
+        const ch = sub && sub.chapters.find((c) => c.id === chId);
+        if (!sub || !ch) return;
+        ctx.askConfirmDelete({
+          title: isEn() ? 'Delete Lesson' : 'حذف الدرس',
+          message: isEn() ? `Are you sure you want to delete "${ch.title}"?` : `هل أنت متأكد من حذف الدرس «${ch.title}»؟`,
+          onConfirm: () => {
+            sub.chapters = sub.chapters.filter((c) => c.id !== chId);
+            ctx.persist();
+            render();
+            ctx.showToast(isEn() ? 'Lesson deleted' : 'تم حذف الدرس');
+          }
+        });
         return;
       }
 

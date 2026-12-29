@@ -2341,8 +2341,8 @@ body.view-calories .back-to-top {
 /* Visual 4: Minimal Breathing Pulse Orb */
 .orb-timer-shell {
   position: relative;
-  width: 248px;
-  height: 248px;
+  width: 292px;
+  height: 292px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2383,8 +2383,8 @@ body.view-calories .back-to-top {
 .orb-core {
   position: relative;
   z-index: 2;
-  width: 186px;
-  height: 186px;
+  width: 230px;
+  height: 230px;
   border-radius: 50%;
   background: #09090c;
   border: 1.5px solid rgba(255, 255, 255, 0.3);
@@ -2394,6 +2394,7 @@ body.view-calories .back-to-top {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding: 14px;
 }
 
 .orb-digits {
@@ -2401,6 +2402,13 @@ body.view-calories .back-to-top {
   font-weight: 700;
   color: #f4f4f6;
   letter-spacing: 1px;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.orb-digits.has-hours {
+  font-size: 32px;
+  letter-spacing: 0.5px;
 }
 
 /* Automatic Landscape Rotation Layout in Fullscreen Focus Mode! */
@@ -2438,18 +2446,18 @@ body.view-calories .back-to-top {
   }
 
   .timer-stage-shell.is-fullscreen .batman-timer-frame {
-    width: clamp(190px, 58vh, 276px);
-    height: clamp(190px, 58vh, 276px);
+    width: clamp(230px, 66vh, 330px);
+    height: clamp(230px, 66vh, 330px);
   }
 
   .timer-stage-shell.is-fullscreen .orb-timer-shell {
-    width: clamp(186px, 58vh, 260px);
-    height: clamp(186px, 58vh, 260px);
+    width: clamp(224px, 66vh, 316px);
+    height: clamp(224px, 66vh, 316px);
   }
 
   .timer-stage-shell.is-fullscreen .orb-core {
-    width: clamp(144px, 44vh, 196px);
-    height: clamp(144px, 44vh, 196px);
+    width: clamp(182px, 52vh, 252px);
+    height: clamp(182px, 52vh, 252px);
   }
 }
 
@@ -3145,8 +3153,8 @@ body.view-calories .main-wrap > .container {
 /* Visual 1: Dark Knight Batman Signature Theme */
 .batman-timer-frame {
   position: relative;
-  width: 264px;
-  height: 264px;
+  width: 310px;
+  height: 310px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.02) 48%, #000000 72%);
   display: flex;
@@ -3228,7 +3236,13 @@ body.view-calories .main-wrap > .container {
   font-weight: 700;
   line-height: 1;
   color: #f4f4f6;
-  letter-spacing: 2px;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+
+.batman-timer-digits.has-hours {
+  font-size: 34px;
+  letter-spacing: 0.8px;
 }
 
 .batman-timer-date {
@@ -4246,10 +4260,21 @@ kbd {
     font-size: 84px;
   }
   .batman-timer-frame {
-    width: 238px;
-    height: 238px;
+    width: min(290px, 82vw);
+    height: min(290px, 82vw);
   }
-  .batman-timer-digits { font-size: 40px; }
+  .batman-timer-digits { font-size: 42px; }
+  .batman-timer-digits.has-hours { font-size: 30px; }
+  .orb-timer-shell {
+    width: min(272px, 80vw);
+    height: min(272px, 80vw);
+  }
+  .orb-core {
+    width: min(214px, 64vw);
+    height: min(214px, 64vw);
+  }
+  .orb-digits { font-size: 38px; }
+  .orb-digits.has-hours { font-size: 28px; }
   .settings-section-card { padding: 20px 18px; }
   .app-themes-grid { grid-template-columns: repeat(2, 1fr); }
   .gemini-active-title { display: none; }
@@ -5948,10 +5973,43 @@ body[data-theme="light"] .timer-vol-row {
 .study-sub-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.study-sub-footer-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.study-add-ch-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.study-add-ch-btn:hover {
+  border-color: var(--theme-accent, rgba(255, 255, 255, 0.35));
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+body[data-theme="light"] .study-add-ch-btn {
+  background: rgba(17, 18, 22, 0.04);
+  border-color: rgba(17, 18, 22, 0.14);
+  color: #111216;
 }
 
 .study-link-btn {

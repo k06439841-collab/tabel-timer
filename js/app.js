@@ -1336,7 +1336,10 @@
       els.batmanRingFill.style.strokeDashoffset = (batCirc * (1 - ratio)).toFixed(2);
     }
     if (els.batmanTimerFrame) els.batmanTimerFrame.classList.toggle('running', timerRunning);
-    if (els.batmanTimerDisplay) els.batmanTimerDisplay.textContent = formatted;
+    if (els.batmanTimerDisplay) {
+      els.batmanTimerDisplay.textContent = formatted;
+      els.batmanTimerDisplay.classList.toggle('has-hours', hrs > 0);
+    }
     if (els.batmanTimerDate) els.batmanTimerDate.textContent = datePill;
     if (els.batmanTimerStatus) els.batmanTimerStatus.textContent = statusText;
 
@@ -1360,7 +1363,10 @@
 
     // Visual 4: Minimal Breathing Pulse Orb
     if (els.timerOrbShell) els.timerOrbShell.classList.toggle('running', timerRunning);
-    if (els.timerOrbDisplay) els.timerOrbDisplay.textContent = formatted;
+    if (els.timerOrbDisplay) {
+      els.timerOrbDisplay.textContent = formatted;
+      els.timerOrbDisplay.classList.toggle('has-hours', hrs > 0);
+    }
     if (els.timerOrbLabel) els.timerOrbLabel.textContent = statusText;
 
     const isEn = getCurLang() === 'en';

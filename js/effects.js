@@ -410,8 +410,33 @@
     return buf;
   }
 
-  // 1. Batman / Hero Chrono: Authentic Luxury Mechanical Watch Escapement (Swiss Tick-Tock)
-  // 3 micro-events: crisp steel escapement release + warm wooden watch-case resonance + damped lock
+  let pinkNoiseBufferCache = null;
+
+  function getPinkNoiseBuffer(ctx) {
+    if (pinkNoiseBufferCache && pinkNoiseBufferCache.sampleRate === ctx.sampleRate) return pinkNoiseBufferCache;
+    const len = Math.floor(ctx.sampleRate * 2.2);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.055;
+        b6 = white * 0.115926;
+      }
+    }
+    pinkNoiseBufferCache = buf;
+    return buf;
+  }
+
+  // 1. Batman / Hero Chrono: Quiet, velvety luxury analog wristwatch tick-tock
+  // Ultra-refined, short muted wooden-steel tick (never sharp or metallic-piercing)
   function playBatmanTick(tickCount, minuteAccent = false) {
     const ctx = getAudioCtx();
     if (!ctx) return;
@@ -420,68 +445,54 @@
       const now = ctx.currentTime;
       const isTick = (tickCount % 2) === 0;
 
-      // Layer A: Precision steel pin micro-click (crisp 6ms air transient)
+      // Crisp muted tactile click (warm bandpass 1750 / 1380 Hz — zero ear fatigue)
       const nSrc = ctx.createBufferSource();
       nSrc.buffer = getNoiseBuffer(ctx);
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'bandpass';
-      hp.frequency.setValueAtTime(isTick ? 4200 : 3500, now);
-      hp.Q.value = 3.2;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(isTick ? 1780 : 1380, now);
+      bp.Q.value = 2.8;
       const nGain = ctx.createGain();
       nGain.gain.setValueAtTime(0.0001, now);
-      nGain.gain.linearRampToValueAtTime(isTick ? 0.14 : 0.1, now + 0.0012);
-      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.009);
-      nSrc.connect(hp);
-      hp.connect(nGain);
+      nGain.gain.linearRampToValueAtTime(isTick ? 0.085 : 0.058, now + 0.0012);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.011);
+      nSrc.connect(bp);
+      bp.connect(nGain);
       connectToBus(nGain, bus, true);
       nSrc.start(now);
-      nSrc.stop(now + 0.012);
+      nSrc.stop(now + 0.015);
 
-      // Layer B: Warm mahogany/brass case resonance (gives luxury bedside clock richness)
+      // Soft warm wood/watch-case body pulse underneath
       const body = ctx.createOscillator();
-      const bodyGain = ctx.createGain();
+      const bGain = ctx.createGain();
       body.type = 'sine';
-      body.frequency.setValueAtTime(isTick ? 820 : 660, now + 0.002);
-      body.frequency.exponentialRampToValueAtTime(isTick ? 390 : 310, now + 0.022);
-      bodyGain.gain.setValueAtTime(0.0001, now + 0.002);
-      bodyGain.gain.linearRampToValueAtTime(isTick ? 0.11 : 0.085, now + 0.004);
-      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
-      body.connect(bodyGain);
-      connectToBus(bodyGain, bus, true);
-      body.start(now + 0.002);
-      body.stop(now + 0.032);
+      body.frequency.setValueAtTime(isTick ? 420 : 340, now + 0.001);
+      body.frequency.exponentialRampToValueAtTime(isTick ? 185 : 155, now + 0.016);
+      bGain.gain.setValueAtTime(0.0001, now + 0.001);
+      bGain.gain.linearRampToValueAtTime(isTick ? 0.052 : 0.036, now + 0.003);
+      bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+      body.connect(bGain);
+      connectToBus(bGain, bus, false);
+      body.start(now + 0.001);
+      body.stop(now + 0.024);
 
-      // Layer C: Subtle secondary escapement pallet lock (8ms later — hallmark of real watches!)
-      const lock = ctx.createOscillator();
-      const lockGain = ctx.createGain();
-      lock.type = 'triangle';
-      lock.frequency.setValueAtTime(isTick ? 2100 : 1780, now + 0.0075);
-      lockGain.gain.setValueAtTime(0.0001, now + 0.0075);
-      lockGain.gain.linearRampToValueAtTime(0.032, now + 0.009);
-      lockGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
-      lock.connect(lockGain);
-      connectToBus(lockGain, bus, false);
-      lock.start(now + 0.0075);
-      lock.stop(now + 0.019);
-
-      // Soft brass harmonic chime accent when a full minute rolls over
       if (minuteAccent) {
         const bell = ctx.createOscillator();
-        const bGain = ctx.createGain();
+        const bellGain = ctx.createGain();
         bell.type = 'sine';
-        bell.frequency.setValueAtTime(1046.5, now + 0.015);
-        bGain.gain.setValueAtTime(0.0001, now + 0.015);
-        bGain.gain.linearRampToValueAtTime(0.055, now + 0.025);
-        bGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
-        bell.connect(bGain);
-        connectToBus(bGain, bus, true);
-        bell.start(now + 0.015);
-        bell.stop(now + 0.4);
+        bell.frequency.setValueAtTime(523.25, now + 0.018);
+        bellGain.gain.setValueAtTime(0.0001, now + 0.018);
+        bellGain.gain.linearRampToValueAtTime(0.032, now + 0.035);
+        bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        bell.connect(bellGain);
+        connectToBus(bellGain, bus, true);
+        bell.start(now + 0.018);
+        bell.stop(now + 0.45);
       }
     } catch (_) {}
   }
 
-  // 2. Pixel Tomato: Cozy Warm Lo-Fi Retro Desk Pomodoro (soft kalimba/woodblock chip pluck)
+  // 2. Pixel Tomato: Satisfying soft tactile retro pocket-gadget / muted wooden bubble tap
   function playPixelTick(tickCount, minuteAccent = false) {
     const ctx = getAudioCtx();
     if (!ctx) return;
@@ -490,125 +501,98 @@
       const now = ctx.currentTime;
       const isEven = (tickCount % 2) === 0;
 
-      // Soft low-passed triangle/pulse retro pluck (warm & cozy, zero harsh buzz)
+      // Soft woody-keycap "thock/pop" that feels cozy & playful without beeping
       const osc = ctx.createOscillator();
       const lp = ctx.createBiquadFilter();
       const gain = ctx.createGain();
 
-      osc.type = 'triangle';
-      const baseFreq = isEven ? 587.33 : 440.0; // Warm D5 / A4 lo-fi pendulum
-      osc.frequency.setValueAtTime(baseFreq * 1.03, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.018);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isEven ? 520 : 440, now);
+      osc.frequency.exponentialRampToValueAtTime(isEven ? 290 : 250, now + 0.026);
 
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1850, now);
-      lp.frequency.exponentialRampToValueAtTime(680, now + 0.065);
+      lp.frequency.setValueAtTime(1200, now);
 
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(isEven ? 0.11 : 0.08, now + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.072);
+      gain.gain.linearRampToValueAtTime(isEven ? 0.07 : 0.052, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.034);
 
       osc.connect(lp);
       lp.connect(gain);
       connectToBus(gain, bus, true);
       osc.start(now);
-      osc.stop(now + 0.08);
+      osc.stop(now + 0.04);
 
-      // Tiny crisp 8-bit sparkle overtone
-      const over = ctx.createOscillator();
-      const oGain = ctx.createGain();
-      over.type = 'sine';
-      over.frequency.setValueAtTime(baseFreq * 2, now);
-      oGain.gain.setValueAtTime(0.0001, now);
-      oGain.gain.linearRampToValueAtTime(0.025, now + 0.003);
-      oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
-      over.connect(oGain);
-      connectToBus(oGain, bus, false);
-      over.start(now);
-      over.stop(now + 0.038);
-
-      // Cute cozy 2-note retro chime on minute change!
       if (minuteAccent) {
-        [659.25, 880].forEach((f, idx) => {
-          const t = now + 0.06 + idx * 0.075;
+        [523.25, 659.25].forEach((f, idx) => {
+          const t = now + 0.045 + idx * 0.085;
           const mOsc = ctx.createOscillator();
           const mGain = ctx.createGain();
-          mOsc.type = 'triangle';
+          mOsc.type = 'sine';
           mOsc.frequency.setValueAtTime(f, t);
           mGain.gain.setValueAtTime(0.0001, t);
-          mGain.gain.linearRampToValueAtTime(0.075, t + 0.008);
-          mGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          mGain.gain.linearRampToValueAtTime(0.042, t + 0.012);
+          mGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
           mOsc.connect(mGain);
           connectToBus(mGain, bus, true);
           mOsc.start(t);
-          mOsc.stop(t + 0.18);
+          mOsc.stop(t + 0.25);
         });
       }
     } catch (_) {}
   }
 
-  // 3. Vertical Flip Clock: Ultra-Realistic Mechanical Split-Flap Clack (Braun / Airport Board)
-  // Physical 3-stage flip: gear release -> matte card snap -> hollow cabinet landing thump
+  // 3. Vertical Flip Clock: Soothing matte paper/cardboard flip settle (library desk feel)
   function playFlipFlap(doubleClack = false) {
     const ctx = getAudioCtx();
     if (!ctx) return;
     try {
       const bus = getTimerAudioBus(ctx);
-      const cards = doubleClack ? [{ off: 0, pitch: 1.0, amp: 1.0 }, { off: 0.078, pitch: 0.84, amp: 1.15 }] : [{ off: 0, pitch: 1.0, amp: 0.88 }];
+      const cards = doubleClack
+        ? [{ off: 0, pitch: 1.0, amp: 0.9 }, { off: 0.085, pitch: 0.86, amp: 1.05 }]
+        : [{ off: 0, pitch: 1.0, amp: 0.82 }];
 
       cards.forEach(({ off, pitch, amp }) => {
         const t = ctx.currentTime + off;
 
-        // Stage 1 (0ms): Tiny gear tooth slip
-        const gear = ctx.createOscillator();
-        const gGain = ctx.createGain();
-        gear.type = 'triangle';
-        gear.frequency.setValueAtTime(2400 * pitch, t);
-        gGain.gain.setValueAtTime(0.0001, t);
-        gGain.gain.linearRampToValueAtTime(0.032 * amp, t + 0.0015);
-        gGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.007);
-        gear.connect(gGain);
-        connectToBus(gGain, bus, false);
-        gear.start(t);
-        gear.stop(t + 0.009);
-
-        // Stage 2 (9ms): Matte plastic card snap (dual-band shaped noise burst)
-        const tSnap = t + 0.009;
+        // Soft matte paper-card brush & flip (warm low-mid filtered pink noise — ZERO harsh hiss)
         const src = ctx.createBufferSource();
-        src.buffer = getNoiseBuffer(ctx);
+        src.buffer = getPinkNoiseBuffer(ctx);
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(1650 * pitch, tSnap);
-        bp.Q.value = 1.65;
+        bp.frequency.setValueAtTime(920 * pitch, t);
+        bp.Q.value = 1.25;
         const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.0001, tSnap);
-        nGain.gain.linearRampToValueAtTime(0.16 * amp, tSnap + 0.0025);
-        nGain.gain.exponentialRampToValueAtTime(0.0001, tSnap + 0.036);
+        nGain.gain.setValueAtTime(0.0001, t);
+        nGain.gain.linearRampToValueAtTime(0.24 * amp, t + 0.006);
+        nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.044);
         src.connect(bp);
         bp.connect(nGain);
         connectToBus(nGain, bus, true);
-        src.start(tSnap);
-        src.stop(tSnap + 0.042);
+        src.start(t, Math.random() * 0.6, 0.055);
 
-        // Stage 3 (14ms): Warm damped hollow plastic cabinet thud
-        const tThud = t + 0.013;
-        const thud = ctx.createOscillator();
+        // Soft muted desk-cardboard settle tap
+        const tTap = t + 0.014;
+        const tap = ctx.createOscillator();
         const tGain = ctx.createGain();
-        thud.type = 'sine';
-        thud.frequency.setValueAtTime(265 * pitch, tThud);
-        thud.frequency.exponentialRampToValueAtTime(86 * pitch, tThud + 0.038);
-        tGain.gain.setValueAtTime(0.0001, tThud);
-        tGain.gain.linearRampToValueAtTime(0.13 * amp, tThud + 0.003);
-        tGain.gain.exponentialRampToValueAtTime(0.0001, tThud + 0.048);
-        thud.connect(tGain);
+        tap.type = 'sine';
+        tap.frequency.setValueAtTime(195 * pitch, tTap);
+        tap.frequency.exponentialRampToValueAtTime(78 * pitch, tTap + 0.032);
+        tGain.gain.setValueAtTime(0.0001, tTap);
+        tGain.gain.linearRampToValueAtTime(0.075 * amp, tTap + 0.004);
+        tGain.gain.exponentialRampToValueAtTime(0.0001, tTap + 0.042);
+        tap.connect(tGain);
         connectToBus(tGain, bus, true);
-        thud.start(tThud);
-        thud.stop(tThud + 0.055);
+        tap.start(tTap);
+        tap.stop(tTap + 0.048);
       });
     } catch (_) {}
   }
 
-  // 4. Minimal Breathing Pulse: Lush Warm Singing-Bowl / Deep Focus Harmonic Swell (every 3s)
+  // 4. Minimal Breathing Pulse: Deep-peace Zen Ocean Breath + Delicate Warm Kalimba Drop
+  // Zero loud droning chords! Soft pink-noise coastal breeze swell + whisper-gentle serene pentatonic drop
+  const ZEN_PENTATONIC = [392.0, 440.0, 523.25, 587.33, 493.88, 392.0]; // G4 A4 C5 D5 B4 G4 (pure calm harmony)
+
   function playMinimalPulse(tickCount, forcePlay = false) {
     if (!forcePlay && (tickCount % 3) !== 0) return;
     const ctx = getAudioCtx();
@@ -616,39 +600,58 @@
     try {
       const bus = getTimerAudioBus(ctx);
       const now = ctx.currentTime;
-      const chordCycle = Math.floor(tickCount / 3) % 2;
-      // Alternates gently between warm Cmaj9 bowl and Fmaj7 bowl for lush meditative calm
-      const freqs = chordCycle === 0
-        ? [174.61, 261.63, 392.0, 523.25]   // F3 + C4 + G4 + C5 (open warm fifths)
-        : [196.0, 293.66, 392.0, 587.33];   // G3 + D4 + G4 + D5
-      const weights = [0.065, 0.055, 0.035, 0.02];
 
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(620, now);
-      lp.frequency.linearRampToValueAtTime(1150, now + 0.52);
-      lp.frequency.exponentialRampToValueAtTime(480, now + 2.1);
+      // Layer A: Silky warm ocean-breeze / soft breathing air swell (pink noise through low-pass 460Hz)
+      const air = ctx.createBufferSource();
+      air.buffer = getPinkNoiseBuffer(ctx);
+      const airLp = ctx.createBiquadFilter();
+      airLp.type = 'lowpass';
+      airLp.frequency.setValueAtTime(260, now);
+      airLp.frequency.linearRampToValueAtTime(480, now + 0.85);
+      airLp.frequency.exponentialRampToValueAtTime(220, now + 2.05);
+      const airGain = ctx.createGain();
+      airGain.gain.setValueAtTime(0.0001, now);
+      airGain.gain.linearRampToValueAtTime(0.14, now + 0.78);
+      airGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.1);
+      air.connect(airLp);
+      airLp.connect(airGain);
+      connectToBus(airGain, bus, true);
+      air.start(now, Math.random() * 0.1, 2.15);
 
-      const envGain = ctx.createGain();
-      envGain.gain.setValueAtTime(0.0001, now);
-      envGain.gain.linearRampToValueAtTime(0.9, now + 0.48);
-      envGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.15);
+      // Layer B: Delicate single whisper-warm Zen water-drop / soft harp harmonic (pure harmony, zero drone)
+      const noteFreq = ZEN_PENTATONIC[Math.floor(tickCount / 3) % ZEN_PENTATONIC.length];
+      const drop = ctx.createOscillator();
+      const dropLp = ctx.createBiquadFilter();
+      const dropGain = ctx.createGain();
 
-      lp.connect(envGain);
-      connectToBus(envGain, bus, true);
+      drop.type = 'sine';
+      drop.frequency.setValueAtTime(noteFreq, now + 0.12);
 
-      freqs.forEach((f, idx) => {
-        const osc = ctx.createOscillator();
-        const voiceGain = ctx.createGain();
-        osc.type = 'sine';
-        // Subtle organic detuning on top shimmer voice like a real crystal bowl
-        osc.frequency.setValueAtTime(idx === 3 ? f + 1.4 : f, now);
-        voiceGain.gain.value = weights[idx];
-        osc.connect(voiceGain);
-        voiceGain.connect(lp);
-        osc.start(now);
-        osc.stop(now + 2.25);
-      });
+      dropLp.type = 'lowpass';
+      dropLp.frequency.value = 950;
+
+      dropGain.gain.setValueAtTime(0.0001, now + 0.12);
+      dropGain.gain.linearRampToValueAtTime(0.042, now + 0.22);
+      dropGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+
+      drop.connect(dropLp);
+      dropLp.connect(dropGain);
+      connectToBus(dropGain, bus, true);
+      drop.start(now + 0.12);
+      drop.stop(now + 1.9);
+
+      // Subtle warm octave pillow underneath (-1 octave, ultra-faint)
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(noteFreq * 0.5, now + 0.12);
+      subGain.gain.setValueAtTime(0.0001, now + 0.12);
+      subGain.gain.linearRampToValueAtTime(0.022, now + 0.35);
+      subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.95);
+      sub.connect(subGain);
+      connectToBus(subGain, bus, true);
+      sub.start(now + 0.12);
+      sub.stop(now + 2.0);
     } catch (_) {}
   }
 
@@ -662,11 +665,12 @@
   function previewTimerStyleSound(style = 'batman') {
     if (style === 'minimal') {
       playMinimalPulse(0, true);
+      setTimeout(() => playMinimalPulse(6, true), 1150);
       return;
     }
     if (style === 'flip') {
       playFlipFlap(false);
-      setTimeout(() => playFlipFlap(true), 460);
+      setTimeout(() => playFlipFlap(true), 480);
       return;
     }
     if (style === 'pixel') {
@@ -676,9 +680,8 @@
       return;
     }
     playBatmanTick(0, false);
-    setTimeout(() => playBatmanTick(1, false), 420);
-    setTimeout(() => playBatmanTick(2, false), 840);
-    setTimeout(() => playBatmanTick(3, true), 1260);
+    setTimeout(() => playBatmanTick(1, false), 460);
+    setTimeout(() => playBatmanTick(2, false), 920);
   }
 
   /* ------------------------------------------------------------------------
